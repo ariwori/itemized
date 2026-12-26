@@ -38,6 +38,10 @@ List rows offer one-tap **Open** (when unopened stock exists) and **Consume** wi
 
 Open a product for metadata, **Measurement**, variants, barcodes, **Items in Stock**, **Price History**, and collapsible **Consumed History** (**Spoiled** / **Missing** badges and **Restore**). Select items for **Consume**, **Open**, **Transfer**, **Set Due Date**, **Set Variant**, **Reprint Labels**, or **Mark Spoiled**.
 
+## Partial stock tracking
+
+For slow-moving staples (flour, olive oil, detergent), enable **Track partial stock** on the product form (off by default). Itemized forecasts remaining percentage and depletion dates from past `used` open-to-consume history (normalizing compatible sizes; ignoring `spoiled`/`missing`). On **Items in Stock**, use **75%**, **50%**, **25%** presets or the `1–100%` slider to recalibrate mid-unit or cold-start before history exists; setting `%` on an unopened item opens it today with **Undo**.
+
 ## Naming items
 
 Enable **Name individual items** to prompt for an optional **Item Name** on **Add Item**, **Edit Item**, and **Scan → Purchase (Put Away Immediately)**. Search matches active names; QR labels print `Item Name` under `Product Name`; push digests use `Product Name (Item Name)`.

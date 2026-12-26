@@ -47,7 +47,7 @@ const SORT_OPTIONS = [
 ] as const;
 
 export const ProductsPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
@@ -1769,9 +1769,34 @@ export const ProductsPage: React.FC = () => {
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-                        {t("products.inStockCount", { count: p.in_stock_count })}
-                      </span>
+                      {(() => {
+                        const isPartial =
+                          Boolean(p.track_partial_stock) &&
+                          p.effective_stock_count != null &&
+                          p.in_stock_count > 0;
+                        const isZeroEst = isPartial && p.effective_stock_count === 0;
+                        const formattedCount = isPartial
+                          ? isZeroEst
+                            ? "~0"
+                            : new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(
+                                p.effective_stock_count!
+                              )
+                          : String(p.in_stock_count);
+                        const tooltip =
+                          isPartial && p.effective_stock_count !== p.in_stock_count
+                            ? t("products.partialStockUnitsTitle", { count: p.in_stock_count })
+                            : undefined;
+                        return (
+                          <span
+                            title={tooltip}
+                            className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {isPartial
+                              ? t("products.inStockCountFormatted", { count: formattedCount })
+                              : t("products.inStockCount", { count: p.in_stock_count })}
+                          </span>
+                        );
+                      })()}
                       {p.overdue && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 dark:bg-rose-500/15 px-2 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-300">
                           <AlertTriangle className="h-3 w-3" /> {t("products.badges.overdueWithDate", { date: p.next_due_on_date })}
@@ -1975,9 +2000,32 @@ export const ProductsPage: React.FC = () => {
                         {p.next_location_name || <span className="text-slate-500">—</span>}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-3 text-right">
-                        <span className="inline-block rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-200">
-                          {p.in_stock_count}
-                        </span>
+                        {(() => {
+                          const isPartial =
+                            Boolean(p.track_partial_stock) &&
+                            p.effective_stock_count != null &&
+                            p.in_stock_count > 0;
+                          const isZeroEst = isPartial && p.effective_stock_count === 0;
+                          const formattedCount = isPartial
+                            ? isZeroEst
+                              ? "~0"
+                              : new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(
+                                  p.effective_stock_count!
+                                )
+                            : String(p.in_stock_count);
+                          const tooltip =
+                            isPartial && p.effective_stock_count !== p.in_stock_count
+                              ? t("products.partialStockUnitsTitle", { count: p.in_stock_count })
+                              : undefined;
+                          return (
+                            <span
+                              title={tooltip}
+                              className="inline-block rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-200"
+                            >
+                              {formattedCount}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-3">
                         {p.overdue ? (

@@ -2552,4 +2552,56 @@ describe("ProductsPage bulk Consume All", () => {
     expect(within(table2).getByRole("checkbox", { name: "Select Olive Oil" })).not.toBeChecked();
     expect(within(table2).getByRole("checkbox", { name: "Select Balsamic Vinegar" })).toBeChecked();
   });
+
+  it("displays fractional effective_stock_count inside stock pill on tracked products", async () => {
+    const partial = {
+      ...RICH_MOCK_PRODUCTS[0],
+      id: 91,
+      name: "Bread Flour",
+      track_partial_stock: true,
+      in_stock_count: 2,
+      effective_stock_count: 1.5,
+      depletion_forecast: {
+        estimated_remaining_percent: 50,
+        estimated_depletion_date: "2027-01-03",
+        days_until_depletion: 8,
+      },
+    };
+    const decayedZero = {
+      ...RICH_MOCK_PRODUCTS[0],
+      id: 92,
+      name: "Olive Oil",
+      track_partial_stock: true,
+      in_stock_count: 1,
+      effective_stock_count: 0,
+      depletion_forecast: {
+        estimated_remaining_percent: 0,
+        estimated_depletion_date: "2026-12-20",
+        days_until_depletion: -6,
+      },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/auth/status") {
+          return new Response(JSON.stringify({ initialized: true, oidc_enabled: false, oidc_force: false, llm_enabled: false, user: { id: 1, email: "a@b.c", role: "member" } }), { status: 200 });
+        }
+        if (url.startsWith("/api/products?")) {
+          return new Response(JSON.stringify({ products: [partial, decayedZero] }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ categories: [], locations: [] }), { status: 200 });
+      })
+    );
+
+    renderProductsPageWithLayout("/?status=all");
+    expect(await screen.findByText("1.5 in stock")).toBeInTheDocument();
+    expect(within(screen.getByTestId("products-table")).getByText("1.5")).toBeInTheDocument();
+    expect(screen.queryByTestId("product-partial-badge-91")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("product-partial-badge-desktop-91")).not.toBeInTheDocument();
+
+    const zeroMobile = screen.getByText("~0 in stock");
+    expect(zeroMobile).toHaveAttribute("title", "1 physical unit(s) in stock");
+    const zeroDesktop = within(screen.getByTestId("products-table")).getByText("~0");
+    expect(zeroDesktop).toHaveAttribute("title", "1 physical unit(s) in stock");
+  });
 });

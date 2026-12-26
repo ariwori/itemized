@@ -747,7 +747,10 @@
       "dueWithDate": "Vence {{date}}",
       "nextDueWithDate": "Próx.: {{date}}",
       "needCount": "Faltan {{count}}",
-      "shoppingList": "Lista de compras"
+      "shoppingList": "Lista de compras",
+      "partialLevelDays": "~{{percent}}% · {{days}}d",
+      "partialEmptyToday": "~{{percent}}% · hoy",
+      "partialLevelOnly": "~{{percent}}%"
     },
     "onboarding": {
       "welcome": "Te damos la bienvenida a itemized",
@@ -921,7 +924,9 @@
       "consumeAllMultiDescription_other": "¿Consumir {{count}} artículos en {{productCount}} productos seleccionados?",
       "consumeAllConfirm": "Consumir todo",
       "consumeAllBusy": "Consumiendo..."
-    }
+    },
+    "inStockCountFormatted": "{{count}} en stock",
+    "partialStockUnitsTitle": "{{count}} unidad(es) física(s) en stock"
   },
   "productDetail": {
     "loading": "Cargando producto...",
@@ -1053,7 +1058,17 @@
     "customFieldsHeading": "Campos personalizados",
     "customFieldsOptionalHeading": "Campos personalizados (opcional)",
     "customFieldAriaPrefix": "Campo personalizado",
-    "revealSensitiveError": "No se pudieron mostrar los valores sensibles"
+    "revealSensitiveError": "No se pudieron mostrar los valores sensibles",
+    "trackPartialStock": "Seguimiento parcial de existencias",
+    "trackPartialStockHint": "(estimar el % restante y la fecha de agotamiento en unidades abiertas)",
+    "replenishLeadDays": "Días de antelación para reponer",
+    "replenishLeadDaysPlaceholder": "p. ej. 7",
+    "replenishLeadDaysRequiresMin": "Establece el stock mínimo en 1 o más para añadir automáticamente antes de agotarse.",
+    "stockAndReplenishment": "Stock y reposición",
+    "trackPartialStockDescription": "Estima el % restante y la fecha de agotamiento en unidades abiertas.",
+    "minStockShortLabel": "Stock mínimo",
+    "minStockHint": "Umbral de lista de compras",
+    "replenishLeadDaysHint": "Días antes de vaciarse para añadir"
   },
   "items": {
     "noLocation": "Sin ubicación",
@@ -1077,6 +1092,7 @@
     "colLocation": "Ubicación",
     "colPurchase": "Compra",
     "colDue": "Vence",
+    "colLevel": "Nivel",
     "reasons": {
       "spoiled": "Echado a perder",
       "missing": "Extraviado"
@@ -1158,7 +1174,13 @@
       "customFieldsOptional": "Campos personalizados (opcional)",
       "customFieldAriaPrefix": "Editar campo personalizado",
       "saveChanges": "Guardar cambios",
-      "saveChangesBulk": "Guardar cambios ({{count}})"
+      "saveChangesBulk": "Guardar cambios ({{count}})",
+      "remainingPercent": "% restante",
+      "remainingPercentAria": "Control deslizante de porcentaje restante",
+      "remainingPercentInputAria": "Valor de porcentaje restante",
+      "clearRemainingPercentAria": "Borrar porcentaje restante",
+      "remainingPercentAutoOpenHint": "Establecer un porcentaje abre esta unidad hoy.",
+      "invalidRemainingPercent": "El porcentaje restante debe ser un número entero del 1 al 100."
     }
   },
   "variants": {
@@ -1405,7 +1427,9 @@
       "quickAddTitle": "Añadir con valores predeterminados (faltan detalles)",
       "addToCart": "Al carrito",
       "hiddenForNow": "Ocultos por ahora ({{count}})",
-      "restore": "Restaurar"
+      "restore": "Restaurar",
+      "depletingToday": "Est. vacío hoy · ~{{percent}}% restante",
+      "depletingInDays": "Est. vacío en {{count}}d · ~{{percent}}% restante"
     },
     "cart": {
       "clearCart": "Vaciar carrito",
@@ -1638,7 +1662,13 @@
       "variantCustomFieldAriaPrefix": "Campo personalizado de variante",
       "itemDetails": "Detalles del artículo",
       "itemDetailsOptional": "Detalles del artículo (opcional)",
-      "itemCustomFieldAriaPrefix": "Campo personalizado del artículo"
+      "itemCustomFieldAriaPrefix": "Campo personalizado del artículo",
+      "minStock": "Stock mín.",
+      "minStockAria": "Umbral de stock mínimo",
+      "trackPartialStock": "Seguimiento parcial",
+      "leadDays": "Antelación (d)",
+      "leadDaysAria": "Días de antelación para reponer",
+      "leadDaysRequiresMin": "Establece stock mín. en 1 o más para activar los días de antelación."
     }
   },
   "stores": {
@@ -2133,5 +2163,18 @@
     "shoppingListDaysLabel": "Días de la lista de compra",
     "serverTimezone": "Zona horaria del servidor: {{timezone}}",
     "saveDigestPreferences": "Guardar preferencias"
+  },
+  "partialStock": {
+    "estimatedLeft": "~{{percent}}% restante",
+    "unopened": "Sin abrir",
+    "unopenedHint": "Indicar % abre hoy",
+    "emptyToday": "Est. vacío hoy",
+    "emptyInDays": "Est. vacío en {{count}}d",
+    "noForecast": "Sin pronóstico aún",
+    "sliderAria": "Porcentaje restante del artículo #{{id}}",
+    "setPercentAria": "Establecer artículo #{{id}} al {{percent}}% restante",
+    "openedAndSetToast": "Abierto hoy con {{percent}}% restante.",
+    "updatedToast": "Actualizado al {{percent}}% restante.",
+    "updateError": "No se pudo actualizar el porcentaje restante."
   }
 }

@@ -888,4 +888,50 @@ func TestLoadDigestSnapshotDisabledDueDate(t *testing.T) {
 	}
 }
 
+func TestLoadDigestSnapshotDepletingTrackedProduct(t *testing.T) {
+	conn, _, _ := openTestDB(t)
+	now := db.NowUTC()
+	ctx := context.Background()
+
+	resCat, _ := conn.Exec(`INSERT INTO categories (name, created_at, updated_at) VALUES ('Staples', ?, ?)`, now, now)
+	catID, _ := resCat.LastInsertId()
+	resLoc, _ := conn.Exec(`INSERT INTO locations (name, created_at, updated_at) VALUES ('Pantry', ?, ?)`, now, now)
+	locID, _ := resLoc.LastInsertId()
+
+	resProd, err := conn.Exec(`
+		INSERT INTO products (
+			name, category_id, default_location_id, minimum_value,
+			track_partial_stock, replenish_lead_days, created_at, updated_at
+		) VALUES ('Flour', ?, ?, 1, 1, 7, ?, ?)
+	`, catID, locID, now, now)
+	if err != nil {
+		t.Fatalf("insert Flour: %v", err)
+	}
+	prodID, _ := resProd.LastInsertId()
+
+	// Historical 'used' item lasted 30d.
+	if _, err := conn.Exec(`
+		INSERT INTO items (product_id, location_id, opened_on_date, consumed_on_date, consumed_reason, created_at, updated_at)
+		VALUES (?, ?, '2026-10-01', '2026-10-31', 'used', ?, ?)
+	`, prodID, locID, now, now); err != nil {
+		t.Fatalf("insert historical item: %v", err)
+	}
+	// Opened item opened 25d ago -> 5d remaining (within 7d lead window).
+	if _, err := conn.Exec(`
+		INSERT INTO items (product_id, location_id, opened_on_date, created_at, updated_at)
+		VALUES (?, ?, '2026-12-01', ?, ?)
+	`, prodID, locID, now, now); err != nil {
+		t.Fatalf("insert opened item: %v", err)
+	}
+
+	today := time.Date(2026, 12, 26, 0, 0, 0, 0, time.UTC)
+	snap, err := notify.LoadDigestSnapshot(ctx, conn, today)
+	if err != nil {
+		t.Fatalf("LoadDigestSnapshot: %v", err)
+	}
+	if len(snap.ShoppingList) != 1 || snap.ShoppingList[0].Name != "Flour" {
+		t.Fatalf("expected depleting Flour in shopping list digest, got %+v", snap.ShoppingList)
+	}
+}
+
 func strPtr(s string) *string { return &s }

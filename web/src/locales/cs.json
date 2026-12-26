@@ -748,7 +748,10 @@
       "dueWithDate": "Trvanlivost {{date}}",
       "nextDueWithDate": "Nejbližší termín: {{date}}",
       "needCount": "Potřeba {{count}}",
-      "shoppingList": "Nákupní seznam"
+      "shoppingList": "Nákupní seznam",
+      "partialLevelDays": "~{{percent}} % · {{days}} d",
+      "partialEmptyToday": "~{{percent}} % · dnes",
+      "partialLevelOnly": "~{{percent}} %"
     },
     "onboarding": {
       "welcome": "Vítej v itemized",
@@ -939,7 +942,9 @@
       "consumeAllMultiDescription_other": "Spotřebovat všech {{count}} položek napříč {{productCount}} vybranými produkty?",
       "consumeAllConfirm": "Spotřebovat vše",
       "consumeAllBusy": "Spotřebovávání..."
-    }
+    },
+    "inStockCountFormatted": "{{count}} skladem",
+    "partialStockUnitsTitle": "Fyzických kusů skladem: {{count}}"
   },
   "productDetail": {
     "loading": "Načítání produktu...",
@@ -1074,7 +1079,17 @@
     "customFieldsHeading": "Vlastní pole",
     "customFieldsOptionalHeading": "Vlastní pole (volitelné)",
     "customFieldAriaPrefix": "Vlastní pole",
-    "revealSensitiveError": "Nepodařilo se zobrazit citlivé hodnoty"
+    "revealSensitiveError": "Nepodařilo se zobrazit citlivé hodnoty",
+    "trackPartialStock": "Sledovat částečný stav",
+    "trackPartialStockHint": "(odhadnout zbývající % a datum spotřebování u otevřených kusů)",
+    "replenishLeadDays": "Předstih doplnění (dny)",
+    "replenishLeadDaysPlaceholder": "např. 7",
+    "replenishLeadDaysRequiresMin": "Nastavte minimální zásobu na 1 nebo více pro automatické přidání před vyčerpáním.",
+    "stockAndReplenishment": "Zásoby a doplňování",
+    "trackPartialStockDescription": "Odhad zbývajícího % a data spotřebování u otevřených kusů.",
+    "minStockShortLabel": "Minimální zásoba",
+    "minStockHint": "Práh pro nákupní seznam",
+    "replenishLeadDaysHint": "Dny před odhadovaným vyčerpáním"
   },
   "items": {
     "noLocation": "Bez umístění",
@@ -1098,6 +1113,7 @@
     "colLocation": "Umístění",
     "colPurchase": "Nákup",
     "colDue": "Trvanlivost",
+    "colLevel": "Úroveň",
     "reasons": {
       "spoiled": "Zkažené",
       "missing": "Chybí"
@@ -1180,7 +1196,13 @@
       "customFieldsOptional": "Vlastní pole (volitelné)",
       "customFieldAriaPrefix": "Upravit vlastní pole",
       "saveChanges": "Uložit změny",
-      "saveChangesBulk": "Uložit změny ({{count}})"
+      "saveChangesBulk": "Uložit změny ({{count}})",
+      "remainingPercent": "Zbývající %",
+      "remainingPercentAria": "Posuvník zbývajícího procenta",
+      "remainingPercentInputAria": "Hodnota zbývajícího procenta",
+      "clearRemainingPercentAria": "Vymazat zbývající procento",
+      "remainingPercentAutoOpenHint": "Nastavení procenta otevře tuto položku dnes.",
+      "invalidRemainingPercent": "Zbývající procento musí být celé číslo od 1 do 100."
     }
   },
   "variants": {
@@ -1428,7 +1450,9 @@
       "quickAddTitle": "Přidat s výchozími hodnotami (vyžaduje podrobnosti)",
       "addToCart": "Do košíku",
       "hiddenForNow": "Dočasně skryté ({{count}})",
-      "restore": "Obnovit"
+      "restore": "Obnovit",
+      "depletingToday": "Odhad: prázdné dnes · zbývá ~{{percent}} %",
+      "depletingInDays": "Odhad: prázdné za {{count}} d · zbývá ~{{percent}} %"
     },
     "cart": {
       "clearCart": "Vyprázdnit košík",
@@ -1665,7 +1689,13 @@
       "variantCustomFieldAriaPrefix": "Vlastní pole varianty",
       "itemDetails": "Podrobnosti položky",
       "itemDetailsOptional": "Podrobnosti položky (volitelné)",
-      "itemCustomFieldAriaPrefix": "Vlastní pole položky"
+      "itemCustomFieldAriaPrefix": "Vlastní pole položky",
+      "minStock": "Min. zásoba",
+      "minStockAria": "Práh minimální zásoby",
+      "trackPartialStock": "Sledovat částečný stav",
+      "leadDays": "Předstih (dny)",
+      "leadDaysAria": "Předstih doplnění ve dnech",
+      "leadDaysRequiresMin": "Nastavte min. zásobu na 1 nebo více pro povolení předstihu."
     }
   },
   "stores": {
@@ -2164,5 +2194,18 @@
     "shoppingListDaysLabel": "Dny pro nákupní seznam",
     "serverTimezone": "Časové pásmo serveru: {{timezone}}",
     "saveDigestPreferences": "Uložit nastavení souhrnů"
+  },
+  "partialStock": {
+    "estimatedLeft": "Zbývá ~{{percent}} %",
+    "unopened": "Neotevřeno",
+    "unopenedHint": "Nastavení % otevře položku dnes",
+    "emptyToday": "Odhad: prázdné dnes",
+    "emptyInDays": "Odhad: prázdné za {{count}} d",
+    "noForecast": "Zatím bez odhadu",
+    "sliderAria": "Zbývající procento pro položku #{{id}}",
+    "setPercentAria": "Nastavit položku #{{id}} na {{percent}} % zbývající",
+    "openedAndSetToast": "Otevřeno dnes se zbývajícími {{percent}} %.",
+    "updatedToast": "Aktualizováno na {{percent}} % zbývající.",
+    "updateError": "Nepodařilo se aktualizovat zbývající procento."
   }
 }

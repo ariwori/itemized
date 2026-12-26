@@ -2022,3 +2022,106 @@ func TestMigration028PerDigestSchedules(t *testing.T) {
 		t.Fatalf("iterate table_info: %v", err)
 	}
 }
+
+func TestMigration029PartialStockTracking(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "partial-stock.db")
+	rawDB, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatalf("sql.Open: %v", err)
+	}
+	defer rawDB.Close()
+
+	if _, err := rawDB.Exec(`CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`); err != nil {
+		t.Fatalf("create schema_migrations: %v", err)
+	}
+	entries, err := fs.ReadDir(migrationsFS, "migrations")
+	if err != nil {
+		t.Fatalf("read migrations dir: %v", err)
+	}
+	var pre029 []string
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".sql") && e.Name() < "029_" {
+			pre029 = append(pre029, e.Name())
+		}
+	}
+	sort.Strings(pre029)
+
+	now := NowUTC()
+	for _, m := range pre029 {
+		body, err := migrationsFS.ReadFile("migrations/" + m)
+		if err != nil {
+			t.Fatalf("read %s: %v", m, err)
+		}
+		if _, err := rawDB.Exec(string(body)); err != nil {
+			t.Fatalf("exec %s: %v", m, err)
+		}
+		if _, err := rawDB.Exec(`INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)`, m, now); err != nil {
+			t.Fatalf("record %s: %v", m, err)
+		}
+	}
+
+	res, err := rawDB.Exec(`INSERT INTO categories (name, created_at, updated_at) VALUES ('Staples', ?, ?)`, now, now)
+	if err != nil {
+		t.Fatalf("insert category: %v", err)
+	}
+	catID, _ := res.LastInsertId()
+	res, err = rawDB.Exec(`INSERT INTO locations (name, is_freezer, created_at, updated_at) VALUES ('Pantry', 0, ?, ?)`, now, now)
+	if err != nil {
+		t.Fatalf("insert location: %v", err)
+	}
+	locID, _ := res.LastInsertId()
+	res, err = rawDB.Exec(`INSERT INTO products (name, category_id, default_location_id, created_at, updated_at) VALUES ('Flour', ?, ?, ?, ?)`, catID, locID, now, now)
+	if err != nil {
+		t.Fatalf("insert legacy product: %v", err)
+	}
+	prodID, _ := res.LastInsertId()
+	res, err = rawDB.Exec(`INSERT INTO items (product_id, location_id, created_at, updated_at) VALUES (?, ?, ?, ?)`, prodID, locID, now, now)
+	if err != nil {
+		t.Fatalf("insert legacy item: %v", err)
+	}
+	itemID, _ := res.LastInsertId()
+
+	if err := Migrate(rawDB); err != nil {
+		t.Fatalf("Migrate 029 failed: %v", err)
+	}
+
+	var track int
+	var lead sql.NullInt64
+	if err := rawDB.QueryRow(`SELECT track_partial_stock, replenish_lead_days FROM products WHERE id = ?`, prodID).Scan(&track, &lead); err != nil {
+		t.Fatalf("query migrated product: %v", err)
+	}
+	if track != 0 || lead.Valid {
+		t.Fatalf("expected defaults track=0 lead=NULL, got track=%d lead=%+v", track, lead)
+	}
+
+	var remPct sql.NullInt64
+	var remUpd sql.NullString
+	if err := rawDB.QueryRow(`SELECT remaining_percent, remaining_updated_at FROM items WHERE id = ?`, itemID).Scan(&remPct, &remUpd); err != nil {
+		t.Fatalf("query migrated item: %v", err)
+	}
+	if remPct.Valid || remUpd.Valid {
+		t.Fatalf("expected defaults remaining_percent=NULL remaining_updated_at=NULL, got %+v %+v", remPct, remUpd)
+	}
+
+	// Valid updates succeed.
+	if _, err := rawDB.Exec(`UPDATE products SET track_partial_stock = 1, replenish_lead_days = 7 WHERE id = ?`, prodID); err != nil {
+		t.Fatalf("valid product update failed: %v", err)
+	}
+	for _, validPct := range []int{1, 50, 100} {
+		if _, err := rawDB.Exec(`UPDATE items SET remaining_percent = ?, remaining_updated_at = '2026-12-26' WHERE id = ?`, validPct, itemID); err != nil {
+			t.Fatalf("valid remaining_percent=%d failed: %v", validPct, err)
+		}
+	}
+
+	// Invalid CHECK values fail.
+	for _, badLead := range []int{0, -2} {
+		if _, err := rawDB.Exec(`UPDATE products SET replenish_lead_days = ? WHERE id = ?`, badLead, prodID); err == nil {
+			t.Fatalf("expected CHECK violation for replenish_lead_days=%d", badLead)
+		}
+	}
+	for _, badPct := range []int{0, -1, 101} {
+		if _, err := rawDB.Exec(`UPDATE items SET remaining_percent = ? WHERE id = ?`, badPct, itemID); err == nil {
+			t.Fatalf("expected CHECK violation for remaining_percent=%d", badPct)
+		}
+	}
+}

@@ -746,7 +746,10 @@
       "dueWithDate": "Erääntyy {{date}}",
       "nextDueWithDate": "Seur. erääntyy: {{date}}",
       "needCount": "Tarve {{count}}",
-      "shoppingList": "Ostoslista"
+      "shoppingList": "Ostoslista",
+      "partialLevelDays": "~{{percent}} % · {{days}} pv",
+      "partialEmptyToday": "~{{percent}} % · tänään",
+      "partialLevelOnly": "~{{percent}} %"
     },
     "onboarding": {
       "welcome": "Tervetuloa itemizediin",
@@ -903,7 +906,9 @@
       "consumeAllMultiDescription_other": "Käytetäänkö kaikki {{count}} erää {{productCount}} valitusta tuotteesta?",
       "consumeAllConfirm": "Käytä kaikki",
       "consumeAllBusy": "Käytetään..."
-    }
+    },
+    "inStockCountFormatted": "{{count}} varastossa",
+    "partialStockUnitsTitle": "{{count}} fyysistä yksikköä varastossa"
   },
   "productDetail": {
     "loading": "Ladataan tuotetta...",
@@ -1032,7 +1037,17 @@
     "customFieldsHeading": "Mukautetut kentät",
     "customFieldsOptionalHeading": "Mukautetut kentät (valinnainen)",
     "customFieldAriaPrefix": "Mukautettu kenttä",
-    "revealSensitiveError": "Arkaluontoisten arvojen näyttäminen epäonnistui"
+    "revealSensitiveError": "Arkaluontoisten arvojen näyttäminen epäonnistui",
+    "trackPartialStock": "Seuraa vajaata määrää",
+    "trackPartialStockHint": "(arvioi jäljellä oleva % ja loppumispäivä avatuille kappaleille)",
+    "replenishLeadDays": "Täydennyksen ennakkopäivät",
+    "replenishLeadDaysPlaceholder": "esim. 7",
+    "replenishLeadDaysRequiresMin": "Aseta vähimmäisvarasto vähintään 1:een, jotta tuote lisätään automaattisesti ennen loppumista.",
+    "stockAndReplenishment": "Varasto ja täydennys",
+    "trackPartialStockDescription": "Arvioi jäljellä oleva % ja loppumispäivä avatuille kappaleille.",
+    "minStockShortLabel": "Minimivarasto",
+    "minStockHint": "Ostoslistan raja",
+    "replenishLeadDaysHint": "Päivää ennen arvioitua loppumista"
   },
   "items": {
     "noLocation": "Ei sijaintia",
@@ -1056,6 +1071,7 @@
     "colLocation": "Sijainti",
     "colPurchase": "Ostopäivä",
     "colDue": "Erääntyy",
+    "colLevel": "Taso",
     "reasons": {
       "spoiled": "Pilaantunut",
       "missing": "Kadonnut"
@@ -1136,7 +1152,13 @@
       "customFieldsOptional": "Mukautetut kentät (valinnainen)",
       "customFieldAriaPrefix": "Muokkaa mukautettua kenttää",
       "saveChanges": "Tallenna muutokset",
-      "saveChangesBulk": "Tallenna muutokset ({{count}})"
+      "saveChangesBulk": "Tallenna muutokset ({{count}})",
+      "remainingPercent": "Jäljellä %",
+      "remainingPercentAria": "Jäljellä olevan prosentin liukusäädin",
+      "remainingPercentInputAria": "Jäljellä olevan prosentin arvo",
+      "clearRemainingPercentAria": "Tyhjennä jäljellä oleva prosentti",
+      "remainingPercentAutoOpenHint": "Prosentin asettaminen avaa tämän erän tänään.",
+      "invalidRemainingPercent": "Prosentin on oltava kokonaisluku väliltä 1–100."
     }
   },
   "variants": {
@@ -1382,7 +1404,9 @@
       "quickAddTitle": "Lisää oletuksilla (vaatii tietoja)",
       "addToCart": "Ostoskoriin",
       "hiddenForNow": "Piilotettu toistaiseksi ({{count}})",
-      "restore": "Palauta"
+      "restore": "Palauta",
+      "depletingToday": "Arv. loppu tänään · ~{{percent}} % jäljellä",
+      "depletingInDays": "Arv. loppu {{count}} pv · ~{{percent}} % jäljellä"
     },
     "cart": {
       "clearCart": "Tyhjennä kori",
@@ -1611,7 +1635,13 @@
       "variantCustomFieldAriaPrefix": "Muunnoksen mukautettu kenttä",
       "itemDetails": "Erän tiedot",
       "itemDetailsOptional": "Erän tiedot (valinnainen)",
-      "itemCustomFieldAriaPrefix": "Erän mukautettu kenttä"
+      "itemCustomFieldAriaPrefix": "Erän mukautettu kenttä",
+      "minStock": "Min. varasto",
+      "minStockAria": "Vähimmäisvaraston raja",
+      "trackPartialStock": "Seuraa vajaata määrää",
+      "leadDays": "Ennakkopäivät",
+      "leadDaysAria": "Täydennyksen ennakkopäivät",
+      "leadDaysRequiresMin": "Aseta min. varasto vähintään 1:een, jotta ennakkopäivät otetaan käyttöön."
     }
   },
   "stores": {
@@ -2102,5 +2132,18 @@
     "shoppingListDaysLabel": "Ostoslistan päivät",
     "serverTimezone": "Palvelimen aikavyöhyke: {{timezone}}",
     "saveDigestPreferences": "Tallenna koosteasetukset"
+  },
+  "partialStock": {
+    "estimatedLeft": "~{{percent}} % jäljellä",
+    "unopened": "Avaamaton",
+    "unopenedHint": "%-asetus avaa tänään",
+    "emptyToday": "Arv. loppu tänään",
+    "emptyInDays": "Arv. loppu {{count}} pv kuluttua",
+    "noForecast": "Ei ennustetta vielä",
+    "sliderAria": "Jäljellä oleva prosentti erälle #{{id}}",
+    "setPercentAria": "Aseta erän #{{id}} määräksi {{percent}} %",
+    "openedAndSetToast": "Avattu tänään, {{percent}} % jäljellä.",
+    "updatedToast": "Päivitetty: {{percent}} % jäljellä.",
+    "updateError": "Jäljellä olevaa prosenttia ei voitu päivittää."
   }
 }

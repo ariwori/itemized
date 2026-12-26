@@ -44,8 +44,11 @@ type Item struct {
 	OpenedOnDate       *string        `json:"opened_on_date"`
 	DueOnDate          *string        `json:"due_on_date"`
 	ConsumedOnDate     *string        `json:"consumed_on_date"`
-	ConsumedReason     *string        `json:"consumed_reason"`
-	Notes              *string        `json:"notes"`
+	ConsumedReason     *string                   `json:"consumed_reason"`
+	RemainingPercent   *int                      `json:"remaining_percent"`
+	RemainingUpdatedAt *string                   `json:"remaining_updated_at"`
+	DepletionForecast  *domain.DepletionForecast `json:"depletion_forecast"`
+	Notes              *string                   `json:"notes"`
 	DisableDueDate     bool           `json:"-"`
 	CustomFields       map[string]any `json:"custom_fields"`
 	SensitiveFieldsSet []string       `json:"sensitive_fields_set,omitempty"`
@@ -57,7 +60,7 @@ func (s *Server) listItemsByProduct(ctx context.Context, productID int64, includ
 	query := `
 		SELECT i.id, i.legacy_uuid, i.product_id, p.name, p.disable_due_date, i.name, i.variant_id, COALESCE(v.name, ''),
 		       i.location_id, i.store_id, COALESCE(sl.name, ''), i.price_cents,
-		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.notes,
+		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
 		       i.created_at, i.updated_at
@@ -80,7 +83,7 @@ func (s *Server) listRecentConsumedByProduct(ctx context.Context, productID int6
 	return s.queryItems(ctx, `
 		SELECT i.id, i.legacy_uuid, i.product_id, p.name, p.disable_due_date, i.name, i.variant_id, COALESCE(v.name, ''),
 		       i.location_id, i.store_id, COALESCE(sl.name, ''), i.price_cents,
-		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.notes,
+		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
 		       i.created_at, i.updated_at
@@ -98,7 +101,7 @@ func (s *Server) listItemsByLocation(ctx context.Context, locationID int64) ([]I
 	query := `
 		SELECT i.id, i.legacy_uuid, i.product_id, p.name, p.disable_due_date, i.name, i.variant_id, COALESCE(v.name, ''),
 		       i.location_id, i.store_id, COALESCE(sl.name, ''), i.price_cents,
-		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.notes,
+		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
 		       i.created_at, i.updated_at
@@ -116,7 +119,7 @@ func (s *Server) getItemByID(ctx context.Context, id int64) (*Item, error) {
 	items, err := s.queryItems(ctx, `
 		SELECT i.id, i.legacy_uuid, i.product_id, p.name, p.disable_due_date, i.name, i.variant_id, COALESCE(v.name, ''),
 		       i.location_id, i.store_id, COALESCE(sl.name, ''), i.price_cents,
-		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.notes,
+		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
 		       i.created_at, i.updated_at
@@ -188,15 +191,15 @@ func (s *Server) queryItemsWith(ctx context.Context, q sqlQuerier, query string,
 	var list []Item
 	for rows.Next() {
 		var it Item
-		var lu, itemName, purch, opened, due, consumed, reason, notes sql.NullString
-		var vid, lid, sid, priceCents sql.NullInt64
+		var lu, itemName, purch, opened, due, consumed, reason, remUpd, notes sql.NullString
+		var vid, lid, sid, priceCents, remPct sql.NullInt64
 		var disableDue int
 		var volV, wtV, lenV, cntV sql.NullFloat64
 		var volU, wtU, lenU, cntU sql.NullString
 		if err := rows.Scan(
 			&it.ID, &lu, &it.ProductID, &it.ProductName, &disableDue, &itemName, &vid, &it.VariantName,
 			&lid, &sid, &it.StoreName, &priceCents,
-			&purch, &opened, &due, &consumed, &reason, &notes,
+			&purch, &opened, &due, &consumed, &reason, &remPct, &remUpd, &notes,
 			&volV, &volU, &wtV, &wtU, &lenV, &lenU, &cntV, &cntU,
 			&it.CreatedAt, &it.UpdatedAt,
 		); err != nil {
@@ -224,6 +227,8 @@ func (s *Server) queryItemsWith(ctx context.Context, q sqlQuerier, query string,
 		it.DueOnDate = nullStrPtr(due)
 		it.ConsumedOnDate = nullStrPtr(consumed)
 		it.ConsumedReason = nullStrPtr(reason)
+		it.RemainingPercent = nullIntPtr(remPct)
+		it.RemainingUpdatedAt = nullStrPtr(remUpd)
 		// Legacy consumed rows predate consumed_reason and are treated as "used".
 		if it.ConsumedOnDate != nil && it.ConsumedReason == nil {
 			used := "used"
@@ -447,7 +452,7 @@ func (s *Server) handleListItems(w http.ResponseWriter, r *http.Request) {
 	query := `
 		SELECT i.id, i.legacy_uuid, i.product_id, p.name, p.disable_due_date, i.name, i.variant_id, COALESCE(v.name, ''),
 		       i.location_id, i.store_id, COALESCE(sl.name, ''), i.price_cents,
-		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.notes,
+		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
 		       i.created_at, i.updated_at
@@ -787,6 +792,68 @@ func (s *Server) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
 	if consumed == nil {
 		reason = nil
 	}
+	remainingPct := existing.RemainingPercent
+	remainingUpdatedAt := existing.RemainingUpdatedAt
+	hasRemPct := false
+	hasRemPctNonNull := false
+	if v, ok := req["remaining_percent"]; ok {
+		hasRemPct = true
+		if v == nil {
+			remainingPct = nil
+			remainingUpdatedAt = nil
+		} else if f, ok := v.(float64); ok && !math.IsNaN(f) && !math.IsInf(f, 0) && f == math.Trunc(f) && f >= 1 && f <= 100 {
+			pct := int(f)
+			remainingPct = &pct
+			hasRemPctNonNull = true
+		} else {
+			writeError(w, http.StatusUnprocessableEntity, "remaining_percent must be an integer between 1 and 100")
+			return
+		}
+	}
+	_, hasRemUpdatedAt := req["remaining_updated_at"]
+	if hasRemUpdatedAt {
+		v := req["remaining_updated_at"]
+		if v == nil {
+			remainingUpdatedAt = nil
+		} else if s, ok := v.(string); ok {
+			if s == "" {
+				remainingUpdatedAt = nil
+			} else if _, err := domain.ParseDate(s); err != nil {
+				writeError(w, http.StatusUnprocessableEntity, "remaining_updated_at must be YYYY-MM-DD")
+				return
+			} else {
+				cp := s
+				remainingUpdatedAt = &cp
+			}
+		} else {
+			writeError(w, http.StatusUnprocessableEntity, "remaining_updated_at must be YYYY-MM-DD")
+			return
+		}
+	}
+	autoOpened := false
+	var productForReprint *Product
+	if hasRemPctNonNull {
+		today := todayUTC()
+		todayStr := today.Format(domain.DateLayout)
+		if !hasRemUpdatedAt {
+			remainingUpdatedAt = &todayStr
+		}
+		_, hasOpenedKey := req["opened_on_date"]
+		if opened == nil && !hasOpenedKey {
+			opened = &todayStr
+			autoOpened = true
+			if p, pErr := s.getProductByID(r.Context(), existing.ProductID); pErr == nil && p != nil {
+				productForReprint = p
+				if _, hasDueKey := req["due_on_date"]; !hasDueKey && !p.DisableDueDate {
+					var existingDue *time.Time
+					if due != nil {
+						existingDue, _ = domain.ParseDate(*due)
+					}
+					due = domain.FormatDate(domain.CalculateOpenDueDate(today, existingDue, p.DefaultDueDaysOnOpen))
+				}
+			}
+		}
+	}
 	name := patchTrimmedNullableString(req, "name", existing.Name)
 	notes := patchTrimmedNullableString(req, "notes", existing.Notes)
 	currentMeas := domain.Measurement{
@@ -840,11 +907,11 @@ func (s *Server) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback()
 
 	now := db.NowUTC()
-	updateArgs := []any{name, varID, locID, storeID, priceCents, purch, opened, due, consumed, reason, notes}
+	updateArgs := []any{name, varID, locID, storeID, priceCents, purch, opened, due, consumed, reason, remainingPct, remainingUpdatedAt, notes}
 	updateArgs = append(updateArgs, measurementArgs(nextMeas)...)
 	updateArgs = append(updateArgs, now, id)
 	_, err = tx.ExecContext(r.Context(), `
-		UPDATE items SET name = ?, variant_id = ?, location_id = ?, store_id = ?, price_cents = ?, purchased_on_date = ?, opened_on_date = ?, due_on_date = ?, consumed_on_date = ?, consumed_reason = ?, notes = ?,
+		UPDATE items SET name = ?, variant_id = ?, location_id = ?, store_id = ?, price_cents = ?, purchased_on_date = ?, opened_on_date = ?, due_on_date = ?, consumed_on_date = ?, consumed_reason = ?, remaining_percent = ?, remaining_updated_at = ?, notes = ?,
 			volume_value = ?, volume_unit = ?, weight_value = ?, weight_unit = ?, length_value = ?, length_unit = ?, count_value = ?, count_unit = ?,
 			updated_at = ?
 		WHERE id = ?
@@ -867,15 +934,46 @@ func (s *Server) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
 	}
 	s.cleanupUnreferencedImageIDs(r.Context(), detachedImages)
 	updated, _ := s.getItemByID(r.Context(), id)
+	var pForUpdate *Product
 	if updated != nil {
-		if p, pErr := s.getProductByID(r.Context(), existing.ProductID); pErr == nil && p != nil {
+		if productForReprint != nil {
+			pForUpdate = productForReprint
+		} else if p, pErr := s.getProductByID(r.Context(), existing.ProductID); pErr == nil && p != nil {
+			pForUpdate = p
+		}
+		if pForUpdate != nil {
 			tmp := []Item{*updated}
-			_, _ = s.attachProductDetailCustomFields(r.Context(), p, nil, tmp, nil, false)
+			_, _ = s.attachProductDetailCustomFields(r.Context(), pForUpdate, nil, tmp, nil, false)
 			updated = &tmp[0]
+			if pForUpdate.TrackPartialStock && updated.ConsumedOnDate == nil {
+				if pfMap, pfErr := db.LoadPartialStockForecasts(r.Context(), s.DB, []int64{existing.ProductID}, todayUTC()); pfErr == nil {
+					if pf := pfMap[existing.ProductID]; pf != nil {
+						updated.DepletionForecast = pf.ItemForecasts[updated.ID]
+					}
+				}
+			}
 		}
 	}
+	var printWarnings []string
+	var pdfURLs []string
+	if autoOpened && pForUpdate != nil && updated != nil {
+		printWarnings = s.reprintIfDueDateChanged(r.Context(), r, pForUpdate, existing.DueOnDate, updated)
+		pdfURLs = s.reprintPDFURLsIfDueDateChanged(r.Context(), pForUpdate, existing.DueOnDate, updated)
+	}
 	s.publishInventoryChanged()
-	writeJSON(w, http.StatusOK, map[string]any{"item": updated})
+	_, hasOpenedPatch := req["opened_on_date"]
+	_, hasConsumedPatch := req["consumed_on_date"]
+	if hasRemPct || hasRemUpdatedAt || hasOpenedPatch || hasConsumedPatch || autoOpened || (pForUpdate != nil && pForUpdate.TrackPartialStock) {
+		s.publishShoppingChanged("shopping_updated")
+	}
+	resp := map[string]any{"item": updated}
+	if len(printWarnings) > 0 {
+		resp["print_warnings"] = printWarnings
+	}
+	if len(pdfURLs) > 0 {
+		resp["pdf_urls"] = pdfURLs
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 // validateConsumedReason accepts the optional stored disposition values.
@@ -976,6 +1074,7 @@ func (s *Server) handleDeleteItem(w http.ResponseWriter, r *http.Request) {
 	}
 	s.cleanupUnreferencedImageIDs(r.Context(), detached)
 	s.publishInventoryChanged()
+	s.publishShoppingChanged("shopping_updated")
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -1014,6 +1113,7 @@ func (s *Server) handleConsumeItem(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, _ := s.getItemByID(r.Context(), id)
 	s.publishInventoryChanged()
+	s.publishShoppingChanged("shopping_updated")
 	writeJSON(w, http.StatusOK, map[string]any{"item": updated, "previous": prev, "already_consumed": false})
 }
 
@@ -1070,6 +1170,7 @@ func (s *Server) handleConsumeNextProductItem(w http.ResponseWriter, r *http.Req
 		return
 	}
 	s.publishInventoryChanged()
+	s.publishShoppingChanged("shopping_updated")
 	writeJSON(w, http.StatusOK, map[string]any{"item": updated, "previous": prev})
 }
 
@@ -1103,7 +1204,7 @@ func (s *Server) handleConsumeAllProductItems(w http.ResponseWriter, r *http.Req
 	updated, err := s.queryItemsWith(r.Context(), tx, `
 		SELECT i.id, i.legacy_uuid, i.product_id, p.name, p.disable_due_date, i.name, i.variant_id, COALESCE(v.name, ''),
 		       i.location_id, i.store_id, COALESCE(sl.name, ''), i.price_cents,
-		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.notes,
+		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
 		       i.created_at, i.updated_at
@@ -1165,6 +1266,7 @@ func (s *Server) handleConsumeAllProductItems(w http.ResponseWriter, r *http.Req
 	}
 
 	s.publishInventoryChanged()
+	s.publishShoppingChanged("shopping_updated")
 	writeJSON(w, http.StatusOK, map[string]any{
 		"items":          updated,
 		"consumed_count": consumedCount,
@@ -1191,6 +1293,7 @@ func (s *Server) openUnopenedItem(ctx context.Context, r *http.Request, prev *It
 		return nil, nil, nil, err
 	}
 	s.publishInventoryChanged()
+	s.publishShoppingChanged("shopping_updated")
 	warnings := s.reprintIfDueDateChanged(ctx, r, p, prev.DueOnDate, updated)
 	pdfURLs := s.reprintPDFURLsIfDueDateChanged(ctx, p, prev.DueOnDate, updated)
 	return updated, warnings, pdfURLs, nil
@@ -1563,6 +1666,7 @@ func (s *Server) handleBulkItems(w http.ResponseWriter, r *http.Request) {
 
 	if processed > 0 && req.Action != "print_label" {
 		s.publishInventoryChanged()
+		s.publishShoppingChanged("shopping_updated")
 	}
 
 	pdfURLs := s.browserBatchPDFURLs(r.Context(), printer.EntityItem, printedIDs)
@@ -1867,6 +1971,7 @@ func (s *Server) handleBulkUpdateItems(w http.ResponseWriter, r *http.Request, r
 	}
 	if processed > 0 {
 		s.publishInventoryChanged()
+		s.publishShoppingChanged("shopping_updated")
 	}
 
 	pdfURLs := s.browserBatchPDFURLs(r.Context(), printer.EntityItem, printedIDs)

@@ -4036,6 +4036,7 @@ describe("ProductDetailPage action hierarchy, compact items, and Price History p
     renderDetail("/products/1?item=42");
     const desktopRow = await screen.findByTestId("item-desktop-row-42");
     const mobileCard = screen.getByTestId("item-mobile-card-42");
+    expect(screen.queryByRole("columnheader", { name: "Level" })).not.toBeInTheDocument();
     expect(desktopRow).toHaveAttribute("data-highlighted", "true");
     expect(desktopRow.className).toContain("ring-indigo-500/70");
     expect(mobileCard).toHaveAttribute("data-highlighted", "true");
@@ -4097,5 +4098,144 @@ describe("ProductDetailPage action hierarchy, compact items, and Price History p
     await screen.findByTestId("consumed-history-section");
     expect(document.querySelector('[data-highlighted="true"]')).toBeNull();
     expect(screen.queryByTestId("consumed-history-item-77")).not.toBeInTheDocument();
+  });
+
+  it("renders partial stock controls, clamps slider to 1..100, auto-opens unopened items with Undo, and supports ItemEditModal", async () => {
+    const patches: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const response = {
+      ...MOCK_PRODUCT_RESPONSE,
+      product: {
+        ...MOCK_PRODUCT_RESPONSE.product,
+        track_partial_stock: true,
+        replenish_lead_days: 7,
+        depletion_forecast: {
+          estimated_remaining_percent: 45,
+          estimated_depletion_date: "2027-01-03",
+          days_until_depletion: 8,
+        },
+      },
+      items: [
+        {
+          ...MOCK_PRODUCT_RESPONSE.items[0],
+          id: 51,
+          opened_on_date: "2026-12-10",
+          remaining_percent: 50,
+          remaining_updated_at: "2026-12-20",
+          depletion_forecast: {
+            estimated_remaining_percent: 45,
+            estimated_depletion_date: "2027-01-03",
+            days_until_depletion: 8,
+          },
+        },
+        {
+          ...MOCK_PRODUCT_RESPONSE.items[0],
+          id: 52,
+          opened_on_date: null,
+          due_on_date: "2027-06-01",
+          remaining_percent: null,
+          remaining_updated_at: null,
+          depletion_forecast: null,
+        },
+      ],
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/auth/status") {
+          return jsonResponse({
+            initialized: true,
+            oidc_enabled: false,
+            oidc_force: false,
+            printers_enabled: false,
+            currency_code: "USD",
+            user: { id: 1, email: "a@b.c", role: "admin" },
+          });
+        }
+        if (url === "/api/products/1" && (!init?.method || init.method === "GET")) {
+          return jsonResponse(response);
+        }
+        if (url === "/api/locations") {
+          return jsonResponse({ locations: [] });
+        }
+        if (url === "/api/store-layouts") {
+          return jsonResponse({ store_layouts: [] });
+        }
+        if (url.startsWith("/api/items/") && init?.method === "PATCH") {
+          const body = JSON.parse(String(init.body));
+          patches.push({ url, body });
+          return jsonResponse({ item: { ...response.items[1], ...body } });
+        }
+        return jsonResponse({ ok: true });
+      })
+    );
+
+    renderDetail("/products/1");
+    expect(await screen.findByRole("columnheader", { name: "Level" })).toBeInTheDocument();
+    const openedDesktopRow = screen.getByTestId("item-desktop-row-51");
+    const desktopCells = openedDesktopRow.querySelectorAll("td");
+    const desktopControl = within(openedDesktopRow).getByTestId("partial-stock-51");
+    expect(desktopControl).toHaveAttribute("data-variant", "compact");
+    expect(desktopCells[1].contains(desktopControl)).toBe(false);
+    expect(desktopCells[desktopCells.length - 2].contains(desktopControl)).toBe(true);
+    const mobileCard = screen.getByTestId("item-mobile-card-51");
+    expect(within(mobileCard).getByTestId("partial-stock-51")).toHaveAttribute("data-variant", "card");
+
+    const controls = screen.getAllByTestId("partial-stock-51");
+    const firstOpenedControl = controls[0];
+    expect(within(firstOpenedControl).getByText("~45% left")).toBeInTheDocument();
+    expect(within(firstOpenedControl).getByText("Est. empty in 8d")).toBeInTheDocument();
+    const sliders = within(firstOpenedControl).getAllByRole("slider");
+    expect(sliders).toHaveLength(1);
+    const slider = sliders[0];
+    expect(slider).toHaveAttribute("min", "1");
+    expect(slider).toHaveAttribute("max", "100");
+    // No duplicate static progress bar or duplicate percentage readout beside presets.
+    expect(firstOpenedControl.querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(within(firstOpenedControl).queryByText("45%")).not.toBeInTheDocument();
+    // Live top-left readout updates during drag without sending a PATCH yet.
+    fireEvent.change(slider, { target: { value: "62" } });
+    expect(within(firstOpenedControl).getByText("~62% left")).toBeInTheDocument();
+    expect(patches).toHaveLength(0);
+
+    // Clicking 75% on unopened item #52 sends PATCH remaining_percent: 75 and offers Undo restoring unopened state.
+    const unopenedControl = screen.getAllByTestId("partial-stock-52")[0];
+    fireEvent.click(within(unopenedControl).getByRole("button", { name: /Set item #52 to 75%/i }));
+    await waitFor(() =>
+      expect(patches[0]).toEqual({
+        url: "/api/items/52",
+        body: { remaining_percent: 75 },
+      })
+    );
+    const toast = await screen.findByTestId("consume-undo-toast");
+    expect(toast).toHaveTextContent("Opened today at 75% remaining.");
+    fireEvent.click(within(toast).getByRole("button", { name: "Undo" }));
+    await waitFor(() =>
+      expect(patches[1]).toEqual({
+        url: "/api/items/52",
+        body: {
+          opened_on_date: null,
+          due_on_date: "2027-06-01",
+          remaining_percent: null,
+          remaining_updated_at: null,
+        },
+      })
+    );
+
+    // Edit modal shows Remaining % field for tracked products and sends PATCH when edited.
+    const desktopRow = screen.getByTestId("item-desktop-row-51");
+    fireEvent.click(within(desktopRow).getByRole("button", { name: "Actions for item #51" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    const pctInput = within(dialog).getByLabelText("Remaining percentage value");
+    expect(pctInput).toHaveValue(50);
+    fireEvent.change(pctInput, { target: { value: "35" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save Changes" }));
+    await waitFor(() =>
+      expect(patches[2]).toEqual({
+        url: "/api/items/51",
+        body: { remaining_percent: 35 },
+      })
+    );
   });
 });

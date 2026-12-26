@@ -94,34 +94,47 @@ type Product struct {
 	DisableDueDate              bool           `json:"disable_due_date"`
 	UseItemNames                bool           `json:"use_item_names"`
 	UseItemMeasurements         bool           `json:"use_item_measurements"`
-	LabelPrintMode              string         `json:"label_print_mode"`
-	MinimumValue                *int           `json:"minimum_value"`
-	ManuallyAddedToShoppingList bool           `json:"manually_added_to_shopping_list"`
-	ShoppingListQuantity        *int           `json:"shopping_list_quantity"`
-	VolumeValue                 *float64       `json:"volume_value"`
-	VolumeUnit                  *string        `json:"volume_unit"`
-	WeightValue                 *float64       `json:"weight_value"`
-	WeightUnit                  *string        `json:"weight_unit"`
-	LengthValue                 *float64       `json:"length_value"`
-	LengthUnit                  *string        `json:"length_unit"`
-	CountValue                  *float64       `json:"count_value"`
-	CountUnit                   *string        `json:"count_unit"`
-	InStockCount                int            `json:"in_stock_count"`
-	UnopenedCount               int            `json:"unopened_count"`
-	NextDueOnDate               *string        `json:"next_due_on_date"`
-	NextLocationName            string         `json:"next_location_name,omitempty"`
-	NextItemID                  *int64         `json:"-"`
-	MatchedVariantNames         []string       `json:"matched_variant_names,omitempty"`
-	MatchedItemNames            []string       `json:"matched_item_names,omitempty"`
-	OnShoppingList              bool           `json:"on_shopping_list"`
-	LowStock                    bool           `json:"low_stock"`
-	LowStockAmount              *int           `json:"low_stock_amount"`
-	DueSoon                     bool           `json:"due_soon"`
-	Overdue                     bool           `json:"overdue"`
-	CustomFields                map[string]any `json:"custom_fields"`
-	SensitiveFieldsSet          []string       `json:"sensitive_fields_set,omitempty"`
-	CreatedAt                   string         `json:"created_at"`
-	UpdatedAt                   string         `json:"updated_at"`
+	LabelPrintMode              string                    `json:"label_print_mode"`
+	MinimumValue                *int                      `json:"minimum_value"`
+	ManuallyAddedToShoppingList bool                      `json:"manually_added_to_shopping_list"`
+	ShoppingListQuantity        *int                      `json:"shopping_list_quantity"`
+	TrackPartialStock           bool                      `json:"track_partial_stock"`
+	ReplenishLeadDays           *int                      `json:"replenish_lead_days"`
+	DepletionForecast           *domain.DepletionForecast `json:"depletion_forecast"`
+	EffectiveStockCount         *float64                  `json:"effective_stock_count"`
+	ProjectedShortage           int                       `json:"-"`
+	VolumeValue                 *float64                  `json:"volume_value"`
+	VolumeUnit                  *string                   `json:"volume_unit"`
+	WeightValue                 *float64                  `json:"weight_value"`
+	WeightUnit                  *string                   `json:"weight_unit"`
+	LengthValue                 *float64                  `json:"length_value"`
+	LengthUnit                  *string                   `json:"length_unit"`
+	CountValue                  *float64                  `json:"count_value"`
+	CountUnit                   *string                   `json:"count_unit"`
+	InStockCount                int                       `json:"in_stock_count"`
+	UnopenedCount               int                       `json:"unopened_count"`
+	NextDueOnDate               *string                   `json:"next_due_on_date"`
+	NextLocationName            string                    `json:"next_location_name,omitempty"`
+	NextItemID                  *int64                    `json:"-"`
+	MatchedVariantNames         []string                  `json:"matched_variant_names,omitempty"`
+	MatchedItemNames            []string                  `json:"matched_item_names,omitempty"`
+	OnShoppingList              bool                      `json:"on_shopping_list"`
+	LowStock                    bool                      `json:"low_stock"`
+	LowStockAmount              *int                      `json:"low_stock_amount"`
+	DueSoon                     bool                      `json:"due_soon"`
+	Overdue                     bool                      `json:"overdue"`
+	CustomFields                map[string]any            `json:"custom_fields"`
+	SensitiveFieldsSet          []string                  `json:"sensitive_fields_set,omitempty"`
+	CreatedAt                   string                    `json:"created_at"`
+	UpdatedAt                   string                    `json:"updated_at"`
+}
+
+func (p Product) effectiveShortage() int {
+	phys := domain.ShoppingListShortage(p.InStockCount, p.MinimumValue)
+	if p.ProjectedShortage > phys {
+		return p.ProjectedShortage
+	}
+	return phys
 }
 
 // --- Categories ---
@@ -779,6 +792,8 @@ type productInput struct {
 	LabelPrintMode              string         `json:"label_print_mode"`
 	MinimumValue                *int           `json:"minimum_value"`
 	ManuallyAddedToShoppingList bool           `json:"manually_added_to_shopping_list"`
+	TrackPartialStock           bool           `json:"track_partial_stock"`
+	ReplenishLeadDays           *int           `json:"replenish_lead_days"`
 	VolumeValue                 *float64       `json:"volume_value"`
 	VolumeUnit                  *string        `json:"volume_unit"`
 	WeightValue                 *float64       `json:"weight_value"`
@@ -815,6 +830,17 @@ func (p *productInput) validateWithDefault(defaultPrintMode string) error {
 	if !isValidLabelPrintMode(p.LabelPrintMode) {
 		return errors.New("invalid label_print_mode")
 	}
+	if p.ReplenishLeadDays != nil {
+		if *p.ReplenishLeadDays <= 0 {
+			return errors.New("replenish_lead_days must be positive")
+		}
+		if !p.TrackPartialStock {
+			return errors.New("replenish_lead_days requires track_partial_stock to be enabled")
+		}
+		if p.MinimumValue == nil || *p.MinimumValue < 1 {
+			return errors.New("replenish_lead_days requires minimum_value of at least 1")
+		}
+	}
 	return domain.ValidateProductMeasurement(domain.Measurement{
 		VolumeValue: p.VolumeValue, VolumeUnit: p.VolumeUnit,
 		WeightValue: p.WeightValue, WeightUnit: p.WeightUnit,
@@ -837,7 +863,7 @@ func (s *Server) loadProducts(ctx context.Context, searchQuery string) ([]Produc
 			SELECT p.id, p.legacy_uuid, p.name, p.category_id, p.default_location_id,
 			       p.default_due_days, p.default_due_days_on_open, p.default_due_days_on_freeze, p.default_due_days_on_thaw,
 			       p.use_average_for_due_date, p.disable_due_date, p.use_item_names, p.use_item_measurements, p.label_print_mode, p.minimum_value, p.manually_added_to_shopping_list,
-			       p.shopping_list_quantity,
+			       p.shopping_list_quantity, p.track_partial_stock, p.replenish_lead_days,
 			       p.volume_value, p.volume_unit, p.weight_value, p.weight_unit, p.length_value, p.length_unit,
 			       p.count_value, p.count_unit,
 			       p.created_at, p.updated_at
@@ -1140,6 +1166,10 @@ func (s *Server) loadProducts(ctx context.Context, searchQuery string) ([]Produc
 	}
 
 	today := todayUTC()
+	partialForecasts, err := db.LoadPartialStockForecasts(ctx, s.DB, nil, today)
+	if err != nil {
+		return nil, err
+	}
 	for i := range products {
 		p := &products[i]
 		if st, ok := stats[p.ID]; ok {
@@ -1151,9 +1181,18 @@ func (s *Server) loadProducts(ctx context.Context, searchQuery string) ([]Produc
 			p.NextLocationName = st.nextLocName
 			p.NextItemID = st.nextItemID
 		}
+		physShortage := domain.ShoppingListShortage(p.InStockCount, p.MinimumValue)
+		p.ProjectedShortage = physShortage
+		if pf := partialForecasts[p.ID]; pf != nil {
+			p.DepletionForecast = pf.ProductForecast
+			p.EffectiveStockCount = pf.EffectiveStockCount
+			if pf.ProjectedShortage > p.ProjectedShortage {
+				p.ProjectedShortage = pf.ProjectedShortage
+			}
+		}
 		p.LowStock = domain.IsLowStock(p.InStockCount, p.MinimumValue)
 		p.LowStockAmount = domain.LowStockAmount(p.InStockCount, p.MinimumValue)
-		p.OnShoppingList = domain.IsOnShoppingList(p.InStockCount, p.MinimumValue, p.ManuallyAddedToShoppingList, p.ShoppingListQuantity)
+		p.OnShoppingList = domain.IsOnShoppingListWithShortage(p.ProjectedShortage, p.ManuallyAddedToShoppingList, p.ShoppingListQuantity)
 		if p.DisableDueDate {
 			p.NextDueOnDate = nil
 			p.DueSoon = false
@@ -1184,14 +1223,14 @@ type rowScanner interface {
 func scanProduct(r rowScanner) (Product, error) {
 	var p Product
 	var lu, volU, wtU, lenU, cntU sql.NullString
-	var defDue, openDue, frzDue, thawDue, minVal, shopQty sql.NullInt64
+	var defDue, openDue, frzDue, thawDue, minVal, shopQty, leadDays sql.NullInt64
 	var volV, wtV, lenV, cntV sql.NullFloat64
-	var useAvg, disableDue, useItemNames, useItemMeasurements, manShop int
+	var useAvg, disableDue, useItemNames, useItemMeasurements, manShop, trackPartial int
 	err := r.Scan(
 		&p.ID, &lu, &p.Name, &p.CategoryID, &p.DefaultLocationID,
 		&defDue, &openDue, &frzDue, &thawDue,
 		&useAvg, &disableDue, &useItemNames, &useItemMeasurements, &p.LabelPrintMode, &minVal, &manShop,
-		&shopQty,
+		&shopQty, &trackPartial, &leadDays,
 		&volV, &volU, &wtV, &wtU, &lenV, &lenU,
 		&cntV, &cntU,
 		&p.CreatedAt, &p.UpdatedAt,
@@ -1208,6 +1247,8 @@ func scanProduct(r rowScanner) (Product, error) {
 	p.DefaultDueDaysOnThaw = nullIntPtr(thawDue)
 	p.MinimumValue = nullIntPtr(minVal)
 	p.ShoppingListQuantity = nullIntPtr(shopQty)
+	p.TrackPartialStock = trackPartial != 0
+	p.ReplenishLeadDays = nullIntPtr(leadDays)
 	p.UseAverageForDueDate = useAvg != 0
 	p.DisableDueDate = disableDue != 0
 	p.UseItemNames = useItemNames != 0
@@ -1500,6 +1541,20 @@ func (s *Server) handleGetProduct(w http.ResponseWriter, r *http.Request) {
 		writeInternalError(w, "catalog internal error", err)
 		return
 	}
+	if p.TrackPartialStock {
+		if pfMap, pfErr := db.LoadPartialStockForecasts(r.Context(), s.DB, []int64{id}, todayUTC()); pfErr == nil {
+			if pf := pfMap[id]; pf != nil {
+				for i := range items {
+					if items[i].ConsumedOnDate == nil {
+						items[i].DepletionForecast = pf.ItemForecasts[items[i].ID]
+					}
+				}
+			}
+		} else {
+			writeInternalError(w, "catalog partial stock error", pfErr)
+			return
+		}
+	}
 	priceHistory, err := s.buildProductPriceHistory(r.Context(), p, variants)
 	if err != nil {
 		writeInternalError(w, "catalog internal error", err)
@@ -1637,13 +1692,15 @@ func (s *Server) insertProduct(ctx context.Context, exec sqlExecer, req productI
 			id, name, category_id, default_location_id,
 			default_due_days, default_due_days_on_open, default_due_days_on_freeze, default_due_days_on_thaw,
 			use_average_for_due_date, disable_due_date, use_item_names, use_item_measurements, label_print_mode, minimum_value, manually_added_to_shopping_list,
+			track_partial_stock, replenish_lead_days,
 			volume_value, volume_unit, weight_value, weight_unit, length_value, length_unit,
 			count_value, count_unit,
 			created_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`, nextID, req.Name, req.CategoryID, req.DefaultLocationID,
 		req.DefaultDueDays, req.DefaultDueDaysOnOpen, req.DefaultDueDaysOnFreeze, req.DefaultDueDaysOnThaw,
 		boolToInt(req.UseAverageForDueDate), boolToInt(req.DisableDueDate), boolToInt(req.UseItemNames), boolToInt(req.UseItemMeasurements), req.LabelPrintMode, req.MinimumValue, boolToInt(req.ManuallyAddedToShoppingList),
+		boolToInt(req.TrackPartialStock), req.ReplenishLeadDays,
 		req.VolumeValue, req.VolumeUnit, req.WeightValue, req.WeightUnit, req.LengthValue, req.LengthUnit,
 		req.CountValue, req.CountUnit,
 		now, now)
@@ -2505,6 +2562,7 @@ func (s *Server) handleUpdateProduct(w http.ResponseWriter, r *http.Request) {
 			name = ?, category_id = ?, default_location_id = ?,
 			default_due_days = ?, default_due_days_on_open = ?, default_due_days_on_freeze = ?, default_due_days_on_thaw = ?,
 			use_average_for_due_date = ?, disable_due_date = ?, use_item_names = ?, use_item_measurements = ?, label_print_mode = ?, minimum_value = ?, manually_added_to_shopping_list = ?,
+			track_partial_stock = ?, replenish_lead_days = ?,
 			volume_value = ?, volume_unit = ?, weight_value = ?, weight_unit = ?, length_value = ?, length_unit = ?,
 			count_value = ?, count_unit = ?,
 			updated_at = ?
@@ -2512,6 +2570,7 @@ func (s *Server) handleUpdateProduct(w http.ResponseWriter, r *http.Request) {
 	`, req.Name, req.CategoryID, req.DefaultLocationID,
 		req.DefaultDueDays, req.DefaultDueDaysOnOpen, req.DefaultDueDaysOnFreeze, req.DefaultDueDaysOnThaw,
 		boolToInt(req.UseAverageForDueDate), boolToInt(req.DisableDueDate), boolToInt(req.UseItemNames), boolToInt(req.UseItemMeasurements), req.LabelPrintMode, req.MinimumValue, boolToInt(req.ManuallyAddedToShoppingList),
+		boolToInt(req.TrackPartialStock), req.ReplenishLeadDays,
 		req.VolumeValue, req.VolumeUnit, req.WeightValue, req.WeightUnit, req.LengthValue, req.LengthUnit,
 		req.CountValue, req.CountUnit,
 		now, id)
@@ -2551,6 +2610,7 @@ func (s *Server) handleUpdateProduct(w http.ResponseWriter, r *http.Request) {
 		_, _ = s.attachProductDetailCustomFields(r.Context(), p, nil, nil, nil, false)
 	}
 	s.publishInventoryChanged()
+	s.publishShoppingChanged("shopping_updated")
 	writeJSON(w, http.StatusOK, map[string]any{"product": p})
 }
 

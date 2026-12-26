@@ -746,7 +746,10 @@
       "dueWithDate": "Houdbaar tot {{date}}",
       "nextDueWithDate": "Vervalt: {{date}}",
       "needCount": "{{count}} nodig",
-      "shoppingList": "Boodschappenlijst"
+      "shoppingList": "Boodschappenlijst",
+      "partialLevelDays": "~{{percent}}% · {{days}} d",
+      "partialEmptyToday": "~{{percent}}% · vandaag",
+      "partialLevelOnly": "~{{percent}}%"
     },
     "onboarding": {
       "welcome": "Welkom bij itemized",
@@ -903,7 +906,9 @@
       "consumeAllMultiDescription_other": "Alle {{count}} artikelen verdeeld over {{productCount}} geselecteerde producten verbruiken?",
       "consumeAllConfirm": "Alles verbruiken",
       "consumeAllBusy": "Verbruiken..."
-    }
+    },
+    "inStockCountFormatted": "{{count}} op voorraad",
+    "partialStockUnitsTitle": "{{count}} fysieke eenheid/eenheden op voorraad"
   },
   "productDetail": {
     "loading": "Product laden...",
@@ -1032,7 +1037,17 @@
     "customFieldsHeading": "Aangepaste velden",
     "customFieldsOptionalHeading": "Aangepaste velden (optioneel)",
     "customFieldAriaPrefix": "Aangepast veld",
-    "revealSensitiveError": "Gevoelige waarden tonen mislukt"
+    "revealSensitiveError": "Gevoelige waarden tonen mislukt",
+    "trackPartialStock": "Gedeeltelijke voorraad bijhouden",
+    "trackPartialStockHint": "(schat resterend % en datum van opraken voor geopende eenheden)",
+    "replenishLeadDays": "Aanvultijd vooraf (dagen)",
+    "replenishLeadDaysPlaceholder": "bijv. 7",
+    "replenishLeadDaysRequiresMin": "Stel minimumvoorraad in op 1 of meer om automatisch toe te voegen voor opraken.",
+    "stockAndReplenishment": "Voorraad & aanvullen",
+    "trackPartialStockDescription": "Schat resterend % en datum van opraken voor geopende eenheden.",
+    "minStockShortLabel": "Minimale voorraad",
+    "minStockHint": "Drempel voor boodschappenlijst",
+    "replenishLeadDaysHint": "Dagen voor verwacht opraken toevoegen"
   },
   "items": {
     "noLocation": "Geen locatie",
@@ -1056,6 +1071,7 @@
     "colLocation": "Locatie",
     "colPurchase": "Aankoop",
     "colDue": "Houdbaar",
+    "colLevel": "Niveau",
     "reasons": {
       "spoiled": "Bedorven",
       "missing": "Vermist"
@@ -1136,7 +1152,13 @@
       "customFieldsOptional": "Aangepaste velden (optioneel)",
       "customFieldAriaPrefix": "Aangepast veld bewerken",
       "saveChanges": "Wijzigingen opslaan",
-      "saveChangesBulk": "Wijzigingen opslaan ({{count}})"
+      "saveChangesBulk": "Wijzigingen opslaan ({{count}})",
+      "remainingPercent": "Resterend %",
+      "remainingPercentAria": "Schuifregelaar voor resterend percentage",
+      "remainingPercentInputAria": "Waarde resterend percentage",
+      "clearRemainingPercentAria": "Resterend percentage wissen",
+      "remainingPercentAutoOpenHint": "Een percentage instellen opent deze eenheid vandaag.",
+      "invalidRemainingPercent": "Resterend percentage moet een geheel getal van 1 tot 100 zijn."
     }
   },
   "variants": {
@@ -1382,7 +1404,9 @@
       "quickAddTitle": "Klaarzetten met standaarden (mist details)",
       "addToCart": "In winkelwagen",
       "hiddenForNow": "Voorlopig verborgen ({{count}})",
-      "restore": "Herstellen"
+      "restore": "Herstellen",
+      "depletingToday": "Vandaag leeg · ~{{percent}}% over",
+      "depletingInDays": "Leeg over {{count}} d · ~{{percent}}% over"
     },
     "cart": {
       "clearCart": "Wagen legen",
@@ -1611,7 +1635,13 @@
       "variantCustomFieldAriaPrefix": "Aangepast variantveld",
       "itemDetails": "Artikeldetails",
       "itemDetailsOptional": "Artikeldetails (optioneel)",
-      "itemCustomFieldAriaPrefix": "Aangepast artikelveld"
+      "itemCustomFieldAriaPrefix": "Aangepast artikelveld",
+      "minStock": "Min. voorraad",
+      "minStockAria": "Drempel minimumvoorraad",
+      "trackPartialStock": "Gedeeltelijk bijhouden",
+      "leadDays": "Dagen vooraf",
+      "leadDaysAria": "Aanvultijd vooraf in dagen",
+      "leadDaysRequiresMin": "Stel min. voorraad in op 1 of meer om dagen vooraf in te schakelen."
     }
   },
   "stores": {
@@ -2102,5 +2132,18 @@
     "shoppingListDaysLabel": "Dagen voor boodschappenlijst",
     "serverTimezone": "Servertijdzone: {{timezone}}",
     "saveDigestPreferences": "Overzichtsvoorkeuren opslaan"
+  },
+  "partialStock": {
+    "estimatedLeft": "~{{percent}}% over",
+    "unopened": "Ongeopend",
+    "unopenedHint": "% instellen opent vandaag",
+    "emptyToday": "Naar verwachting vandaag leeg",
+    "emptyInDays": "Naar verwachting leeg over {{count}} d",
+    "noForecast": "Nog geen prognose",
+    "sliderAria": "Resterend percentage voor eenheid #{{id}}",
+    "setPercentAria": "Stel eenheid #{{id}} in op {{percent}}% over",
+    "openedAndSetToast": "Vandaag geopend met {{percent}}% over.",
+    "updatedToast": "Bijgewerkt naar {{percent}}% over.",
+    "updateError": "Kan resterend percentage niet bijwerken."
   }
 }

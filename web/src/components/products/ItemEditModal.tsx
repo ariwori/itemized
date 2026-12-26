@@ -52,7 +52,8 @@ type EditFieldKey =
   | "store_id"
   | "price_cents"
   | "notes"
-  | "measurement";
+  | "measurement"
+  | "remaining_percent";
 
 interface FieldConsensus<T> {
   mixed: boolean;
@@ -87,6 +88,7 @@ interface ItemEditModalProps {
   useItemNames?: boolean;
   useItemMeasurements?: boolean;
   disableDueDate?: boolean;
+  trackPartialStock?: boolean;
   defaultMeasurement?: MeasurementDraft;
   variants: Variant[];
   locations: Location[];
@@ -107,6 +109,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   useItemNames = false,
   useItemMeasurements = false,
   disableDueDate = false,
+  trackPartialStock = false,
   defaultMeasurement,
   variants,
   locations,
@@ -186,6 +189,9 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   const [priceMode, setPriceMode] = useState<PriceEntryMode>("each");
   const [notes, setNotes] = useState<string>(() =>
     initial.notesC.mixed ? "" : initial.notesC.value
+  );
+  const [remainingPercent, setRemainingPercent] = useState<string>(() =>
+    !isBulk && items[0]?.remaining_percent != null ? String(items[0].remaining_percent) : ""
   );
 
   const [dirtyFields, setDirtyFields] = useState<Set<EditFieldKey>>(() => new Set());
@@ -354,6 +360,18 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
     }
     if (dirtyFields.has("measurement")) {
       Object.assign(fields, measurementToPayload(itemMeasurement));
+    }
+    if (!isBulk && trackPartialStock && dirtyFields.has("remaining_percent")) {
+      if (remainingPercent.trim() === "") {
+        fields.remaining_percent = null;
+      } else {
+        const parsedPct = Number(remainingPercent);
+        if (!Number.isInteger(parsedPct) || parsedPct < 1 || parsedPct > 100) {
+          setErrorMsg(t("items.editModal.invalidRemainingPercent"));
+          return;
+        }
+        fields.remaining_percent = parsedPct;
+      }
     }
     if (hasCFChanges) {
       const cfSerialized = serializeCustomFieldsDraft(scopedItemFields, cfDraft, cfDirtyKeys);
@@ -619,6 +637,67 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
               );
             })}
           </div>
+
+          {!isBulk && trackPartialStock && (
+            <div className="space-y-1.5 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="item-edit-remaining-percent"
+                  className="text-xs font-medium text-slate-700 dark:text-slate-300"
+                >
+                  {t("items.editModal.remainingPercent")}
+                </label>
+                {remainingPercent !== "" && (
+                  <button
+                    type="button"
+                    aria-label={t("items.editModal.clearRemainingPercentAria")}
+                    onClick={() => {
+                      markDirty("remaining_percent");
+                      setRemainingPercent("");
+                    }}
+                    className="text-[11px] font-medium text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
+                  >
+                    {t("common.clear")}
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  id="item-edit-remaining-percent"
+                  type="range"
+                  min={1}
+                  max={100}
+                  step={1}
+                  aria-label={t("items.editModal.remainingPercentAria")}
+                  value={remainingPercent !== "" ? Math.max(1, Math.min(100, Number(remainingPercent) || 100)) : 100}
+                  onChange={(e) => {
+                    markDirty("remaining_percent");
+                    setRemainingPercent(e.target.value);
+                  }}
+                  className="h-1.5 flex-1 cursor-pointer accent-indigo-600"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  placeholder="—"
+                  aria-label={t("items.editModal.remainingPercentInputAria")}
+                  value={remainingPercent}
+                  onChange={(e) => {
+                    markDirty("remaining_percent");
+                    setRemainingPercent(e.target.value);
+                  }}
+                  className="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+              {!items[0]?.opened_on_date && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {t("items.editModal.remainingPercentAutoOpenHint")}
+                </p>
+              )}
+            </div>
+          )}
 
           {showMeasurement && (
             <div className="space-y-1">

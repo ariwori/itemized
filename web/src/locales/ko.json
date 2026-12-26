@@ -745,7 +745,10 @@
       "dueWithDate": "기한 {{date}}",
       "nextDueWithDate": "다음 기한: {{date}}",
       "needCount": "{{count}}개 필요",
-      "shoppingList": "장보기 목록"
+      "shoppingList": "장보기 목록",
+      "partialLevelDays": "~{{percent}}% · {{days}}일",
+      "partialEmptyToday": "~{{percent}}% · 오늘",
+      "partialLevelOnly": "~{{percent}}%"
     },
     "onboarding": {
       "welcome": "itemized에 오신 것을 환영해요",
@@ -885,7 +888,9 @@
       "consumeAllMultiDescription_other": "선택한 제품 {{productCount}}개의 항목 {{count}}개를 모두 소비할까요?",
       "consumeAllConfirm": "모두 소비",
       "consumeAllBusy": "소비 중..."
-    }
+    },
+    "inStockCountFormatted": "재고 {{count}}",
+    "partialStockUnitsTitle": "실제 재고 수량: {{count}}개"
   },
   "productDetail": {
     "loading": "제품 불러오는 중...",
@@ -1011,7 +1016,17 @@
     "customFieldsHeading": "사용자 지정 필드",
     "customFieldsOptionalHeading": "사용자 지정 필드 (선택)",
     "customFieldAriaPrefix": "사용자 지정 필드",
-    "revealSensitiveError": "민감한 값을 표시하지 못했어요"
+    "revealSensitiveError": "민감한 값을 표시하지 못했어요",
+    "trackPartialStock": "부분 재고 추적",
+    "trackPartialStockHint": "(개봉한 항목의 예상 잔량 % 및 소진 예정일 계산)",
+    "replenishLeadDays": "보충 예고 일수",
+    "replenishLeadDaysPlaceholder": "예: 7",
+    "replenishLeadDaysRequiresMin": "소진 전에 자동 추가하려면 최소 재고를 1 이상으로 설정하세요.",
+    "stockAndReplenishment": "재고 및 보충",
+    "trackPartialStockDescription": "개봉한 항목의 예상 잔량 % 및 소진 예정일을 추정합니다.",
+    "minStockShortLabel": "최소 재고",
+    "minStockHint": "장보기 목록 기준",
+    "replenishLeadDaysHint": "예상 소진 며칠 전 자동 추가"
   },
   "items": {
     "noLocation": "위치 없음",
@@ -1035,6 +1050,7 @@
     "colLocation": "위치",
     "colPurchase": "구매일",
     "colDue": "소비기한",
+    "colLevel": "잔량",
     "reasons": {
       "spoiled": "상함",
       "missing": "분실"
@@ -1114,7 +1130,13 @@
       "customFieldsOptional": "사용자 지정 필드 (선택)",
       "customFieldAriaPrefix": "사용자 지정 필드 편집",
       "saveChanges": "변경 사항 저장",
-      "saveChangesBulk": "변경 사항 저장 ({{count}})"
+      "saveChangesBulk": "변경 사항 저장 ({{count}})",
+      "remainingPercent": "잔량 %",
+      "remainingPercentAria": "잔량 비율 슬라이더",
+      "remainingPercentInputAria": "잔량 비율 값",
+      "clearRemainingPercentAria": "잔량 비율 지우기",
+      "remainingPercentAutoOpenHint": "비율을 설정하면 이 항목이 오늘 개봉 처리됩니다.",
+      "invalidRemainingPercent": "잔량 비율은 1에서 100 사이의 정수여야 합니다."
     }
   },
   "variants": {
@@ -1359,7 +1381,9 @@
       "quickAddTitle": "기본값으로 담기 (세부 입력 필요)",
       "addToCart": "장바구니 담기",
       "hiddenForNow": "잠시 숨김 ({{count}})",
-      "restore": "복원"
+      "restore": "복원",
+      "depletingToday": "오늘 소진 예상 · 약 {{percent}}% 남음",
+      "depletingInDays": "{{count}}일 후 소진 예상 · 약 {{percent}}% 남음"
     },
     "cart": {
       "clearCart": "장바구니 비우기",
@@ -1584,7 +1608,13 @@
       "variantCustomFieldAriaPrefix": "옵션 사용자 지정 필드",
       "itemDetails": "항목 상세",
       "itemDetailsOptional": "항목 상세 (선택)",
-      "itemCustomFieldAriaPrefix": "항목 사용자 지정 필드"
+      "itemCustomFieldAriaPrefix": "항목 사용자 지정 필드",
+      "minStock": "최소 재고",
+      "minStockAria": "최소 재고 기준",
+      "trackPartialStock": "부분 재고 추적",
+      "leadDays": "예고 일수",
+      "leadDaysAria": "보충 예고 일수",
+      "leadDaysRequiresMin": "예고 일수를 사용하려면 최소 재고를 1 이상으로 설정하세요."
     }
   },
   "stores": {
@@ -2071,5 +2101,18 @@
     "shoppingListDaysLabel": "장보기 목록 전송 요일",
     "serverTimezone": "서버 시간대: {{timezone}}",
     "saveDigestPreferences": "요약 설정 저장"
+  },
+  "partialStock": {
+    "estimatedLeft": "약 {{percent}}% 남음",
+    "unopened": "미개봉",
+    "unopenedHint": "% 설정 시 오늘 개봉됨",
+    "emptyToday": "오늘 소진 예상",
+    "emptyInDays": "{{count}}일 후 소진 예상",
+    "noForecast": "아직 예측 없음",
+    "sliderAria": "항목 #{{id}} 잔량 비율",
+    "setPercentAria": "항목 #{{id}} 잔량을 {{percent}}%로 설정",
+    "openedAndSetToast": "오늘 개봉 처리하고 잔량 {{percent}}%로 설정했습니다.",
+    "updatedToast": "잔량을 {{percent}}%로 업데이트했습니다.",
+    "updateError": "잔량 비율을 업데이트하지 못했습니다."
   }
 }

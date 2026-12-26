@@ -1166,4 +1166,85 @@ describe("ProductFormPage count measurement editing", () => {
     const editLabelSelect = await screen.findByLabelText("Label Print Mode");
     await waitFor(() => expect(editLabelSelect).toHaveValue("per_item"));
   });
+
+  it("groups Minimum Stock and partial stock into Stock & Replenishment card and gates Replenish lead days", async () => {
+    let savedBody: Record<string, unknown> | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/auth/status") {
+          return new Response(
+            JSON.stringify({ initialized: true, oidc_enabled: false, oidc_force: false, printers_enabled: true, user: null }),
+            { status: 200 }
+          );
+        }
+        if (url === "/api/categories") {
+          return new Response(JSON.stringify({ categories: [{ id: 1, name: "Staples", parent_id: null, hierarchy_name: "Staples" }] }), { status: 200 });
+        }
+        if (url === "/api/locations") {
+          return new Response(JSON.stringify({ locations: [{ id: 1, name: "Pantry", parent_id: null, is_freezer: false, hierarchy_name: "Pantry" }] }), { status: 200 });
+        }
+        if (url === "/api/products" && init?.method === "POST") {
+          savedBody = JSON.parse(String(init.body));
+          return new Response(JSON.stringify({ product: { id: 99, ...savedBody } }), { status: 201 });
+        }
+        return new Response(JSON.stringify({}), { status: 200 });
+      })
+    );
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/products/new"]}>
+          <Routes>
+            <Route path="/products/new" element={<ProductFormPage />} />
+            <Route path="/products/:id" element={<div>Detail</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const nameInput = await screen.findByLabelText("Product Name");
+    const card = screen.getByTestId("stock-replenishment-card");
+    expect(within(card).getByRole("heading", { name: "Stock & Replenishment" })).toBeInTheDocument();
+    const trackCheckbox = within(card).getByLabelText("Track partial stock");
+    expect(trackCheckbox).not.toBeChecked();
+    expect(within(card).getByLabelText(/Minimum Stock/i)).toBeInTheDocument();
+    expect(within(card).getByText("Shopping List threshold")).toBeInTheDocument();
+    expect(within(card).queryByLabelText(/Replenish lead days/i)).not.toBeInTheDocument();
+
+    // Label Print Mode renders outside the Stock & Replenishment card.
+    const labelSelect = await screen.findByLabelText("Label Print Mode");
+    expect(card.contains(labelSelect)).toBe(false);
+
+    // Turning on tracking without minimum_value shows description and disables Replenish lead days.
+    fireEvent.click(trackCheckbox);
+    expect(within(card).getByText("Estimate remaining % and depletion date on opened items.")).toBeInTheDocument();
+    const leadInput = await within(card).findByLabelText(/Replenish lead days/i);
+    expect(leadInput).toBeDisabled();
+    expect(within(card).getByText(/Set Minimum Stock to 1 or more/i)).toBeInTheDocument();
+
+    // Setting minimum_value to 1 enables it and shows the lead days hint.
+    const minInput = within(card).getByLabelText(/^Minimum Stock/i);
+    fireEvent.change(minInput, { target: { value: "1" } });
+    expect(leadInput).not.toBeDisabled();
+    expect(within(card).getByText("Days before est. empty to add")).toBeInTheDocument();
+    fireEvent.change(leadInput, { target: { value: "7" } });
+
+    // Clearing minimum_value disables it again and submits null if left empty.
+    fireEvent.change(minInput, { target: { value: "" } });
+    expect(leadInput).toBeDisabled();
+    fireEvent.change(minInput, { target: { value: "1" } });
+    expect(leadInput).not.toBeDisabled();
+    fireEvent.change(leadInput, { target: { value: "7" } });
+
+    fireEvent.change(nameInput, { target: { value: "Flour" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(savedBody).not.toBeNull());
+    expect(savedBody).toMatchObject({
+      track_partial_stock: true,
+      minimum_value: 1,
+      replenish_lead_days: 7,
+    });
+  });
 });

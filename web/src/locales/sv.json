@@ -746,7 +746,10 @@
       "dueWithDate": "Bäst före {{date}}",
       "nextDueWithDate": "Nästa bäst före: {{date}}",
       "needCount": "Behöver {{count}}",
-      "shoppingList": "Inköpslista"
+      "shoppingList": "Inköpslista",
+      "partialLevelDays": "~{{percent}} % · {{days}} d",
+      "partialEmptyToday": "~{{percent}} % · idag",
+      "partialLevelOnly": "~{{percent}} %"
     },
     "onboarding": {
       "welcome": "Välkommen till itemized",
@@ -903,7 +906,9 @@
       "consumeAllMultiDescription_other": "Förbruka alla {{count}} artiklar över {{productCount}} valda produkter?",
       "consumeAllConfirm": "Förbruka alla",
       "consumeAllBusy": "Förbrukar..."
-    }
+    },
+    "inStockCountFormatted": "{{count}} i lager",
+    "partialStockUnitsTitle": "{{count}} fysisk(a) enhet(er) i lager"
   },
   "productDetail": {
     "loading": "Laddar produkt...",
@@ -1032,7 +1037,17 @@
     "customFieldsHeading": "Egna fält",
     "customFieldsOptionalHeading": "Egna fält (valfritt)",
     "customFieldAriaPrefix": "Eget fält",
-    "revealSensitiveError": "Kunde inte visa känsliga värden"
+    "revealSensitiveError": "Kunde inte visa känsliga värden",
+    "trackPartialStock": "Spåra delvis lager",
+    "trackPartialStockHint": "(uppskatta återstående % och slutdatum för öppnade enheter)",
+    "replenishLeadDays": "Förvarning för påfyllning (dagar)",
+    "replenishLeadDaysPlaceholder": "t.ex. 7",
+    "replenishLeadDaysRequiresMin": "Sätt minimilager till 1 eller mer för att lägga till automatiskt innan det tar slut.",
+    "stockAndReplenishment": "Lager och påfyllning",
+    "trackPartialStockDescription": "Uppskatta återstående % och slutdatum för öppnade enheter.",
+    "minStockShortLabel": "Minimilager",
+    "minStockHint": "Gräns för inköpslista",
+    "replenishLeadDaysHint": "Dagar före beräknat slut"
   },
   "items": {
     "noLocation": "Ingen plats",
@@ -1056,6 +1071,7 @@
     "colLocation": "Plats",
     "colPurchase": "Inköp",
     "colDue": "Bäst före",
+    "colLevel": "Nivå",
     "reasons": {
       "spoiled": "Förstörd",
       "missing": "Saknas"
@@ -1136,7 +1152,13 @@
       "customFieldsOptional": "Egna fält (valfritt)",
       "customFieldAriaPrefix": "Redigera eget fält",
       "saveChanges": "Spara ändringar",
-      "saveChangesBulk": "Spara ändringar ({{count}})"
+      "saveChangesBulk": "Spara ändringar ({{count}})",
+      "remainingPercent": "Återstående %",
+      "remainingPercentAria": "Skjutreglage för återstående procent",
+      "remainingPercentInputAria": "Värde för återstående procent",
+      "clearRemainingPercentAria": "Rensa återstående procent",
+      "remainingPercentAutoOpenHint": "Att ange en procent öppnar denna enhet idag.",
+      "invalidRemainingPercent": "Återstående procent måste vara ett heltal från 1 till 100."
     }
   },
   "variants": {
@@ -1382,7 +1404,9 @@
       "quickAddTitle": "Lägg till med standardvärden (behöver uppgifter)",
       "addToCart": "Lägg i varukorg",
       "hiddenForNow": "Dolda tills vidare ({{count}})",
-      "restore": "Återställ"
+      "restore": "Återställ",
+      "depletingToday": "Beräknat slut idag · ~{{percent}} % kvar",
+      "depletingInDays": "Beräknat slut om {{count}} d · ~{{percent}} % kvar"
     },
     "cart": {
       "clearCart": "Töm varukorg",
@@ -1611,7 +1635,13 @@
       "variantCustomFieldAriaPrefix": "Eget fält för variant",
       "itemDetails": "Artikeluppgifter",
       "itemDetailsOptional": "Artikeluppgifter (valfritt)",
-      "itemCustomFieldAriaPrefix": "Eget fält för artikel"
+      "itemCustomFieldAriaPrefix": "Eget fält för artikel",
+      "minStock": "Min. lager",
+      "minStockAria": "Gräns för minimilager",
+      "trackPartialStock": "Spåra delvis lager",
+      "leadDays": "Förvarning (d)",
+      "leadDaysAria": "Förvarningsdagar för påfyllning",
+      "leadDaysRequiresMin": "Sätt min. lager till 1 eller mer för att aktivera förvarningsdagar."
     }
   },
   "stores": {
@@ -2102,5 +2132,18 @@
     "shoppingListDaysLabel": "Dagar för inköpslista",
     "serverTimezone": "Serverns tidszon: {{timezone}}",
     "saveDigestPreferences": "Spara sammanfattningsinställningar"
+  },
+  "partialStock": {
+    "estimatedLeft": "~{{percent}} % kvar",
+    "unopened": "Oöppnad",
+    "unopenedHint": "Att ange % öppnar idag",
+    "emptyToday": "Beräknat slut idag",
+    "emptyInDays": "Beräknat slut om {{count}} d",
+    "noForecast": "Ingen prognos ännu",
+    "sliderAria": "Återstående procent för enhet #{{id}}",
+    "setPercentAria": "Sätt enhet #{{id}} till {{percent}} % kvar",
+    "openedAndSetToast": "Öppnad idag med {{percent}} % kvar.",
+    "updatedToast": "Uppdaterad till {{percent}} % kvar.",
+    "updateError": "Det gick inte att uppdatera återstående procent."
   }
 }

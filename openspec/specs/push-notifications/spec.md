@@ -58,7 +58,7 @@ Each authenticated user SHALL be able to register (`POST /api/notifications/targ
 - **THEN** the system removes that target from storage so future digests do not retry the dead endpoint
 
 ### Requirement: Separate daily digest notifications for expiration and shopping list
-The system SHALL evaluate expiration and shopping list digests independently using the resolved household timezone, dispatching each enabled digest once the current weekday in that timezone is included in that digest's day-of-week set and the current local time reaches or passes that digest's send time within the catch-up grace window. Up to two separate notifications are sent per user when non-empty: an expiration digest (for overdue or due-soon products, deep-linking to `/?status=overdue` or `/?status=due_soon`) and a shopping list digest (for products on the shopping list, deep-linking to `/?status=shopping_list`). Items belonging to products with `disable_due_date = true` SHALL be excluded from overdue and due-soon expiration digests even if a legacy item row retains a stored `due_on_date` (while remaining eligible for shopping list digests).
+The system SHALL evaluate expiration and shopping list digests independently using the resolved household timezone, dispatching each enabled digest once the current weekday in that timezone is included in that digest's day-of-week set and the current local time reaches or passes that digest's send time within the catch-up grace window. Up to two separate notifications are sent per user when non-empty: an expiration digest (for overdue or due-soon products, deep-linking to `/?status=overdue` or `/?status=due_soon`) and a shopping list digest (for products on the shopping list—including manual, physically low-stock, and partial-stock depleting products computed via the shared projected-stock rule—deep-linking to `/?status=shopping_list`). Items belonging to products with `disable_due_date = true` SHALL be excluded from overdue and due-soon expiration digests even if a legacy item row retains a stored `due_on_date` (while remaining eligible for shopping list digests).
 
 #### Scenario: Independent times fire separately on the same day
 - **WHEN** a user has at least one enrolled target, `expiration_enabled` is `true` at `08:00` on all days, `shopping_list_enabled` is `true` at `17:00` on all days, and both digests have items
@@ -77,7 +77,11 @@ The system SHALL evaluate expiration and shopping list digests independently usi
 #### Scenario: Disabled-due-date products are excluded from expiration digests
 - **WHEN** a product has `disable_due_date = true` and an unconsumed legacy item with an overdue or due-soon `due_on_date`
 - **THEN** the expiration digest omits that product and skips sending an expiration notification if no other products are overdue or due soon
-- **AND** if the product is low stock or manually pinned, it continues to appear in the shopping list digest
+- **AND** if the product is low stock, manually pinned, or depleting within `replenish_lead_days`, it continues to appear in the shopping list digest
+
+#### Scenario: Depleting tracked product is included in shopping list digest
+- **WHEN** a tracked product has `minimum_value = 1`, `replenish_lead_days = 7`, `in_stock_count = 1`, and its opened item is forecasted to deplete in `5` days
+- **THEN** the shopping list digest includes that product even though `in_stock_count` equals `minimum_value`
 
 #### Scenario: Digest evaluation honors household timezone over host TZ
 - **WHEN** the host process runs in `UTC` while the household timezone is `"America/New_York"` (`UTC-5` in winter) and a user's `expiration_digest_time` is `"08:30"`

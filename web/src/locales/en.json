@@ -746,7 +746,10 @@
       "dueWithDate": "Due {{date}}",
       "nextDueWithDate": "Next due: {{date}}",
       "needCount": "Need {{count}}",
-      "shoppingList": "Shopping List"
+      "shoppingList": "Shopping List",
+      "partialLevelDays": "~{{percent}}% · {{days}}d",
+      "partialEmptyToday": "~{{percent}}% · today",
+      "partialLevelOnly": "~{{percent}}%"
     },
     "onboarding": {
       "welcome": "Welcome to itemized",
@@ -903,7 +906,9 @@
       "consumeAllMultiDescription_other": "Consume all {{count}} items across {{productCount}} selected products?",
       "consumeAllConfirm": "Consume All",
       "consumeAllBusy": "Consuming..."
-    }
+    },
+    "inStockCountFormatted": "{{count}} in stock",
+    "partialStockUnitsTitle": "{{count}} physical unit(s) in stock"
   },
   "productDetail": {
     "loading": "Loading product...",
@@ -1032,7 +1037,17 @@
     "customFieldsHeading": "Custom Fields",
     "customFieldsOptionalHeading": "Custom Fields (Optional)",
     "customFieldAriaPrefix": "Custom field",
-    "revealSensitiveError": "Failed to reveal sensitive values"
+    "revealSensitiveError": "Failed to reveal sensitive values",
+    "trackPartialStock": "Track partial stock",
+    "trackPartialStockHint": "(estimate remaining % and depletion date on opened items)",
+    "replenishLeadDays": "Replenish lead days",
+    "replenishLeadDaysPlaceholder": "e.g. 7",
+    "replenishLeadDaysRequiresMin": "Set Minimum Stock to 1 or more to auto-add before running out.",
+    "stockAndReplenishment": "Stock & Replenishment",
+    "trackPartialStockDescription": "Estimate remaining % and depletion date on opened items.",
+    "minStockShortLabel": "Minimum Stock",
+    "minStockHint": "Shopping List threshold",
+    "replenishLeadDaysHint": "Days before est. empty to add"
   },
   "items": {
     "noLocation": "No location",
@@ -1056,6 +1071,7 @@
     "colLocation": "Location",
     "colPurchase": "Purchase",
     "colDue": "Due",
+    "colLevel": "Level",
     "reasons": {
       "spoiled": "Spoiled",
       "missing": "Missing"
@@ -1136,7 +1152,13 @@
       "customFieldsOptional": "Custom Fields (Optional)",
       "customFieldAriaPrefix": "Edit custom field",
       "saveChanges": "Save Changes",
-      "saveChangesBulk": "Save Changes ({{count}})"
+      "saveChangesBulk": "Save Changes ({{count}})",
+      "remainingPercent": "Remaining %",
+      "remainingPercentAria": "Remaining percentage slider",
+      "remainingPercentInputAria": "Remaining percentage value",
+      "clearRemainingPercentAria": "Clear remaining percentage",
+      "remainingPercentAutoOpenHint": "Setting a percentage opens this item today.",
+      "invalidRemainingPercent": "Remaining percentage must be a whole number from 1 to 100."
     }
   },
   "variants": {
@@ -1382,7 +1404,9 @@
       "quickAddTitle": "Stage with defaults (Needs details)",
       "addToCart": "Add to Cart",
       "hiddenForNow": "Hidden for now ({{count}})",
-      "restore": "Restore"
+      "restore": "Restore",
+      "depletingToday": "Est. empty today · ~{{percent}}% left",
+      "depletingInDays": "Est. empty in {{count}}d · ~{{percent}}% left"
     },
     "cart": {
       "clearCart": "Clear Cart",
@@ -1611,7 +1635,13 @@
       "variantCustomFieldAriaPrefix": "Variant custom field",
       "itemDetails": "Item Details",
       "itemDetailsOptional": "Item Details (Optional)",
-      "itemCustomFieldAriaPrefix": "Item custom field"
+      "itemCustomFieldAriaPrefix": "Item custom field",
+      "minStock": "Min stock",
+      "minStockAria": "Minimum stock threshold",
+      "trackPartialStock": "Track partial stock",
+      "leadDays": "Lead days",
+      "leadDaysAria": "Replenish lead days",
+      "leadDaysRequiresMin": "Set Min stock to 1 or more to enable Lead days."
     }
   },
   "stores": {
@@ -2102,5 +2132,18 @@
     "shoppingListDaysLabel": "Shopping list days",
     "serverTimezone": "Server timezone: {{timezone}}",
     "saveDigestPreferences": "Save Digest Preferences"
+  },
+  "partialStock": {
+    "estimatedLeft": "~{{percent}}% left",
+    "unopened": "Unopened",
+    "unopenedHint": "Setting % opens today",
+    "emptyToday": "Est. empty today",
+    "emptyInDays": "Est. empty in {{count}}d",
+    "noForecast": "No forecast yet",
+    "sliderAria": "Remaining percentage for item #{{id}}",
+    "setPercentAria": "Set item #{{id}} to {{percent}}% remaining",
+    "openedAndSetToast": "Opened today at {{percent}}% remaining.",
+    "updatedToast": "Updated to {{percent}}% remaining.",
+    "updateError": "Unable to update remaining percentage."
   }
 }

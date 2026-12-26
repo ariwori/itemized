@@ -745,7 +745,10 @@
       "dueWithDate": "到期日 {{date}}",
       "nextDueWithDate": "下次到期：{{date}}",
       "needCount": "需要 {{count}}",
-      "shoppingList": "購物清單"
+      "shoppingList": "購物清單",
+      "partialLevelDays": "~{{percent}}% · {{days}}天",
+      "partialEmptyToday": "~{{percent}}% · 今日",
+      "partialLevelOnly": "~{{percent}}%"
     },
     "onboarding": {
       "welcome": "歡迎使用 itemized",
@@ -885,7 +888,9 @@
       "consumeAllMultiDescription_other": "確定要消耗已選取 {{productCount}} 項商品中的全部 {{count}} 項物品嗎？",
       "consumeAllConfirm": "全部消耗",
       "consumeAllBusy": "消耗中..."
-    }
+    },
+    "inStockCountFormatted": "庫存 {{count}}",
+    "partialStockUnitsTitle": "實際庫存件數：{{count}}"
   },
   "productDetail": {
     "loading": "正在載入商品...",
@@ -1011,7 +1016,17 @@
     "customFieldsHeading": "自訂欄位",
     "customFieldsOptionalHeading": "自訂欄位（選填）",
     "customFieldAriaPrefix": "自訂欄位",
-    "revealSensitiveError": "顯示敏感值失敗"
+    "revealSensitiveError": "顯示敏感值失敗",
+    "trackPartialStock": "追蹤部分庫存",
+    "trackPartialStockHint": "（估算已開封項目的剩餘百分比與用完日期）",
+    "replenishLeadDays": "提前補貨天數",
+    "replenishLeadDaysPlaceholder": "例如 7",
+    "replenishLeadDaysRequiresMin": "將最低庫存設為 1 或以上，即可在用完前自動加入購物清單。",
+    "stockAndReplenishment": "庫存與補貨",
+    "trackPartialStockDescription": "估算已開封項目的剩餘百分比與用完日期。",
+    "minStockShortLabel": "最低庫存",
+    "minStockHint": "購物清單門檻",
+    "replenishLeadDaysHint": "預估用完前幾天加入清單"
   },
   "items": {
     "noLocation": "無位置",
@@ -1035,6 +1050,7 @@
     "colLocation": "位置",
     "colPurchase": "購買",
     "colDue": "到期日",
+    "colLevel": "餘量",
     "reasons": {
       "spoiled": "已變質",
       "missing": "遺失"
@@ -1114,7 +1130,13 @@
       "customFieldsOptional": "自訂欄位（選填）",
       "customFieldAriaPrefix": "編輯自訂欄位",
       "saveChanges": "儲存變更",
-      "saveChangesBulk": "儲存變更（{{count}}）"
+      "saveChangesBulk": "儲存變更（{{count}}）",
+      "remainingPercent": "剩餘 %",
+      "remainingPercentAria": "剩餘百分比滑桿",
+      "remainingPercentInputAria": "剩餘百分比數值",
+      "clearRemainingPercentAria": "清除剩餘百分比",
+      "remainingPercentAutoOpenHint": "設定百分比將於今天標記此項目為已開封。",
+      "invalidRemainingPercent": "剩餘百分比必須是 1 到 100 之間的整數。"
     }
   },
   "variants": {
@@ -1359,7 +1381,9 @@
       "quickAddTitle": "以預設值暫存（需補充細節）",
       "addToCart": "加入購物車",
       "hiddenForNow": "暫時隱藏（{{count}}）",
-      "restore": "還原"
+      "restore": "還原",
+      "depletingToday": "預估今日用完 · 剩餘 ~{{percent}}%",
+      "depletingInDays": "預估 {{count}} 天後用完 · 剩餘 ~{{percent}}%"
     },
     "cart": {
       "clearCart": "清空購物車",
@@ -1584,7 +1608,13 @@
       "variantCustomFieldAriaPrefix": "規格自訂欄位",
       "itemDetails": "物品詳情",
       "itemDetailsOptional": "物品詳情（選填）",
-      "itemCustomFieldAriaPrefix": "物品自訂欄位"
+      "itemCustomFieldAriaPrefix": "物品自訂欄位",
+      "minStock": "最低庫存",
+      "minStockAria": "最低庫存門檻",
+      "trackPartialStock": "追蹤部分庫存",
+      "leadDays": "提前天數",
+      "leadDaysAria": "提前補貨天數",
+      "leadDaysRequiresMin": "將最低庫存設為 1 或以上以啟用提前天數。"
     }
   },
   "stores": {
@@ -2071,5 +2101,18 @@
     "shoppingListDaysLabel": "購物清單傳送星期",
     "serverTimezone": "伺服器時區：{{timezone}}",
     "saveDigestPreferences": "儲存摘要偏好設定"
+  },
+  "partialStock": {
+    "estimatedLeft": "預估剩餘 ~{{percent}}%",
+    "unopened": "未開封",
+    "unopenedHint": "設定百分比將於今天開封",
+    "emptyToday": "預估今日用完",
+    "emptyInDays": "預估 {{count}} 天後用完",
+    "noForecast": "尚無預測",
+    "sliderAria": "項目 #{{id}} 的剩餘百分比",
+    "setPercentAria": "將項目 #{{id}} 設為剩餘 {{percent}}%",
+    "openedAndSetToast": "已於今天開封並設為剩餘 {{percent}}%。",
+    "updatedToast": "已更新為剩餘 {{percent}}%。",
+    "updateError": "無法更新剩餘百分比。"
   }
 }

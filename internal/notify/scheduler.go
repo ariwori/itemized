@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"itemized/internal/db"
 	"itemized/internal/domain"
 )
 
@@ -161,9 +162,18 @@ func LoadDigestSnapshot(ctx context.Context, conn *sql.DB, today time.Time) (Dig
 		return fmt.Sprintf("%s (%s)", productName, itemName)
 	}
 
+	partialForecasts, err := db.LoadPartialStockForecasts(ctx, conn, nil, today)
+	if err != nil {
+		return DigestSnapshot{}, fmt.Errorf("load digest partial stock forecasts: %w", err)
+	}
+
 	var snap DigestSnapshot
 	for _, p := range order {
-		if domain.IsOnShoppingList(p.inStock, p.minVal, p.manualShop, p.shopQty) {
+		effShortage := domain.ShoppingListShortage(p.inStock, p.minVal)
+		if pf := partialForecasts[p.id]; pf != nil && pf.ProjectedShortage > effShortage {
+			effShortage = pf.ProjectedShortage
+		}
+		if domain.IsOnShoppingListWithShortage(effShortage, p.manualShop, p.shopQty) {
 			snap.ShoppingList = append(snap.ShoppingList, DigestProduct{
 				Name:          p.name,
 				NextDueOnDate: p.nextDue,

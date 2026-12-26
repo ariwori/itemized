@@ -745,7 +745,10 @@
       "dueWithDate": "期限 {{date}}",
       "nextDueWithDate": "次回期限：{{date}}",
       "needCount": "必要 {{count}}",
-      "shoppingList": "買い物リスト"
+      "shoppingList": "買い物リスト",
+      "partialLevelDays": "~{{percent}}% · {{days}}日",
+      "partialEmptyToday": "~{{percent}}% · 今日",
+      "partialLevelOnly": "~{{percent}}%"
     },
     "onboarding": {
       "welcome": "itemized へようこそ",
@@ -885,7 +888,9 @@
       "consumeAllMultiDescription_other": "選択した {{productCount}} 件の商品の在庫アイテム {{count}} 件をすべて消費しますか？",
       "consumeAllConfirm": "すべて消費",
       "consumeAllBusy": "消費中..."
-    }
+    },
+    "inStockCountFormatted": "在庫 {{count}}",
+    "partialStockUnitsTitle": "実際の在庫数: {{count}} 個"
   },
   "productDetail": {
     "loading": "商品を読み込み中...",
@@ -1011,7 +1016,17 @@
     "customFieldsHeading": "カスタム項目",
     "customFieldsOptionalHeading": "カスタム項目（任意）",
     "customFieldAriaPrefix": "カスタム項目",
-    "revealSensitiveError": "機密項目の表示に失敗しました"
+    "revealSensitiveError": "機密項目の表示に失敗しました",
+    "trackPartialStock": "残量トラッキング",
+    "trackPartialStockHint": "(開封済みアイテムの推定残量%と使い切り予定日を表示)",
+    "replenishLeadDays": "補充リード日数",
+    "replenishLeadDaysPlaceholder": "例: 7",
+    "replenishLeadDaysRequiresMin": "使い切る前に自動追加するには、最小在庫数を 1 以上に設定してください。",
+    "stockAndReplenishment": "在庫と補充",
+    "trackPartialStockDescription": "開封済みアイテムの推定残量%と使い切り予定日を表示します。",
+    "minStockShortLabel": "最小在庫数",
+    "minStockHint": "買い物リストへの追加基準",
+    "replenishLeadDaysHint": "使い切り予測の何日前に追加するか"
   },
   "items": {
     "noLocation": "保管場所なし",
@@ -1035,6 +1050,7 @@
     "colLocation": "保管場所",
     "colPurchase": "購入日",
     "colDue": "賞味期限",
+    "colLevel": "残量",
     "reasons": {
       "spoiled": "廃棄",
       "missing": "紛失"
@@ -1114,7 +1130,13 @@
       "customFieldsOptional": "カスタム項目（任意）",
       "customFieldAriaPrefix": "カスタム項目を編集",
       "saveChanges": "変更を保存",
-      "saveChangesBulk": "変更を保存 ({{count}})"
+      "saveChangesBulk": "変更を保存 ({{count}})",
+      "remainingPercent": "残量 %",
+      "remainingPercentAria": "残量パーセントスライダー",
+      "remainingPercentInputAria": "残量パーセント入力",
+      "clearRemainingPercentAria": "残量パーセントをクリア",
+      "remainingPercentAutoOpenHint": "パーセントを設定するとこのアイテムは本日開封になります。",
+      "invalidRemainingPercent": "残量パーセントは 1 から 100 の整数で入力してください。"
     }
   },
   "variants": {
@@ -1359,7 +1381,9 @@
       "quickAddTitle": "デフォルト値でカートに追加（詳細未入力）",
       "addToCart": "カートに追加",
       "hiddenForNow": "一時非表示（{{count}}）",
-      "restore": "戻す"
+      "restore": "戻す",
+      "depletingToday": "本日使い切り予測 · 残り約 {{percent}}%",
+      "depletingInDays": "あと {{count}} 日で使い切り予測 · 残り約 {{percent}}%"
     },
     "cart": {
       "clearCart": "カートを空にする",
@@ -1584,7 +1608,13 @@
       "variantCustomFieldAriaPrefix": "バリエーションのカスタム項目",
       "itemDetails": "在庫アイテム詳細",
       "itemDetailsOptional": "在庫アイテム詳細（任意）",
-      "itemCustomFieldAriaPrefix": "在庫アイテムのカスタム項目"
+      "itemCustomFieldAriaPrefix": "在庫アイテムのカスタム項目",
+      "minStock": "最小在庫",
+      "minStockAria": "最小在庫数の基準",
+      "trackPartialStock": "残量トラッキング",
+      "leadDays": "リード日数",
+      "leadDaysAria": "補充リード日数",
+      "leadDaysRequiresMin": "リード日数を有効にするには最小在庫を 1 以上にしてください。"
     }
   },
   "stores": {
@@ -2071,5 +2101,18 @@
     "shoppingListDaysLabel": "買い物リストの送信曜日",
     "serverTimezone": "サーバータイムゾーン：{{timezone}}",
     "saveDigestPreferences": "ダイジェスト設定を保存"
+  },
+  "partialStock": {
+    "estimatedLeft": "残り約 {{percent}}%",
+    "unopened": "未開封",
+    "unopenedHint": "%を設定すると本日開封になります",
+    "emptyToday": "本日使い切り予測",
+    "emptyInDays": "あと {{count}} 日で使い切り予測",
+    "noForecast": "予測データなし",
+    "sliderAria": "アイテム #{{id}} の残量パーセント",
+    "setPercentAria": "アイテム #{{id}} の残量を {{percent}}% に設定",
+    "openedAndSetToast": "本日開封し、残量 {{percent}}% に設定しました。",
+    "updatedToast": "残量を {{percent}}% に更新しました。",
+    "updateError": "残量パーセントを更新できませんでした。"
   }
 }

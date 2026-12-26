@@ -746,7 +746,10 @@
       "dueWithDate": "Utløper {{date}}",
       "nextDueWithDate": "Neste utløp: {{date}}",
       "needCount": "Trenger {{count}}",
-      "shoppingList": "Handleliste"
+      "shoppingList": "Handleliste",
+      "partialLevelDays": "~{{percent}} % · {{days}} d",
+      "partialEmptyToday": "~{{percent}} % · i dag",
+      "partialLevelOnly": "~{{percent}} %"
     },
     "onboarding": {
       "welcome": "Velkommen til itemized",
@@ -903,7 +906,9 @@
       "consumeAllMultiDescription_other": "Forbruke alle {{count}} artikler på tvers av {{productCount}} valgte produkter?",
       "consumeAllConfirm": "Forbruk alle",
       "consumeAllBusy": "Forbruker ..."
-    }
+    },
+    "inStockCountFormatted": "{{count}} på lager",
+    "partialStockUnitsTitle": "{{count}} fysisk(e) enhet(er) på lager"
   },
   "productDetail": {
     "loading": "Laster produkt ...",
@@ -1032,7 +1037,17 @@
     "customFieldsHeading": "Egendefinerte felt",
     "customFieldsOptionalHeading": "Egendefinerte felt (valgfritt)",
     "customFieldAriaPrefix": "Egendefinert felt",
-    "revealSensitiveError": "Kunne ikke vise sensitive verdier"
+    "revealSensitiveError": "Kunne ikke vise sensitive verdier",
+    "trackPartialStock": "Spor delvis beholdning",
+    "trackPartialStockHint": "(estimer gjenværende % og tom-dato på åpnede enheter)",
+    "replenishLeadDays": "Varslingsdager før påfyll",
+    "replenishLeadDaysPlaceholder": "f.eks. 7",
+    "replenishLeadDaysRequiresMin": "Sett minimumsbeholdning til 1 eller mer for automatisk å legge til før varen går tom.",
+    "stockAndReplenishment": "Lager og påfyll",
+    "trackPartialStockDescription": "Estimer gjenværende % og tom-dato på åpnede enheter.",
+    "minStockShortLabel": "Minimumslager",
+    "minStockHint": "Terskel for handleliste",
+    "replenishLeadDaysHint": "Dager før forv. tom legges til"
   },
   "items": {
     "noLocation": "Ingen plassering",
@@ -1056,6 +1071,7 @@
     "colLocation": "Plassering",
     "colPurchase": "Kjøpt",
     "colDue": "Utløper",
+    "colLevel": "Nivå",
     "reasons": {
       "spoiled": "Ødelagt",
       "missing": "Savnet"
@@ -1136,7 +1152,13 @@
       "customFieldsOptional": "Egendefinerte felt (valgfritt)",
       "customFieldAriaPrefix": "Rediger egendefinert felt",
       "saveChanges": "Lagre endringer",
-      "saveChangesBulk": "Lagre endringer ({{count}})"
+      "saveChangesBulk": "Lagre endringer ({{count}})",
+      "remainingPercent": "Gjenværende %",
+      "remainingPercentAria": "Glidebryter for gjenværende prosent",
+      "remainingPercentInputAria": "Verdi for gjenværende prosent",
+      "clearRemainingPercentAria": "Fjern gjenværende prosent",
+      "remainingPercentAutoOpenHint": "Å sette en prosent åpner denne enheten i dag.",
+      "invalidRemainingPercent": "Gjenværende prosent må være et heltall fra 1 til 100."
     }
   },
   "variants": {
@@ -1382,7 +1404,9 @@
       "quickAddTitle": "Legg klar med standarder (mangler detaljer)",
       "addToCart": "I vogn",
       "hiddenForNow": "Skjult foreløpig ({{count}})",
-      "restore": "Gjenopprett"
+      "restore": "Gjenopprett",
+      "depletingToday": "Forv. tom i dag · ~{{percent}} % igjen",
+      "depletingInDays": "Forv. tom om {{count}} d · ~{{percent}} % igjen"
     },
     "cart": {
       "clearCart": "Tøm vogn",
@@ -1611,7 +1635,13 @@
       "variantCustomFieldAriaPrefix": "Egendefinert felt for variant",
       "itemDetails": "Artikkeldetaljer",
       "itemDetailsOptional": "Artikkeldetaljer (valgfritt)",
-      "itemCustomFieldAriaPrefix": "Egendefinert felt for artikkel"
+      "itemCustomFieldAriaPrefix": "Egendefinert felt for artikkel",
+      "minStock": "Min. lager",
+      "minStockAria": "Terskel for minimumslager",
+      "trackPartialStock": "Spor delvis beholdning",
+      "leadDays": "Varslingsdager",
+      "leadDaysAria": "Varslingsdager før påfyll",
+      "leadDaysRequiresMin": "Sett min. lager til 1 eller mer for å aktivere varslingsdager."
     }
   },
   "stores": {
@@ -2102,5 +2132,18 @@
     "shoppingListDaysLabel": "Dager for handleliste",
     "serverTimezone": "Servertidssone: {{timezone}}",
     "saveDigestPreferences": "Lagre sammendragsinnstillinger"
+  },
+  "partialStock": {
+    "estimatedLeft": "~{{percent}} % igjen",
+    "unopened": "Uåpnet",
+    "unopenedHint": "Å sette % åpner i dag",
+    "emptyToday": "Forv. tom i dag",
+    "emptyInDays": "Forv. tom om {{count}} d",
+    "noForecast": "Ingen prognose ennå",
+    "sliderAria": "Gjenværende prosent for enhet #{{id}}",
+    "setPercentAria": "Sett enhet #{{id}} til {{percent}} % igjen",
+    "openedAndSetToast": "Åpnet i dag med {{percent}} % igjen.",
+    "updatedToast": "Oppdatert til {{percent}} % igjen.",
+    "updateError": "Kunne ikke oppdatere gjenværende prosent."
   }
 }

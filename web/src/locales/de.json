@@ -746,7 +746,10 @@
       "dueWithDate": "Fällig {{date}}",
       "nextDueWithDate": "Fällig: {{date}}",
       "needCount": "{{count}} nötig",
-      "shoppingList": "Einkaufsliste"
+      "shoppingList": "Einkaufsliste",
+      "partialLevelDays": "~{{percent}} % · {{days}} T.",
+      "partialEmptyToday": "~{{percent}} % · heute",
+      "partialLevelOnly": "~{{percent}} %"
     },
     "onboarding": {
       "welcome": "Willkommen bei itemized",
@@ -903,7 +906,9 @@
       "consumeAllMultiDescription_other": "Alle {{count}} Artikel über {{productCount}} ausgewählte Produkte hinweg verbrauchen?",
       "consumeAllConfirm": "Alle verbrauchen",
       "consumeAllBusy": "Verbraucht..."
-    }
+    },
+    "inStockCountFormatted": "{{count}} auf Lager",
+    "partialStockUnitsTitle": "{{count}} physische Einheit(en) auf Lager"
   },
   "productDetail": {
     "loading": "Produkt wird geladen...",
@@ -1032,7 +1037,17 @@
     "customFieldsHeading": "Eigene Felder",
     "customFieldsOptionalHeading": "Eigene Felder (Optional)",
     "customFieldAriaPrefix": "Eigenes Feld",
-    "revealSensitiveError": "Vertrauliche Werte konnten nicht angezeigt werden"
+    "revealSensitiveError": "Vertrauliche Werte konnten nicht angezeigt werden",
+    "trackPartialStock": "Teilbestand verfolgen",
+    "trackPartialStockHint": "(verbleibende % und Aufbrauchdatum bei geöffneten Einheiten schätzen)",
+    "replenishLeadDays": "Vorlaufzeit Nachbestellung (Tage)",
+    "replenishLeadDaysPlaceholder": "z. B. 7",
+    "replenishLeadDaysRequiresMin": "Setze den Mindestbestand auf 1 oder höher, um vor dem Aufbrauchen automatisch hinzuzufügen.",
+    "stockAndReplenishment": "Bestand & Nachschub",
+    "trackPartialStockDescription": "Verbleibende % und Aufbrauchdatum für geöffnete Einheiten schätzen.",
+    "minStockShortLabel": "Mindestbestand",
+    "minStockHint": "Schwellenwert für Einkaufsliste",
+    "replenishLeadDaysHint": "Tage vor vorauss. leer hinzufügen"
   },
   "items": {
     "noLocation": "Kein Lagerort",
@@ -1056,6 +1071,7 @@
     "colLocation": "Lagerort",
     "colPurchase": "Kaufdatum",
     "colDue": "Fällig",
+    "colLevel": "Füllstand",
     "reasons": {
       "spoiled": "Verdorben",
       "missing": "Fehlt"
@@ -1136,7 +1152,13 @@
       "customFieldsOptional": "Eigene Felder (Optional)",
       "customFieldAriaPrefix": "Eigenes Feld bearbeiten",
       "saveChanges": "Änderungen speichern",
-      "saveChangesBulk": "Änderungen speichern ({{count}})"
+      "saveChangesBulk": "Änderungen speichern ({{count}})",
+      "remainingPercent": "Restbestand %",
+      "remainingPercentAria": "Schieberegler für Restprozent",
+      "remainingPercentInputAria": "Restprozentwert",
+      "clearRemainingPercentAria": "Restprozent löschen",
+      "remainingPercentAutoOpenHint": "Das Setzen eines Prozentwerts öffnet diese Einheit heute.",
+      "invalidRemainingPercent": "Restprozent muss eine ganze Zahl zwischen 1 und 100 sein."
     }
   },
   "variants": {
@@ -1382,7 +1404,9 @@
       "quickAddTitle": "Mit Standardwerten vormerken (Details fehlen)",
       "addToCart": "In Warenkorb",
       "hiddenForNow": "Vorerst ausgeblendet ({{count}})",
-      "restore": "Einblenden"
+      "restore": "Einblenden",
+      "depletingToday": "Vorauss. heute leer · ~{{percent}} % übrig",
+      "depletingInDays": "Vorauss. in {{count}} T. leer · ~{{percent}} % übrig"
     },
     "cart": {
       "clearCart": "Leeren",
@@ -1611,7 +1635,13 @@
       "variantCustomFieldAriaPrefix": "Eigenes Variantenfeld",
       "itemDetails": "Artikeldetails",
       "itemDetailsOptional": "Artikeldetails (Optional)",
-      "itemCustomFieldAriaPrefix": "Eigenes Artikelfeld"
+      "itemCustomFieldAriaPrefix": "Eigenes Artikelfeld",
+      "minStock": "Min.-Bestand",
+      "minStockAria": "Mindestbestand",
+      "trackPartialStock": "Teilbestand verfolgen",
+      "leadDays": "Vorlauftage",
+      "leadDaysAria": "Vorlaufzeit Nachbestellung in Tagen",
+      "leadDaysRequiresMin": "Setze Min.-Bestand auf 1 oder höher, um Vorlauftage zu aktivieren."
     }
   },
   "stores": {
@@ -2102,5 +2132,18 @@
     "shoppingListDaysLabel": "Tage für Einkaufsliste",
     "serverTimezone": "Server-Zeitzone: {{timezone}}",
     "saveDigestPreferences": "Zeitplan speichern"
+  },
+  "partialStock": {
+    "estimatedLeft": "~{{percent}} % übrig",
+    "unopened": "Ungeöffnet",
+    "unopenedHint": "%-Angabe öffnet heute",
+    "emptyToday": "Vorauss. heute leer",
+    "emptyInDays": "Vorauss. in {{count}} T. leer",
+    "noForecast": "Noch keine Prognose",
+    "sliderAria": "Restprozent für Einheit #{{id}}",
+    "setPercentAria": "Einheit #{{id}} auf {{percent}} % setzen",
+    "openedAndSetToast": "Heute mit {{percent}} % Restbestand geöffnet.",
+    "updatedToast": "Auf {{percent}} % Restbestand aktualisiert.",
+    "updateError": "Restprozent konnte nicht aktualisiert werden."
   }
 }
