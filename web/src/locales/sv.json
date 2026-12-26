@@ -2087,6 +2087,7 @@
     "sending": "Skickar...",
     "sendTest": "Skicka testnotis",
     "noDevices": "Inga enheter registrerade ännu.",
+    "noDevicesWarning": "Inga enheter är registrerade ännu, så inga pushnotiser skickas förrän du väljer <strong>Aktivera på den här enheten</strong> (eller registrerar en annan enhet).",
     "defaultTargetLabel": "Web Push-enhet",
     "targetAdded": "Tillagd {{date}}",
     "targetAddedWithLastSent": "Tillagd {{date}} · Senast skickad {{lastSent}}",
@@ -2095,7 +2096,10 @@
     "expiringDescription": "Daglig sammanfattning av artiklar som snart går ut eller redan har gått ut (hoppas över om inga finns).",
     "shoppingListTitle": "Inköpslista / lågt lager",
     "shoppingListDescription": "Separat daglig notis när produkter finns på din inköpslista (hoppas över när den är tom).",
-    "dailySendTime": "Daglig sändningstid",
+    "expiringSendTime": "Sändningstid för utgående varor",
+    "shoppingListSendTime": "Sändningstid för inköpslista",
+    "expiringDaysLabel": "Dagar för utgående varor",
+    "shoppingListDaysLabel": "Dagar för inköpslista",
     "serverTimezone": "Serverns tidszon: {{timezone}}",
     "saveDigestPreferences": "Spara sammanfattningsinställningar"
   }

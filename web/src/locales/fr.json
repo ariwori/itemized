@@ -2118,6 +2118,7 @@
     "sending": "Envoi...",
     "sendTest": "Envoyer un test",
     "noDevices": "Aucun appareil inscrit.",
+    "noDevicesWarning": "Aucun appareil n'est encore enregistré : aucune notification push ne sera envoyée tant que vous n'aurez pas sélectionné <strong>Activer sur cet appareil</strong> (ou enregistré un autre appareil).",
     "defaultTargetLabel": "Appareil Web Push",
     "targetAdded": "Ajouté le {{date}}",
     "targetAddedWithLastSent": "Ajouté le {{date}} · Dernier envoi : {{lastSent}}",
@@ -2126,7 +2127,10 @@
     "expiringDescription": "Résumé quotidien des articles bientôt périmés ou périmés (ignoré s'il n'y en a aucun).",
     "shoppingListTitle": "Liste de courses / Stock bas",
     "shoppingListDescription": "Notification quotidienne séparée lorsque la liste de courses contient des produits (ignorée si vide).",
-    "dailySendTime": "Heure d'envoi quotidienne",
+    "expiringSendTime": "Heure d'envoi pour les articles expirant",
+    "shoppingListSendTime": "Heure d'envoi pour la liste de courses",
+    "expiringDaysLabel": "Jours pour les articles expirant",
+    "shoppingListDaysLabel": "Jours pour la liste de courses",
     "serverTimezone": "Fuseau du serveur : {{timezone}}",
     "saveDigestPreferences": "Enregistrer"
   }

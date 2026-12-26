@@ -2056,6 +2056,7 @@
     "sending": "傳送中...",
     "sendTest": "傳送測試通知",
     "noDevices": "尚未註冊任何裝置。",
+    "noDevicesWarning": "尚未註冊任何裝置，因此選擇<strong>在此裝置上啟用</strong>（或註冊其他裝置）前不會傳送推播通知。",
     "defaultTargetLabel": "網頁推播裝置",
     "targetAdded": "新增於 {{date}}",
     "targetAddedWithLastSent": "新增於 {{date}} · 上次傳送 {{lastSent}}",
@@ -2064,7 +2065,10 @@
     "expiringDescription": "每日摘要列出即將到期或已過期的物品（無符合項目時略過）。",
     "shoppingListTitle": "購物清單／低庫存",
     "shoppingListDescription": "當購物清單上有商品時，另行發送每日通知（清單為空時略過）。",
-    "dailySendTime": "每日傳送時間",
+    "expiringSendTime": "即將過期物品傳送時間",
+    "shoppingListSendTime": "購物清單傳送時間",
+    "expiringDaysLabel": "即將過期物品傳送星期",
+    "shoppingListDaysLabel": "購物清單傳送星期",
     "serverTimezone": "伺服器時區：{{timezone}}",
     "saveDigestPreferences": "儲存摘要偏好設定"
   }

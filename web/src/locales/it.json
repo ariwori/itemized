@@ -2118,6 +2118,7 @@
     "sending": "Invio...",
     "sendTest": "Invia notifica di prova",
     "noDevices": "Nessun dispositivo registrato al momento.",
+    "noDevicesWarning": "Nessun dispositivo è ancora registrato: non verranno inviate notifiche push finché non selezioni <strong>Abilita su questo dispositivo</strong> (o registri un altro dispositivo).",
     "defaultTargetLabel": "Dispositivo Web Push",
     "targetAdded": "Aggiunto il {{date}}",
     "targetAddedWithLastSent": "Aggiunto il {{date}} · Ultimo invio {{lastSent}}",
@@ -2126,7 +2127,10 @@
     "expiringDescription": "Riepilogo giornaliero degli articoli in scadenza o già scaduti (saltato se non ce ne sono).",
     "shoppingListTitle": "Lista della spesa / Scorte basse",
     "shoppingListDescription": "Notifica giornaliera separata quando ci sono prodotti nella lista della spesa (saltata se vuota).",
-    "dailySendTime": "Orario invio giornaliero",
+    "expiringSendTime": "Orario invio articoli in scadenza",
+    "shoppingListSendTime": "Orario invio lista della spesa",
+    "expiringDaysLabel": "Giorni articoli in scadenza",
+    "shoppingListDaysLabel": "Giorni lista della spesa",
     "serverTimezone": "Fuso orario del server: {{timezone}}",
     "saveDigestPreferences": "Salva preferenze riepilogo"
   }

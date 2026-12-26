@@ -608,9 +608,12 @@ export interface NotificationConfig {
 }
 
 export interface NotificationPreferences {
-  digest_time: string;
   expiration_enabled: boolean;
+  expiration_digest_time: string;
+  expiration_days: number[];
   shopping_list_enabled: boolean;
+  shopping_list_digest_time: string;
+  shopping_list_days: number[];
   timezone: string;
 }
 

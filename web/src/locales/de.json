@@ -2087,6 +2087,7 @@
     "sending": "Sendet...",
     "sendTest": "Testbenachrichtigung senden",
     "noDevices": "Noch keine Geräte angemeldet.",
+    "noDevicesWarning": "Es sind noch keine Geräte angemeldet, daher werden keine Push-Benachrichtigungen gesendet, bis du <strong>Auf diesem Gerät aktivieren</strong> auswählst (oder ein anderes Gerät anmeldest).",
     "defaultTargetLabel": "Web-Push-Gerät",
     "targetAdded": "Hinzugefügt am {{date}}",
     "targetAddedWithLastSent": "Hinzugefügt am {{date}} · Zuletzt gesendet {{lastSent}}",
@@ -2095,7 +2096,10 @@
     "expiringDescription": "Tägliche Übersicht bald ablaufender oder bereits abgelaufener Artikel (wird übersprungen, wenn keine vorliegen).",
     "shoppingListTitle": "Einkaufsliste / Niedriger Bestand",
     "shoppingListDescription": "Separate tägliche Benachrichtigung, wenn Produkte auf deiner Einkaufsliste stehen (wird übersprungen, wenn leer).",
-    "dailySendTime": "Tägliche Sendezeit",
+    "expiringSendTime": "Sendezeit für ablaufende Artikel",
+    "shoppingListSendTime": "Sendezeit für Einkaufsliste",
+    "expiringDaysLabel": "Tage für ablaufende Artikel",
+    "shoppingListDaysLabel": "Tage für Einkaufsliste",
     "serverTimezone": "Server-Zeitzone: {{timezone}}",
     "saveDigestPreferences": "Zeitplan speichern"
   }

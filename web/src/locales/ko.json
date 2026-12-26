@@ -2056,6 +2056,7 @@
     "sending": "전송 중...",
     "sendTest": "테스트 알림 보내기",
     "noDevices": "아직 등록된 기기가 없어요.",
+    "noDevicesWarning": "아직 등록된 기기가 없어 <strong>이 기기에서 활성화</strong>를 선택하거나 다른 기기를 등록하기 전까지 푸시 알림이 전송되지 않습니다.",
     "defaultTargetLabel": "웹 푸시 기기",
     "targetAdded": "{{date}} 등록",
     "targetAddedWithLastSent": "{{date}} 등록 · 마지막 전송 {{lastSent}}",
@@ -2064,7 +2065,10 @@
     "expiringDescription": "만료가 임박했거나 이미 지난 항목의 일일 요약 (해당 항목 없으면 건너뜀).",
     "shoppingListTitle": "장보기 목록 / 재고 부족",
     "shoppingListDescription": "장보기 목록에 제품이 있을 때 보내는 별도의 일일 알림 (비어 있으면 건너뜀).",
-    "dailySendTime": "매일 전송 시각",
+    "expiringSendTime": "유통기한 임박 항목 전송 시각",
+    "shoppingListSendTime": "장보기 목록 전송 시각",
+    "expiringDaysLabel": "유통기한 임박 항목 전송 요일",
+    "shoppingListDaysLabel": "장보기 목록 전송 요일",
     "serverTimezone": "서버 시간대: {{timezone}}",
     "saveDigestPreferences": "요약 설정 저장"
   }

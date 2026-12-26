@@ -1,0 +1,2 @@
+- **Per-digest notification schedules.** Configure independent send times and day-of-week selectors for Expiring & Overdue Items and Shopping List push digests under Settings → Notifications.
+  Upgrade note: Applies SQLite migration `028_per_digest_schedules.sql`, preserving each user's existing `digest_time` for both digests with all 7 days enabled; `/api/notifications/preferences` replaces `digest_time` with `expiration_digest_time`, `shopping_list_digest_time`, `expiration_days`, and `shopping_list_days`.

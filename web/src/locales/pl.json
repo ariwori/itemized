@@ -2149,6 +2149,7 @@
     "sending": "Wysyłanie...",
     "sendTest": "Wyślij powiadomienie testowe",
     "noDevices": "Nie dodano jeszcze żadnych urządzeń.",
+    "noDevicesWarning": "Żadne urządzenia nie są jeszcze zarejestrowane, więc powiadomienia push nie będą wysyłane, dopóki nie wybierzesz <strong>Włącz na tym urządzeniu</strong> (lub nie zarejestrujesz innego urządzenia).",
     "defaultTargetLabel": "Urządzenie Web Push",
     "targetAdded": "Dodano {{date}}",
     "targetAddedWithLastSent": "Dodano {{date}} · Ostatnio wysłano {{lastSent}}",
@@ -2157,7 +2158,10 @@
     "expiringDescription": "Codzienne podsumowanie artykułów wkrótce wygasających lub przeterminowanych (pomijane, gdy brak).",
     "shoppingListTitle": "Lista zakupów / niski stan",
     "shoppingListDescription": "Osobne codzienne powiadomienie, gdy produkty są na liście zakupów (pomijane, gdy pusta).",
-    "dailySendTime": "Godzina codziennej wysyłki",
+    "expiringSendTime": "Godzina wysyłki wygasających produktów",
+    "shoppingListSendTime": "Godzina wysyłki listy zakupów",
+    "expiringDaysLabel": "Dni dla wygasających produktów",
+    "shoppingListDaysLabel": "Dni dla listy zakupów",
     "serverTimezone": "Strefa czasowa serwera: {{timezone}}",
     "saveDigestPreferences": "Zapisz ustawienia podsumowań"
   }

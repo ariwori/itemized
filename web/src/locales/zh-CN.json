@@ -2056,6 +2056,7 @@
     "sending": "发送中...",
     "sendTest": "发送测试通知",
     "noDevices": "暂无已注册设备。",
+    "noDevicesWarning": "尚未注册任何设备，因此选择<strong>在此设备上启用</strong>（或注册其他设备）前不会发送推送通知。",
     "defaultTargetLabel": "Web Push 设备",
     "targetAdded": "添加于 {{date}}",
     "targetAddedWithLastSent": "添加于 {{date}} · 上次发送 {{lastSent}}",
@@ -2064,7 +2065,10 @@
     "expiringDescription": "每日汇总即将到期或已过期的物品（无相关物品时跳过）。",
     "shoppingListTitle": "购物清单 / 低库存",
     "shoppingListDescription": "购物清单上有商品时发送单独的每日通知（清单为空时跳过）。",
-    "dailySendTime": "每日发送时间",
+    "expiringSendTime": "即将过期物品发送时间",
+    "shoppingListSendTime": "购物清单发送时间",
+    "expiringDaysLabel": "即将过期物品发送星期",
+    "shoppingListDaysLabel": "购物清单发送星期",
     "serverTimezone": "服务器时区：{{timezone}}",
     "saveDigestPreferences": "保存摘要偏好"
   }

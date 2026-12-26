@@ -2056,6 +2056,7 @@
     "sending": "送信中...",
     "sendTest": "テスト通知を送信",
     "noDevices": "登録された端末はまだありません。",
+    "noDevicesWarning": "まだデバイスが登録されていないため、<strong>このデバイスで有効にする</strong>を選択するか他のデバイスを登録するまでプッシュ通知は送信されません。",
     "defaultTargetLabel": "Web Push 端末",
     "targetAdded": "追加日 {{date}}",
     "targetAddedWithLastSent": "追加日 {{date}} · 最終送信 {{lastSent}}",
@@ -2064,7 +2065,10 @@
     "expiringDescription": "期限が近いまたは期限切れの在庫アイテムを毎日まとめて通知します（該当なしの場合はスキップ）。",
     "shoppingListTitle": "買い物リスト／在庫少",
     "shoppingListDescription": "買い物リストに商品がある場合に、別の通知で毎日お知らせします（空の場合はスキップ）。",
-    "dailySendTime": "毎日の送信時刻",
+    "expiringSendTime": "期限間近の商品の送信時刻",
+    "shoppingListSendTime": "買い物リストの送信時刻",
+    "expiringDaysLabel": "期限間近の商品の送信曜日",
+    "shoppingListDaysLabel": "買い物リストの送信曜日",
     "serverTimezone": "サーバータイムゾーン：{{timezone}}",
     "saveDigestPreferences": "ダイジェスト設定を保存"
   }

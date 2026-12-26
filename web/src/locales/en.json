@@ -2087,6 +2087,7 @@
     "sending": "Sending...",
     "sendTest": "Send Test Notification",
     "noDevices": "No devices enrolled yet.",
+    "noDevicesWarning": "No devices are enrolled yet, so no push notifications will be sent until you select <strong>Enable on This Device</strong> (or enroll another device).",
     "defaultTargetLabel": "Web Push Device",
     "targetAdded": "Added {{date}}",
     "targetAddedWithLastSent": "Added {{date}} · Last sent {{lastSent}}",
@@ -2095,7 +2096,10 @@
     "expiringDescription": "Daily summary of items expiring soon or already overdue (skipped when none).",
     "shoppingListTitle": "Shopping List / Low Stock",
     "shoppingListDescription": "Separate daily notification when products are on your shopping list (skipped when empty).",
-    "dailySendTime": "Daily send time",
+    "expiringSendTime": "Expiring items send time",
+    "shoppingListSendTime": "Shopping list send time",
+    "expiringDaysLabel": "Expiring items days",
+    "shoppingListDaysLabel": "Shopping list days",
     "serverTimezone": "Server timezone: {{timezone}}",
     "saveDigestPreferences": "Save Digest Preferences"
   }

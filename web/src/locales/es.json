@@ -2118,6 +2118,7 @@
     "sending": "Enviando...",
     "sendTest": "Enviar prueba",
     "noDevices": "Aún no hay dispositivos registrados.",
+    "noDevicesWarning": "Aún no hay dispositivos registrados, por lo que no se enviarán notificaciones push hasta que selecciones <strong>Activar en este dispositivo</strong> (o registres otro dispositivo).",
     "defaultTargetLabel": "Dispositivo Web Push",
     "targetAdded": "Añadido {{date}}",
     "targetAddedWithLastSent": "Añadido {{date}} · Último envío {{lastSent}}",
@@ -2126,7 +2127,10 @@
     "expiringDescription": "Resumen diario de artículos próximos a vencer o ya vencidos (se omite si no hay).",
     "shoppingListTitle": "Lista de compras / Stock bajo",
     "shoppingListDescription": "Notificación diaria aparte cuando hay productos en la lista de compras (se omite si está vacía).",
-    "dailySendTime": "Hora diaria de envío",
+    "expiringSendTime": "Hora de envío de artículos por caducar",
+    "shoppingListSendTime": "Hora de envío de la lista de compra",
+    "expiringDaysLabel": "Días de artículos por caducar",
+    "shoppingListDaysLabel": "Días de la lista de compra",
     "serverTimezone": "Zona horaria del servidor: {{timezone}}",
     "saveDigestPreferences": "Guardar preferencias"
   }

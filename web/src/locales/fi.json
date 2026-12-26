@@ -2087,6 +2087,7 @@
     "sending": "Lähetetään...",
     "sendTest": "Lähetä testi-ilmoitus",
     "noDevices": "Ei rekisteröityjä laitteita vielä.",
+    "noDevicesWarning": "Laitteita ei ole vielä rekisteröity, joten push-ilmoituksia ei lähetetä ennen kuin valitset <strong>Ota käyttöön tällä laitteella</strong> (tai rekisteröit toisen laitteen).",
     "defaultTargetLabel": "Web Push -laite",
     "targetAdded": "Lisätty {{date}}",
     "targetAddedWithLastSent": "Lisätty {{date}} · Lähetetty viimeksi {{lastSent}}",
@@ -2095,7 +2096,10 @@
     "expiringDescription": "Päivittäinen yhteenveto pian erääntyvistä tai vanhentuneista eristä (ohitetaan, jos tyhjä).",
     "shoppingListTitle": "Ostoslista / vähäinen saldo",
     "shoppingListDescription": "Erillinen päivittäinen ilmoitus, kun ostoslistalla on tuotteita (ohitetaan, jos tyhjä).",
-    "dailySendTime": "Päivittäinen lähetysaika",
+    "expiringSendTime": "Vanhenevien tuotteiden lähetysaika",
+    "shoppingListSendTime": "Ostoslistan lähetysaika",
+    "expiringDaysLabel": "Vanhenevien tuotteiden päivät",
+    "shoppingListDaysLabel": "Ostoslistan päivät",
     "serverTimezone": "Palvelimen aikavyöhyke: {{timezone}}",
     "saveDigestPreferences": "Tallenna koosteasetukset"
   }

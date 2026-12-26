@@ -2087,6 +2087,7 @@
     "sending": "Sender ...",
     "sendTest": "Send testvarsel",
     "noDevices": "Ingen enheter er registrert ennå.",
+    "noDevicesWarning": "Ingen enheter er registrert ennå, så ingen push-varsler blir sendt før du velger <strong>Aktiver på denne enheten</strong> (eller registrerer en annen enhet).",
     "defaultTargetLabel": "Web Push-enhet",
     "targetAdded": "Lagt til {{date}}",
     "targetAddedWithLastSent": "Lagt til {{date}} · Sist sendt {{lastSent}}",
@@ -2095,7 +2096,10 @@
     "expiringDescription": "Daglig sammendrag av varer som utløper snart eller allerede er utgått (hoppes over hvis det ikke er noen).",
     "shoppingListTitle": "Handleliste / lavt lager",
     "shoppingListDescription": "Eget daglig varsel når produkter står på handlelisten din (hoppes over når tom).",
-    "dailySendTime": "Daglig sendetidspunkt",
+    "expiringSendTime": "Sendetidspunkt for varer som utløper",
+    "shoppingListSendTime": "Sendetidspunkt for handleliste",
+    "expiringDaysLabel": "Dager for varer som utløper",
+    "shoppingListDaysLabel": "Dager for handleliste",
     "serverTimezone": "Servertidssone: {{timezone}}",
     "saveDigestPreferences": "Lagre sammendragsinnstillinger"
   }

@@ -2087,6 +2087,7 @@
     "sending": "Verzenden...",
     "sendTest": "Testmelding verzenden",
     "noDevices": "Nog geen apparaten aangemeld.",
+    "noDevicesWarning": "Er zijn nog geen apparaten geregistreerd, dus er worden geen pushmeldingen verzonden totdat je <strong>Inschakelen op dit apparaat</strong> selecteert (of een ander apparaat registreert).",
     "defaultTargetLabel": "Web Push-apparaat",
     "targetAdded": "Toegevoegd op {{date}}",
     "targetAddedWithLastSent": "Toegevoegd op {{date}} · Laatst verzonden {{lastSent}}",
@@ -2095,7 +2096,10 @@
     "expiringDescription": "Dagelijks overzicht van artikelen die binnenkort vervallen of al verlopen zijn (overgeslagen als er geen zijn).",
     "shoppingListTitle": "Boodschappenlijst / Lage voorraad",
     "shoppingListDescription": "Aparte dagelijkse melding wanneer er producten op je boodschappenlijst staan (overgeslagen als deze leeg is).",
-    "dailySendTime": "Dagelijkse verzendtijd",
+    "expiringSendTime": "Verzendtijd voor verlopende artikelen",
+    "shoppingListSendTime": "Verzendtijd voor boodschappenlijst",
+    "expiringDaysLabel": "Dagen voor verlopende artikelen",
+    "shoppingListDaysLabel": "Dagen voor boodschappenlijst",
     "serverTimezone": "Servertijdzone: {{timezone}}",
     "saveDigestPreferences": "Overzichtsvoorkeuren opslaan"
   }

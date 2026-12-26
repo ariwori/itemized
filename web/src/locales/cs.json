@@ -2149,6 +2149,7 @@
     "sending": "Odesílání...",
     "sendTest": "Odeslat testovací oznámení",
     "noDevices": "Zatím není registrováno žádné zařízení.",
+    "noDevicesWarning": "Zatím nejsou registrována žádná zařízení, takže se nebudou odesílat žádná push oznámení, dokud nezvolíte <strong>Povolit na tomto zařízení</strong> (nebo nezaregistrujete jiné zařízení).",
     "defaultTargetLabel": "Web Push zařízení",
     "targetAdded": "Přidáno {{date}}",
     "targetAddedWithLastSent": "Přidáno {{date}} · Naposledy odesláno {{lastSent}}",
@@ -2157,7 +2158,10 @@
     "expiringDescription": "Denní souhrn položek, kterým brzy vyprší nebo už vypršela trvanlivost (přeskočí se, pokud žádné nejsou).",
     "shoppingListTitle": "Nákupní seznam / nízká zásoba",
     "shoppingListDescription": "Samostatné denní oznámení, když máš produkty na nákupním seznamu (přeskočí se, pokud je prázdný).",
-    "dailySendTime": "Čas denního odeslání",
+    "expiringSendTime": "Čas odeslání položek před expirací",
+    "shoppingListSendTime": "Čas odeslání nákupního seznamu",
+    "expiringDaysLabel": "Dny pro položky před expirací",
+    "shoppingListDaysLabel": "Dny pro nákupní seznam",
     "serverTimezone": "Časové pásmo serveru: {{timezone}}",
     "saveDigestPreferences": "Uložit nastavení souhrnů"
   }
