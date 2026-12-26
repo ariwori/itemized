@@ -90,8 +90,9 @@ var starterLocations = []starterLocationNode{
 
 func (s *Server) handleStarterTaxonomy(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Categories *bool `json:"categories"`
-		Locations  *bool `json:"locations"`
+		Categories *bool  `json:"categories"`
+		Locations  *bool  `json:"locations"`
+		Language   string `json:"language"`
 	}
 
 	if r.Body != nil {
@@ -131,8 +132,15 @@ func (s *Server) handleStarterTaxonomy(w http.ResponseWriter, r *http.Request) {
 	categoriesCreated := 0
 	locationsCreated := 0
 
+	categories := starterCategories
+	locations := starterLocations
+	if isChineseStarterLanguage(req.Language) {
+		categories = localizeStarterCategoriesZhCN(starterCategories)
+		locations = localizeStarterLocationsZhCN(starterLocations)
+	}
+
 	if seedLocations {
-		n, err := seedStarterLocationsTx(ctx, tx, starterLocations, nil, now)
+		n, err := seedStarterLocationsTx(ctx, tx, locations, nil, now)
 		if err != nil {
 			writeInternalError(w, "seed starter locations", err)
 			return
@@ -146,7 +154,7 @@ func (s *Server) handleStarterTaxonomy(w http.ResponseWriter, r *http.Request) {
 			writeInternalError(w, "starter taxonomy load location paths", err)
 			return
 		}
-		n, err := seedStarterCategoriesTx(ctx, tx, starterCategories, nil, locIDByPath, now)
+		n, err := seedStarterCategoriesTx(ctx, tx, categories, nil, locIDByPath, now)
 		if err != nil {
 			writeInternalError(w, "seed starter categories", err)
 			return

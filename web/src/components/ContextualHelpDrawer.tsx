@@ -2,14 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ExternalLink, X } from "lucide-react";
-import type { HelpPage } from "../generated/help";
+import { loadHelpBundle, type HelpBundle } from "../helpBundle";
 import { withBaseInHTML, withoutBase } from "../basePath";
-
-interface HelpBundle {
-  HELP_VERSION: string;
-  HELP_PAGES: HelpPage[];
-  HELP_SCREEN_MAP: Record<string, string>;
-}
 
 interface ContextualHelpDrawerProps {
   target: { kind: "screen" | "slug"; value: string };
@@ -22,24 +16,19 @@ export const ContextualHelpDrawer: React.FC<ContextualHelpDrawerProps> = ({
   onNavigateSlug,
   onClose,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [bundle, setBundle] = useState<HelpBundle | null>(null);
+  const language = i18n.resolvedLanguage || i18n.language;
 
   useEffect(() => {
     let mounted = true;
-    import("../generated/help").then((mod) => {
-      if (mounted) {
-        setBundle({
-          HELP_VERSION: mod.HELP_VERSION,
-          HELP_PAGES: mod.HELP_PAGES,
-          HELP_SCREEN_MAP: mod.HELP_SCREEN_MAP,
-        });
-      }
+    void loadHelpBundle(language).then((nextBundle) => {
+      if (mounted) setBundle(nextBundle);
     });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -54,10 +43,10 @@ export const ContextualHelpDrawer: React.FC<ContextualHelpDrawerProps> = ({
 
   const resolvedSlug =
     bundle && target.kind === "screen"
-      ? bundle.HELP_SCREEN_MAP[target.value] || "get-started/getting-started"
+      ? bundle.screenMap[target.value] || "get-started/getting-started"
       : target.value;
 
-  const page = bundle?.HELP_PAGES.find((p) => p.slug === resolvedSlug) ?? bundle?.HELP_PAGES[0];
+  const page = bundle?.pages.find((p) => p.slug === resolvedSlug) ?? bundle?.pages[0];
 
   const handleContentClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const anchor = (e.target as HTMLElement).closest("a");
@@ -124,7 +113,7 @@ export const ContextualHelpDrawer: React.FC<ContextualHelpDrawerProps> = ({
       </div>
 
       <div className="flex items-center justify-between border-t border-slate-800 px-4 py-2.5 text-xs text-slate-400">
-        <span>{bundle ? t("help.drawer.offlineGuideVersion", { version: bundle.HELP_VERSION }) : t("help.drawer.offlineGuide")}</span>
+        <span>{bundle ? t("help.drawer.offlineGuideVersion", { version: bundle.version }) : t("help.drawer.offlineGuide")}</span>
         <Link to="/help" onClick={onClose} className="font-medium text-indigo-300 hover:underline">
           {t("help.drawer.openUserGuide")}
         </Link>

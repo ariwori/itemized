@@ -4,24 +4,36 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, BookOpen, ExternalLink, Home, Search } from "lucide-react";
 import { SectionNavGroup, SectionNavLayout } from "../components/SectionNavLayout";
 import {
-  HELP_PAGES,
-  HELP_TASK_ENTRIES,
+  HELP_PAGES as HELP_PAGES_EN,
+  HELP_TASK_ENTRIES as HELP_TASK_ENTRIES_EN,
   HELP_VERSION,
   HelpPage as HelpPageData,
 } from "../generated/help";
+import {
+  HELP_PAGES as HELP_PAGES_ZH,
+  HELP_TASK_ENTRIES as HELP_TASK_ENTRIES_ZH,
+} from "../generated/help/zh-CN";
+import { mergeHelpPages, mergeHelpTaskEntries, usesChineseHelp } from "../helpBundle";
 import { withBaseInHTML, withoutBase } from "../basePath";
 
 export const HelpPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const params = useParams();
   const slug = params["*"];
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const helpLanguage = i18n.resolvedLanguage || i18n.language;
+  const helpPages = usesChineseHelp(helpLanguage)
+    ? mergeHelpPages(HELP_PAGES_ZH, HELP_PAGES_EN)
+    : HELP_PAGES_EN;
+  const helpTaskEntries = usesChineseHelp(helpLanguage)
+    ? mergeHelpTaskEntries(HELP_TASK_ENTRIES_ZH, HELP_TASK_ENTRIES_EN)
+    : HELP_TASK_ENTRIES_EN;
 
   const activePage: HelpPageData | undefined = useMemo(
-    () => (slug ? HELP_PAGES.find((p) => p.slug === slug) : undefined),
-    [slug]
+    () => (slug ? helpPages.find((p) => p.slug === slug) : undefined),
+    [slug, helpPages]
   );
 
   useEffect(() => {
@@ -40,9 +52,9 @@ export const HelpPage: React.FC = () => {
             : ep === "use"
               ? t("help.entryPoints.use")
               : t("help.entryPoints.configure"),
-        pages: HELP_PAGES.filter((p) => p.entryPoint === ep),
+        pages: helpPages.filter((p) => p.entryPoint === ep),
       })),
-    [t]
+    [t, helpPages]
   );
 
   const navGroups: SectionNavGroup[] = useMemo(
@@ -64,11 +76,11 @@ export const HelpPage: React.FC = () => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
     const terms = q.split(/\s+/).filter(Boolean);
-    return HELP_PAGES.filter((p) => {
+    return helpPages.filter((p) => {
       const hay = p.searchText.toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
-  }, [query]);
+  }, [query, helpPages]);
 
   const handleArticleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const anchor = (e.target as HTMLElement).closest("a");
@@ -171,7 +183,7 @@ export const HelpPage: React.FC = () => {
               {t("help.commonTasks")}
             </h2>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {HELP_TASK_ENTRIES.map((entry) =>
+              {helpTaskEntries.map((entry) =>
                 entry.external ? (
                   <a
                     key={entry.label}

@@ -108,7 +108,7 @@ export function slugifyHeading(text: string): string {
   const plain = JSDOM.fragment(text.replace(/`([^`]+)`/g, "$1")).textContent ?? "";
   return plain
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
     .trim()
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");

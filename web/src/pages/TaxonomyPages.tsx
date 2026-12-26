@@ -61,7 +61,7 @@ function parentPathBreadcrumb(location: Location): string | null {
 }
 
 export const CategoriesPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const [filterQuery, setFilterQuery] = useState("");
   const [modalTarget, setModalTarget] = useState<null | {
@@ -99,9 +99,14 @@ export const CategoriesPage: React.FC = () => {
     setSeedingStarter(true);
     setStarterError(null);
     try {
+      const language = (i18n.resolvedLanguage || i18n.language || "").toLowerCase();
       await apiFetch("/api/onboarding/starter-taxonomy", {
         method: "POST",
-        body: JSON.stringify({ categories: true, locations: false }),
+        body: JSON.stringify({
+          categories: true,
+          locations: false,
+          ...(language.startsWith("zh") ? { language } : {}),
+        }),
       });
       refreshCategories();
     } catch (err) {
@@ -335,7 +340,7 @@ export const CategoriesPage: React.FC = () => {
 };
 
 export const LocationsPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const printersEnabled = usePrintersEnabled();
   const auditIntervalDays = useAuditIntervalDays();
@@ -373,9 +378,14 @@ export const LocationsPage: React.FC = () => {
     setSeedingStarter(true);
     setStarterError(null);
     try {
+      const language = (i18n.resolvedLanguage || i18n.language || "").toLowerCase();
       await apiFetch("/api/onboarding/starter-taxonomy", {
         method: "POST",
-        body: JSON.stringify({ categories: false, locations: true }),
+        body: JSON.stringify({
+          categories: false,
+          locations: true,
+          ...(language.startsWith("zh") ? { language } : {}),
+        }),
       });
       refreshLocations();
     } catch (err) {

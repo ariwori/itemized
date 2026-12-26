@@ -47,7 +47,7 @@ const SORT_OPTIONS = [
 ] as const;
 
 export const ProductsPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
@@ -413,9 +413,14 @@ export const ProductsPage: React.FC = () => {
     setSeedingStarter(true);
     setStarterError(null);
     try {
+      const language = (i18n.resolvedLanguage || i18n.language || "").toLowerCase();
       await apiFetch("/api/onboarding/starter-taxonomy", {
         method: "POST",
-        body: JSON.stringify({ categories: true, locations: true }),
+        body: JSON.stringify({
+          categories: true,
+          locations: true,
+          ...(language.startsWith("zh") ? { language } : {}),
+        }),
       });
       void qc.invalidateQueries({ queryKey: ["categories"] });
       void qc.invalidateQueries({ queryKey: ["locations"] });
