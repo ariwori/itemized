@@ -649,7 +649,11 @@
     "sheetTitle": "Akce pro {{count}} vybraných ({{entity}})",
     "closeActions": "Zavřít hromadné akce",
     "deselectAll": "Zrušit výběr všeho",
-    "selectAllCount": "Vybrat vše ({{count}})"
+    "selectAllCount": "Vybrat vše ({{count}})",
+    "varies": "Různé",
+    "willClear": "Bude vymazáno",
+    "applyFieldAria": "Použít {{label}}",
+    "selectValueError": "Vyberte hodnotu pro {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Vybrat...",
@@ -748,7 +752,10 @@
       "dueWithDate": "Trvanlivost {{date}}",
       "nextDueWithDate": "Nejbližší termín: {{date}}",
       "needCount": "Potřeba {{count}}",
-      "shoppingList": "Nákupní seznam"
+      "shoppingList": "Nákupní seznam",
+      "partialLevelDays": "~{{percent}} % · {{days}} d",
+      "partialEmptyToday": "~{{percent}} % · dnes",
+      "partialLevelOnly": "~{{percent}} %"
     },
     "onboarding": {
       "welcome": "Vítej v itemized",
@@ -855,7 +862,9 @@
       "undo": "Vrátit",
       "dismissErrorAria": "Zavřít chybu",
       "dismissToastAria": "Zavřít oznámení",
-      "dismissStatusAria": "Zavřít stavové oznámení"
+      "dismissStatusAria": "Zavřít stavové oznámení",
+      "productUpdated": "Produkt aktualizován.",
+      "productsUpdated": "Aktualizováno {{count}} produktů."
     },
     "merge": {
       "title": "Sloučit produkty",
@@ -939,6 +948,31 @@
       "consumeAllMultiDescription_other": "Spotřebovat všech {{count}} položek napříč {{productCount}} vybranými produkty?",
       "consumeAllConfirm": "Spotřebovat vše",
       "consumeAllBusy": "Spotřebovávání..."
+    },
+    "inStockCountFormatted": "{{count}} skladem",
+    "partialStockUnitsTitle": "Fyzických kusů skladem: {{count}}",
+    "editModal": {
+      "titleSingle": "Upravit produkt",
+      "titleBulk": "Upravit {{count}} produktů",
+      "bulkHint": "Zaškrtněte pole, která chcete aktualizovat u všech vybraných produktů.",
+      "closeAria": "Zavřít dialog úprav",
+      "clearFieldAria": "Vymazat {{label}}",
+      "duePolicyAria": "Pravidlo sledování trvanlivosti",
+      "dueModeDisabled": "Nesledovat data trvanlivosti",
+      "trackPartialStockAria": "Sledovat částečné zásoby",
+      "partialStockEnabled": "Zapnuto",
+      "partialStockDisabled": "Vypnuto",
+      "replenishLeadDaysDisabledHint": "Vyžaduje zapnuté částečné zásoby a minimální zásobu >= 1 u všech vybraných produktů.",
+      "selectCategoryError": "Vyberte kategorii.",
+      "selectLocationError": "Vyberte výchozí umístění.",
+      "invalidDueDays": "Zadejte kladné celé číslo dnů.",
+      "invalidPositiveDays": "{{field}} musí být kladné celé číslo.",
+      "invalidMinimumValue": "Minimální zásoba musí být nezáporné celé číslo.",
+      "invalidReplenishLeadDays": "Předstih doplnění musí být kladné celé číslo.",
+      "failed": "Produkty se nepodařilo aktualizovat.",
+      "saveChanges": "Uložit změny",
+      "saveChangesBulk": "Aktualizovat {{count}} produktů",
+      "duePolicyLabel": "Pravidlo"
     }
   },
   "productDetail": {
@@ -1074,7 +1108,17 @@
     "customFieldsHeading": "Vlastní pole",
     "customFieldsOptionalHeading": "Vlastní pole (volitelné)",
     "customFieldAriaPrefix": "Vlastní pole",
-    "revealSensitiveError": "Nepodařilo se zobrazit citlivé hodnoty"
+    "revealSensitiveError": "Nepodařilo se zobrazit citlivé hodnoty",
+    "trackPartialStock": "Sledovat částečný stav",
+    "trackPartialStockHint": "(odhadnout zbývající % a datum spotřebování u otevřených kusů)",
+    "replenishLeadDays": "Předstih doplnění (dny)",
+    "replenishLeadDaysPlaceholder": "např. 7",
+    "replenishLeadDaysRequiresMin": "Nastavte minimální zásobu na 1 nebo více pro automatické přidání před vyčerpáním.",
+    "stockAndReplenishment": "Zásoby a doplňování",
+    "trackPartialStockDescription": "Odhad zbývajícího % a data spotřebování u otevřených kusů.",
+    "minStockShortLabel": "Minimální zásoba",
+    "minStockHint": "Práh pro nákupní seznam",
+    "replenishLeadDaysHint": "Dny před odhadovaným vyčerpáním"
   },
   "items": {
     "noLocation": "Bez umístění",
@@ -1098,6 +1142,7 @@
     "colLocation": "Umístění",
     "colPurchase": "Nákup",
     "colDue": "Trvanlivost",
+    "colLevel": "Úroveň",
     "reasons": {
       "spoiled": "Zkažené",
       "missing": "Chybí"
@@ -1131,11 +1176,9 @@
     "editModal": {
       "titleSingle": "Upravit položku",
       "titleBulk": "Upravit {{count}} položek",
-      "bulkHint": "U vybraných položek se aktualizují jen pole, která změníš nebo vymažeš.",
+      "bulkHint": "Zaškrtněte pole, která chcete aktualizovat u všech vybraných položek.",
       "closeAria": "Zavřít okno úpravy položky",
       "failed": "Nepodařilo se uložit změny položky",
-      "mixedUnchanged": "Různé hodnoty (beze změny)",
-      "willBeCleared": "Bude vymazáno",
       "itemNameLabel": "Název položky (volitelné)",
       "clearItemNameAria": "Vymazat název položky",
       "editItemNameAria": "Upravit název položky",
@@ -1180,7 +1223,13 @@
       "customFieldsOptional": "Vlastní pole (volitelné)",
       "customFieldAriaPrefix": "Upravit vlastní pole",
       "saveChanges": "Uložit změny",
-      "saveChangesBulk": "Uložit změny ({{count}})"
+      "saveChangesBulk": "Uložit změny ({{count}})",
+      "remainingPercent": "Zbývající %",
+      "remainingPercentAria": "Posuvník zbývajícího procenta",
+      "remainingPercentInputAria": "Hodnota zbývajícího procenta",
+      "clearRemainingPercentAria": "Vymazat zbývající procento",
+      "remainingPercentAutoOpenHint": "Nastavení procenta otevře tuto položku dnes.",
+      "invalidRemainingPercent": "Zbývající procento musí být celé číslo od 1 do 100."
     }
   },
   "variants": {
@@ -1428,7 +1477,9 @@
       "quickAddTitle": "Přidat s výchozími hodnotami (vyžaduje podrobnosti)",
       "addToCart": "Do košíku",
       "hiddenForNow": "Dočasně skryté ({{count}})",
-      "restore": "Obnovit"
+      "restore": "Obnovit",
+      "depletingToday": "Odhad: prázdné dnes · zbývá ~{{percent}} %",
+      "depletingInDays": "Odhad: prázdné za {{count}} d · zbývá ~{{percent}} %"
     },
     "cart": {
       "clearCart": "Vyprázdnit košík",
@@ -1665,7 +1716,13 @@
       "variantCustomFieldAriaPrefix": "Vlastní pole varianty",
       "itemDetails": "Podrobnosti položky",
       "itemDetailsOptional": "Podrobnosti položky (volitelné)",
-      "itemCustomFieldAriaPrefix": "Vlastní pole položky"
+      "itemCustomFieldAriaPrefix": "Vlastní pole položky",
+      "minStock": "Min. zásoba",
+      "minStockAria": "Práh minimální zásoby",
+      "trackPartialStock": "Sledovat částečný stav",
+      "leadDays": "Předstih (dny)",
+      "leadDaysAria": "Předstih doplnění ve dnech",
+      "leadDaysRequiresMin": "Nastavte min. zásobu na 1 nebo více pro povolení předstihu."
     }
   },
   "stores": {
@@ -2149,6 +2206,7 @@
     "sending": "Odesílání...",
     "sendTest": "Odeslat testovací oznámení",
     "noDevices": "Zatím není registrováno žádné zařízení.",
+    "noDevicesWarning": "Zatím nejsou registrována žádná zařízení, takže se nebudou odesílat žádná push oznámení, dokud nezvolíte <strong>Povolit na tomto zařízení</strong> (nebo nezaregistrujete jiné zařízení).",
     "defaultTargetLabel": "Web Push zařízení",
     "targetAdded": "Přidáno {{date}}",
     "targetAddedWithLastSent": "Přidáno {{date}} · Naposledy odesláno {{lastSent}}",
@@ -2157,8 +2215,24 @@
     "expiringDescription": "Denní souhrn položek, kterým brzy vyprší nebo už vypršela trvanlivost (přeskočí se, pokud žádné nejsou).",
     "shoppingListTitle": "Nákupní seznam / nízká zásoba",
     "shoppingListDescription": "Samostatné denní oznámení, když máš produkty na nákupním seznamu (přeskočí se, pokud je prázdný).",
-    "dailySendTime": "Čas denního odeslání",
+    "expiringSendTime": "Čas odeslání položek před expirací",
+    "shoppingListSendTime": "Čas odeslání nákupního seznamu",
+    "expiringDaysLabel": "Dny pro položky před expirací",
+    "shoppingListDaysLabel": "Dny pro nákupní seznam",
     "serverTimezone": "Časové pásmo serveru: {{timezone}}",
     "saveDigestPreferences": "Uložit nastavení souhrnů"
+  },
+  "partialStock": {
+    "estimatedLeft": "Zbývá ~{{percent}} %",
+    "unopened": "Neotevřeno",
+    "unopenedHint": "Nastavení % otevře položku dnes",
+    "emptyToday": "Odhad: prázdné dnes",
+    "emptyInDays": "Odhad: prázdné za {{count}} d",
+    "noForecast": "Zatím bez odhadu",
+    "sliderAria": "Zbývající procento pro položku #{{id}}",
+    "setPercentAria": "Nastavit položku #{{id}} na {{percent}} % zbývající",
+    "openedAndSetToast": "Otevřeno dnes se zbývajícími {{percent}} %.",
+    "updatedToast": "Aktualizováno na {{percent}} % zbývající.",
+    "updateError": "Nepodařilo se aktualizovat zbývající procento."
   }
 }

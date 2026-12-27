@@ -2648,4 +2648,61 @@ describe("ShoppingPage unified workspace", () => {
     fireEvent.click(within(screen.getByTestId("hierarchy-portal-menu")).getByRole("button", { name: "Produce" }));
     expect(screen.getByRole("button", { name: "New product location" })).toHaveTextContent("Kitchen Pantry");
   });
+
+  it("renders depletion replenishment badge on List cards for depleting items", async () => {
+    const state = makeShoppingState({
+      groups: [
+        {
+          category_id: 1,
+          category_name: "Staples",
+          unordered: false,
+          items: [
+            {
+              product_id: 42,
+              name: "Flour",
+              category_id: 1,
+              category_name: "Staples",
+              default_location_id: 10,
+              default_location_name: "Pantry",
+              default_location_is_freezer: false,
+              in_stock_count: 1,
+              minimum_value: 1,
+              manually_added_to_shopping_list: false,
+              reason: "depleting",
+              needed_quantity: 1,
+              min_needed_quantity: 1,
+              in_cart_quantity: 0,
+              captured: false,
+              default_due_days: null,
+              calculated_due_days: null,
+              default_due_days_on_freeze: null,
+              label_print_mode: "none",
+              depletion_forecast: {
+                estimated_remaining_percent: 20,
+                estimated_depletion_date: "2026-12-31",
+                days_until_depletion: 5,
+              },
+            },
+          ],
+        },
+      ],
+      counts: { to_buy: 1, in_cart: 0, needs_details: 0, put_away: 0 },
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/auth/status") return jsonResponse({ printers_enabled: false });
+        if (url === "/api/store-layouts") return jsonResponse({ store_layouts: [] });
+        if (url === "/api/categories") return jsonResponse({ categories: [] });
+        if (url === "/api/locations") return jsonResponse({ locations: [] });
+        if (url.startsWith("/api/shopping")) return jsonResponse({ shopping: state });
+        return jsonResponse({});
+      })
+    );
+
+    renderShopping("/shopping");
+    const badge = await screen.findByTestId("shopping-depletion-badge-42");
+    expect(badge).toHaveTextContent("Est. empty in 5d · ~20% left");
+  });
 });

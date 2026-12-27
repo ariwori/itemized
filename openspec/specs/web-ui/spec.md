@@ -1402,3 +1402,96 @@ All user-visible React UI text—navigation links, headers, page content, modals
 #### Scenario: Adding or deleting a printer updates Settings defaults immediately
 - **WHEN** an administrator adds a second printer or deletes a printer in **Settings → Label Printing**
 - **THEN** cached `["settings"]` and `["auth-status"]` queries invalidate so the Household Default Printer selector, `Default` badge, and Account Default Printer options stay accurate without a page reload
+
+### Requirement: Partial stock tracking settings on product form
+The Product create and edit form (`/products/new` and `/products/:id/edit`) SHALL group **Minimum Stock**, the opt-in **Track partial stock** (`track_partial_stock`) toggle (right-aligned in the card header, OFF by default on new products), and **Replenish lead days** (`replenish_lead_days`) into a single **Stock & Replenishment** card matching the **Due Date Tracking** card layout. When **Track partial stock** is OFF, the card SHALL show **Minimum Stock** with its *Shopping List threshold* hint and omit **Replenish lead days**. When **Track partial stock** is ON, the card SHALL display a concise partial-stock description under the heading and arrange **Minimum Stock** and **Replenish lead days** side by side in a 2-column responsive grid, where **Replenish lead days** is enabled when `minimum_value >= 1` (showing *"Days before est. empty to add"*) and disabled when `minimum_value` is blank or `0` (showing helper text explaining that minimum stock must be at least 1 and submitting `null` on save). When printers are enabled, **Label Print Mode** SHALL render on its own row below the **Stock & Replenishment** card. Inline new-product creation in `Scan -> Purchase` (`Create Product & Add Items`) SHALL also provide a compact flex-wrap row leading with the `Track partial stock` checkbox on the left (vertically aligned with `Track due dates` and `Variable measurement per item`), followed by an always-editable `Min stock` input and a conditional `Lead days` input revealed when checked and disabled until `Min stock >= 1`, submitting `minimum_value`, `track_partial_stock`, and gated `replenish_lead_days` inside `new_product` on both `POST /api/workflows/purchase` and `POST /api/shopping/cart`. All UI labels and helper text SHALL be localized across all 18 supported locale files under `web/src/locales/`.
+
+#### Scenario: Creating a new product defaults Track partial stock OFF inside the unified card
+- **WHEN** a user opens `/products/new`
+- **THEN** the **Stock & Replenishment** card renders with `Track partial stock` unchecked in the card header, `Minimum Stock` visible with its *Shopping List threshold* hint, and `Replenish lead days` omitted
+- **AND** when printers are enabled, `Label Print Mode` renders below the **Stock & Replenishment** card rather than sharing a row with `Minimum Stock`
+
+#### Scenario: Enabling Track partial stock with minimum stock 1 unlocks side-by-side Replenish lead days
+- **WHEN** a user sets `Minimum Stock` to `1`, enables `Track partial stock`, enters `7` for `Replenish lead days` in the right column of the **Stock & Replenishment** card, and saves
+- **THEN** the card displays the partial-stock description under the heading and renders `Minimum Stock` and `Replenish lead days` side by side with *"Days before est. empty to add"*
+- **AND** the form submits `track_partial_stock: true`, `minimum_value: 1`, and `replenish_lead_days: 7`
+
+#### Scenario: Clearing minimum stock clears and disables Replenish lead days
+- **WHEN** a user edits a product with `track_partial_stock: true`, `minimum_value: 1`, and `replenish_lead_days: 7`, clears `Minimum Stock` (or sets it to `0`), and saves
+- **THEN** `Replenish lead days` becomes disabled in the right column with helper text explaining the prerequisite and the save payload sends `replenish_lead_days: null`
+
+#### Scenario: Inline new-product creation in Scan -> Purchase supports Min stock, Track partial stock, and gated Lead days
+- **WHEN** a user creates a new product inline inside `Scan -> Purchase` (`Create Product & Add Items`)
+- **THEN** `Track partial stock` renders first on the left (aligning the checkbox column with `Track due dates` and `Variable measurement per item`), followed by `Min stock` editable even when `Track partial stock` is unchecked (submitting `minimum_value` with `track_partial_stock: false` and `replenish_lead_days: null`)
+- **AND** checking `Track partial stock` reveals `Lead days` disabled until `Min stock >= 1`, and submitting sends `minimum_value`, `track_partial_stock`, and `replenish_lead_days` inside `new_product` for both `POST /api/workflows/purchase` and `POST /api/shopping/cart`
+
+### Requirement: Compact partial stock level indicator on products list
+On `/`, tracked products (`track_partial_stock = true`) with a non-null `effective_stock_count` SHALL display that fractional count formatted via `Intl.NumberFormat` (up to 2 decimal places, trailing zeros stripped; e.g., `1.5 in stock`, `0.75 in stock`, or `~0 in stock` with a tooltip showing physical count when estimated stock has decayed to `0` while units remain unconsumed) directly inside the existing stock pill on mobile cards and desktop table rows, without rendering a separate blue percentage/days badge next to the stock pill. The **Shopping List** status filter SHALL include products triggered by forecasted depletion (`on_shopping_list = true`). Untracked products SHALL remain unchanged.
+
+#### Scenario: Tracked product displays fractional stock inside existing stock pill on ProductsPage
+- **WHEN** a product has `track_partial_stock = true`, `in_stock_count = 2`, and `effective_stock_count = 1.5`
+- **THEN** mobile cards show `1.5 in stock` and desktop table rows show `1.5` inside the existing stock pill without an extra blue percentage/days pill next to it
+- **AND** when `in_stock_count = 1` and `effective_stock_count = 0` (decayed past projected empty), the stock pill renders `~0 in stock` (or `~0` on desktop) with a tooltip describing the physical unit count
+
+#### Scenario: Shopping List filter on ProductsPage includes depleting tracked products
+- **WHEN** a user selects the `Shopping List` filter on `/` and a tracked product is auto-added via projected-stock depletion
+- **THEN** the product appears in the filtered list and count badge
+
+### Requirement: Bulk product editing from the Products bulk action bar
+When one or more products are selected on an inventory list view, the Products bulk action bar SHALL display **`Edit`** (pencil icon) at the top of the **`Catalog`** group inside the **`More`** overflow menu (desktop) and upward sheet (mobile/tablet), immediately above `Merge` and `Reclassify`, without altering the two primary action slots.
+
+Activating **`Edit`** for either a single selected product (`N = 1`) or multiple selected products (`N > 1`) SHALL open a modal dialog (`ProductBulkEditModal`) on the Products list without navigating to `/products/:id/edit`. The modal SHALL support editing:
+- `Category` and `Default Location` (with inline create support; changing `Category` SHALL NOT silently overwrite `Default Location`)
+- `Due Date Tracking` policy (`"Varies"` when selected products disagree, `Rolling average`, `Fixed days` with a positive days input, `Manual only`, or `Don't track due dates`) and collapsible `Lifecycle rules` (`On open`, `On freeze`, `On thaw`, hidden when due dates are disabled)
+- `Stock & Replenishment`: `Track partial stock` (`"Varies"` when disagreeing, `Enabled`, `Disabled`), `Minimum stock`, and `Replenish lead days` (enabled only when the effective selection state guarantees `track_partial_stock` enabled and `minimum_value >= 1`)
+- `Label Print Mode` (shown only when printers are enabled)
+
+The modal SHALL detect consensus across selected products, showing the shared value when all selected products agree and `"Varies"` when they disagree. When editing multiple products (`N > 1`), each editable field SHALL render an iTunes-style layout with the label aligned above the control and an apply-checkbox directly to the left of the value control (with apply-checkboxes hidden when `N = 1`):
+- All apply-checkboxes SHALL start unchecked.
+- Editing or setting a field SHALL automatically check its apply-checkbox.
+- Unchecking an apply-checkbox SHALL exclude that field from the `POST /api/products/bulk` payload and restore its displayed value to the initial shared value or `"Varies"`.
+- Checking a nullable field while blank (or emptying it while checked) SHALL submit `null` to clear that field across all selected products and display a `"Will clear"` hint (omitting redundant per-field `Clear` links in bulk mode).
+- Manually checking a non-nullable field still showing `"Varies"` SHALL prompt for a concrete value on Save with an inline error.
+
+Submitting with no checked/modified fields SHALL close the modal without making an API request. Saving SHALL close the modal, clear the selection, refresh inventory and shopping queries, and show a confirmation status toast; API errors SHALL display inside the modal without clearing selection or discarding edits; changing list filters, status, or search query SHALL close the modal.
+
+#### Scenario: Edit appears at the top of Catalog inside More for one or more selected products
+- **WHEN** a user selects 1 product (or multiple products) on an inventory list view and opens `More` on either the desktop floating bulk bar or the mobile upward action sheet
+- **THEN** `Edit` appears at the top of the `Catalog` group (above `Merge` when `>= 2` are selected and `Reclassify` when LLM is enabled) while the two primary action slots remain unchanged
+
+#### Scenario: Single product selection opens the bulk edit modal in place without apply-checkboxes
+- **WHEN** a user selects exactly 1 product and activates `Edit` in `More`
+- **THEN** the `Edit Product` modal opens on the Products list pre-populated with that product's category, default location, due-date settings, stock/replenishment settings, and label print mode (when printers are enabled), without apply-checkboxes and without navigating to `/products/:id/edit`
+
+#### Scenario: Multi-product selection uses checkboxes beside values, Varies, auto-check, and uncheck restore
+- **WHEN** a user selects two products with different categories, identical default locations, and different `minimum_value` settings, and opens `Edit`
+- **THEN** all apply-checkboxes appear directly to the left of each value control (with labels aligned above the controls) and start unchecked, `Category` and `Minimum Stock` show `"Varies"`, and `Default Location` shows the shared location
+- **AND** changing `Default Location` automatically checks its apply-checkbox; editing `Category` and then unchecking its apply-checkbox restores `"Varies"` and excludes `category_id` from the request
+- **AND** checking `Minimum Stock` while blank displays `"Will clear"` and submits `minimum_value: null`
+- **AND** submitting sends `POST /api/products/bulk` with `action: "update"`, both `product_ids`, and `fields: {"default_location_id": <newId>, "minimum_value": null}` only (while submitting with no checked fields closes the modal without calling the API)
+
+#### Scenario: Coupled due-date policy and replenishment controls behave safely
+- **WHEN** a user opens `Edit` on selected products
+- **THEN** changing `Category` does not overwrite `Default Location`, inline creation is available for both `Category` and `Default Location`, selecting `Don't track due dates` hides the `Lifecycle rules` section, `Replenish lead days` is disabled unless the effective selection state guarantees `track_partial_stock = true` and `minimum_value >= 1`, and `Label Print Mode` is hidden when printers are disabled
+
+#### Scenario: Save feedback, error handling, and filter-change dismissal
+- **WHEN** a bulk product edit succeeds
+- **THEN** the modal closes, the selection is cleared, inventory and shopping queries are refreshed, and a confirmation toast is displayed
+- **AND** when `POST /api/products/bulk` returns an error, the error message renders inside the modal while keeping the user's edits and selection intact
+- **AND** changing active list filters, status, or search closes the modal
+
+### Requirement: Consistent checkbox-based bulk editing in ItemEditModal
+When editing multiple items (`N > 1`) via `ItemEditModal` on `/products/:id`, the modal SHALL reuse the same shared iTunes-style checkbox-to-the-left-of-value layout and `"Varies"` indicator as `ProductBulkEditModal` (with apply-checkboxes hidden when editing a single item `N = 1`). All apply-checkboxes SHALL start unchecked; shared values SHALL display directly while differing values display `"Varies"`; editing any field SHALL automatically check its apply-checkbox; unchecking an apply-checkbox SHALL exclude that field from `POST /api/items/bulk` (`action: "update"`) and restore its initial shared value or `"Varies"`; checking a nullable field while blank (or emptying it while checked) SHALL submit `null` to clear it across all selected items with a `"Will clear"` hint (omitting redundant bulk `Clear` links while retaining single-item `Clear` controls); and manually checking a non-nullable field still showing `"Varies"` SHALL validate with an inline error on Save.
+
+#### Scenario: Multi-item ItemEditModal displays Varies with checkboxes beside values
+- **WHEN** a user selects two or more items with differing stores and identical locations and opens `Edit` on `/products/:id`
+- **THEN** each editable field displays an unchecked apply-checkbox directly to the left of its value control (with the label aligned above the control), `Store` shows `"Varies"`, and `Location` shows the shared location
+- **AND** editing a field automatically checks its box, and unchecking it restores its initial value or `"Varies"` and omits that field from `POST /api/items/bulk`
+
+#### Scenario: Checking a blank nullable field clears it across selected items
+- **WHEN** a user selects multiple items in `ItemEditModal`, checks the apply-checkbox beside an empty nullable field (such as `Notes` or `Store`), and saves
+- **THEN** the modal shows `"Will clear"` for that field and submits `null` for that key inside `fields` to `POST /api/items/bulk` (`action: "update"`)
+
+#### Scenario: Single-item ItemEditModal hides apply-checkboxes and retains Clear controls
+- **WHEN** a user opens `ItemEditModal` for a single item (`N = 1`)
+- **THEN** no apply-checkboxes are rendered beside value controls and single-item `Clear` controls remain available

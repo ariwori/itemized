@@ -649,7 +649,11 @@
     "sheetTitle": "Actions pour {{count}} {{entity}} sélectionné(s)",
     "closeActions": "Fermer les actions groupées",
     "deselectAll": "Tout désélectionner",
-    "selectAllCount": "Tout sélectionner ({{count}})"
+    "selectAllCount": "Tout sélectionner ({{count}})",
+    "varies": "Varie",
+    "willClear": "Sera effacé",
+    "applyFieldAria": "Appliquer {{label}}",
+    "selectValueError": "Sélectionnez une valeur pour {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Sélectionner...",
@@ -747,7 +751,10 @@
       "dueWithDate": "À consommer {{date}}",
       "nextDueWithDate": "Prochaine : {{date}}",
       "needCount": "Besoin : {{count}}",
-      "shoppingList": "Courses"
+      "shoppingList": "Courses",
+      "partialLevelDays": "~{{percent}} % · {{days}} j",
+      "partialEmptyToday": "~{{percent}} % · auj.",
+      "partialLevelOnly": "~{{percent}} %"
     },
     "onboarding": {
       "welcome": "Bienvenue dans itemized",
@@ -847,7 +854,9 @@
       "undo": "Annuler",
       "dismissErrorAria": "Fermer l'erreur",
       "dismissToastAria": "Fermer la notification",
-      "dismissStatusAria": "Fermer le message de statut"
+      "dismissStatusAria": "Fermer le message de statut",
+      "productUpdated": "Produit mis à jour.",
+      "productsUpdated": "{{count}} produits mis à jour."
     },
     "merge": {
       "title": "Fusionner des produits",
@@ -921,6 +930,31 @@
       "consumeAllMultiDescription_other": "Consommer les {{count}} articles parmi {{productCount}} produits sélectionnés ?",
       "consumeAllConfirm": "Tout consommer",
       "consumeAllBusy": "Consommation..."
+    },
+    "inStockCountFormatted": "{{count}} en stock",
+    "partialStockUnitsTitle": "{{count}} unité(s) physique(s) en stock",
+    "editModal": {
+      "titleSingle": "Modifier le produit",
+      "titleBulk": "Modifier {{count}} produits",
+      "bulkHint": "Cochez les champs à mettre à jour pour tous les produits sélectionnés.",
+      "closeAria": "Fermer la fenêtre de modification",
+      "clearFieldAria": "Effacer {{label}}",
+      "duePolicyAria": "Politique de suivi des dates limites",
+      "dueModeDisabled": "Ne pas suivre les dates limites",
+      "trackPartialStockAria": "Suivre le stock partiel",
+      "partialStockEnabled": "Activé",
+      "partialStockDisabled": "Désactivé",
+      "replenishLeadDaysDisabledHint": "Nécessite le suivi du stock partiel activé et un stock minimum >= 1 pour tous les produits sélectionnés.",
+      "selectCategoryError": "Sélectionnez une catégorie.",
+      "selectLocationError": "Sélectionnez un emplacement par défaut.",
+      "invalidDueDays": "Saisissez un nombre entier positif de jours.",
+      "invalidPositiveDays": "{{field}} doit être un nombre entier positif.",
+      "invalidMinimumValue": "Le stock minimum doit être un nombre entier positif ou nul.",
+      "invalidReplenishLeadDays": "Le délai de réapprovisionnement doit être un nombre entier positif.",
+      "failed": "Impossible de mettre à jour les produits.",
+      "saveChanges": "Enregistrer les modifications",
+      "saveChangesBulk": "Mettre à jour {{count}} produits",
+      "duePolicyLabel": "Politique"
     }
   },
   "productDetail": {
@@ -1053,7 +1087,17 @@
     "customFieldsHeading": "Champs personnalisés",
     "customFieldsOptionalHeading": "Champs personnalisés (optionnel)",
     "customFieldAriaPrefix": "Champ personnalisé",
-    "revealSensitiveError": "Impossible d'afficher les valeurs sensibles"
+    "revealSensitiveError": "Impossible d'afficher les valeurs sensibles",
+    "trackPartialStock": "Suivre le stock partiel",
+    "trackPartialStockHint": "(estimer le % restant et la date d'épuisement des articles ouverts)",
+    "replenishLeadDays": "Délai de réapprovisionnement (jours)",
+    "replenishLeadDaysPlaceholder": "ex. 7",
+    "replenishLeadDaysRequiresMin": "Définissez le stock minimum à 1 ou plus pour ajouter automatiquement avant rupture.",
+    "stockAndReplenishment": "Stock et réapprovisionnement",
+    "trackPartialStockDescription": "Estime le % restant et la date d'épuisement des articles ouverts.",
+    "minStockShortLabel": "Stock minimum",
+    "minStockHint": "Seuil liste de courses",
+    "replenishLeadDaysHint": "Jours avant épuisement estimé"
   },
   "items": {
     "noLocation": "Aucun emplacement",
@@ -1077,6 +1121,7 @@
     "colLocation": "Emplacement",
     "colPurchase": "Achat",
     "colDue": "Date limite",
+    "colLevel": "Niveau",
     "reasons": {
       "spoiled": "Périmé",
       "missing": "Manquant"
@@ -1109,11 +1154,9 @@
     "editModal": {
       "titleSingle": "Modifier l'article",
       "titleBulk": "Modifier {{count}} articles",
-      "bulkHint": "Seuls les champs modifiés ou effacés seront mis à jour sur la sélection.",
+      "bulkHint": "Cochez les champs à mettre à jour pour tous les articles sélectionnés.",
       "closeAria": "Fermer la fenêtre de modification",
       "failed": "Impossible d'enregistrer les modifications",
-      "mixedUnchanged": "Valeurs multiples (inchangées)",
-      "willBeCleared": "Sera effacé",
       "itemNameLabel": "Nom de l'article (optionnel)",
       "clearItemNameAria": "Effacer le nom",
       "editItemNameAria": "Modifier le nom",
@@ -1158,7 +1201,13 @@
       "customFieldsOptional": "Champs personnalisés (optionnel)",
       "customFieldAriaPrefix": "Modifier le champ personnalisé",
       "saveChanges": "Enregistrer",
-      "saveChangesBulk": "Enregistrer ({{count}})"
+      "saveChangesBulk": "Enregistrer ({{count}})",
+      "remainingPercent": "% restant",
+      "remainingPercentAria": "Curseur du pourcentage restant",
+      "remainingPercentInputAria": "Valeur du pourcentage restant",
+      "clearRemainingPercentAria": "Effacer le pourcentage restant",
+      "remainingPercentAutoOpenHint": "Définir un pourcentage ouvre cet article aujourd'hui.",
+      "invalidRemainingPercent": "Le pourcentage restant doit être un entier compris entre 1 et 100."
     }
   },
   "variants": {
@@ -1405,7 +1454,9 @@
       "quickAddTitle": "Ajouter avec les valeurs par défaut (à compléter)",
       "addToCart": "Au panier",
       "hiddenForNow": "Masqués ({{count}})",
-      "restore": "Restaurer"
+      "restore": "Restaurer",
+      "depletingToday": "Est. vide aujourd'hui · ~{{percent}} % restant",
+      "depletingInDays": "Est. vide dans {{count}} j · ~{{percent}} % restant"
     },
     "cart": {
       "clearCart": "Vider",
@@ -1638,7 +1689,13 @@
       "variantCustomFieldAriaPrefix": "Champ personnalisé variante",
       "itemDetails": "Détails de l'article",
       "itemDetailsOptional": "Détails de l'article (optionnel)",
-      "itemCustomFieldAriaPrefix": "Champ personnalisé article"
+      "itemCustomFieldAriaPrefix": "Champ personnalisé article",
+      "minStock": "Stock min.",
+      "minStockAria": "Seuil de stock minimum",
+      "trackPartialStock": "Suivre stock partiel",
+      "leadDays": "Délai (j)",
+      "leadDaysAria": "Délai de réapprovisionnement en jours",
+      "leadDaysRequiresMin": "Définissez stock min. à 1 ou plus pour activer le délai."
     }
   },
   "stores": {
@@ -2118,6 +2175,7 @@
     "sending": "Envoi...",
     "sendTest": "Envoyer un test",
     "noDevices": "Aucun appareil inscrit.",
+    "noDevicesWarning": "Aucun appareil n'est encore enregistré : aucune notification push ne sera envoyée tant que vous n'aurez pas sélectionné <strong>Activer sur cet appareil</strong> (ou enregistré un autre appareil).",
     "defaultTargetLabel": "Appareil Web Push",
     "targetAdded": "Ajouté le {{date}}",
     "targetAddedWithLastSent": "Ajouté le {{date}} · Dernier envoi : {{lastSent}}",
@@ -2126,8 +2184,24 @@
     "expiringDescription": "Résumé quotidien des articles bientôt périmés ou périmés (ignoré s'il n'y en a aucun).",
     "shoppingListTitle": "Liste de courses / Stock bas",
     "shoppingListDescription": "Notification quotidienne séparée lorsque la liste de courses contient des produits (ignorée si vide).",
-    "dailySendTime": "Heure d'envoi quotidienne",
+    "expiringSendTime": "Heure d'envoi pour les articles expirant",
+    "shoppingListSendTime": "Heure d'envoi pour la liste de courses",
+    "expiringDaysLabel": "Jours pour les articles expirant",
+    "shoppingListDaysLabel": "Jours pour la liste de courses",
     "serverTimezone": "Fuseau du serveur : {{timezone}}",
     "saveDigestPreferences": "Enregistrer"
+  },
+  "partialStock": {
+    "estimatedLeft": "~{{percent}} % restant",
+    "unopened": "Non ouvert",
+    "unopenedHint": "Définir % ouvre aujourd'hui",
+    "emptyToday": "Est. vide aujourd'hui",
+    "emptyInDays": "Est. vide dans {{count}} j",
+    "noForecast": "Pas encore de prévision",
+    "sliderAria": "Pourcentage restant pour l'article #{{id}}",
+    "setPercentAria": "Définir l'article #{{id}} à {{percent}} % restant",
+    "openedAndSetToast": "Ouvert aujourd'hui à {{percent}} % restant.",
+    "updatedToast": "Mis à jour à {{percent}} % restant.",
+    "updateError": "Impossible de mettre à jour le pourcentage restant."
   }
 }

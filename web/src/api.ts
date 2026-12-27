@@ -223,6 +223,12 @@ export interface Variant {
   sensitive_fields_set?: string[];
 }
 
+export interface DepletionForecast {
+  estimated_remaining_percent: number;
+  estimated_depletion_date: string | null;
+  days_until_depletion: number | null;
+}
+
 export interface Product {
   id: number;
   legacy_uuid?: string;
@@ -243,6 +249,10 @@ export interface Product {
   label_print_mode: "none" | "single" | "per_item";
   minimum_value: number | null;
   manually_added_to_shopping_list: boolean;
+  track_partial_stock?: boolean;
+  replenish_lead_days?: number | null;
+  depletion_forecast?: DepletionForecast | null;
+  effective_stock_count?: number | null;
   volume_value: number | null;
   volume_unit: string | null;
   weight_value: number | null;
@@ -292,6 +302,9 @@ export interface Item {
   due_on_date: string | null;
   consumed_on_date: string | null;
   consumed_reason?: ConsumedReason | null;
+  remaining_percent?: number | null;
+  remaining_updated_at?: string | null;
+  depletion_forecast?: DepletionForecast | null;
   notes: string | null;
   custom_fields?: CustomFieldsMap;
   sensitive_fields_set?: string[];
@@ -608,9 +621,12 @@ export interface NotificationConfig {
 }
 
 export interface NotificationPreferences {
-  digest_time: string;
   expiration_enabled: boolean;
+  expiration_digest_time: string;
+  expiration_days: number[];
   shopping_list_enabled: boolean;
+  shopping_list_digest_time: string;
+  shopping_list_days: number[];
   timezone: string;
 }
 
@@ -667,7 +683,7 @@ export interface StoreLayout {
 }
 
 export interface ShoppingListItem extends Product {
-  reason: "manual" | "low_stock" | "pending" | null;
+  reason: "manual" | "low_stock" | "depleting" | "pending" | null;
   needed_quantity: number;
   pending_quantity: number;
   pending_purchased_on_date: string | null;
@@ -689,7 +705,7 @@ export interface ShoppingListAddResponse extends ShoppingListMutationResponse {
 export interface ShoppingListDeleteResponse {
   ok: boolean;
   still_on_list: boolean;
-  reason: "low_stock" | null;
+  reason: "low_stock" | "depleting" | null;
 }
 
 export interface ShoppingListPutAwayResponse {
@@ -734,7 +750,7 @@ export interface ShoppingListItemView {
   in_stock_count: number;
   minimum_value: number | null;
   manually_added_to_shopping_list: boolean;
-  reason: "manual" | "low_stock" | null;
+  reason: "manual" | "low_stock" | "depleting" | null;
   needed_quantity: number;
   min_needed_quantity: number;
   in_cart_quantity: number;
@@ -745,6 +761,7 @@ export interface ShoppingListItemView {
   disable_due_date?: boolean;
   label_print_mode: "none" | "single" | "per_item";
   price_hint?: ShoppingPriceHint | null;
+  depletion_forecast?: DepletionForecast | null;
 }
 
 export interface ShoppingCategoryGroup {

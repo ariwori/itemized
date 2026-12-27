@@ -3,11 +3,13 @@ import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowUpDown, Check, CheckCircle2, Clock, GitMerge, HelpCircle, Loader2, PackageOpen, Plus, RotateCcw, ScanBarcode, Search, ShieldAlert, ShoppingCart, Sparkles, X } from "lucide-react";
-import { apiFetch, AppSettings, AuthStatus, Category, ConsumeAllItemsResponse, invalidateInventoryQueries, Item, Location, OpenItemResponse, openPDFForPrint, Product, ShoppingListDeleteResponse, ShoppingListMutationResponse } from "../api";
+import { apiFetch, AppSettings, AuthStatus, Category, ConsumeAllItemsResponse, invalidateInventoryQueries, Item, Location, OpenItemResponse, openPDFForPrint, Product, ShoppingListDeleteResponse, ShoppingListMutationResponse, usePrintersEnabled } from "../api";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { useHelp } from "../components/HelpContext";
+import { HierarchyCreateInput } from "../components/HierarchySelect";
 import { useScannerControl } from "../components/Layout";
 import { ModalBackdrop } from "../components/ModalBackdrop";
+import { ProductBulkEditModal } from "../components/products/ProductBulkEditModal";
 import { BulkBusyAction, ProductsBulkBar } from "../components/ProductsBulkBar";
 import { clearListSelection, consumeListSelection, restoreMainScrollPosition, saveListSelection, saveMainScrollPosition } from "../scrollRestore";
 
@@ -53,6 +55,7 @@ export const ProductsPage: React.FC = () => {
   const qc = useQueryClient();
   const { openHelpForScreen } = useHelp();
   const { openScanner } = useScannerControl();
+  const printersEnabled = usePrintersEnabled();
   const [searchParams, setSearchParams] = useSearchParams();
   const [seedingStarter, setSeedingStarter] = useState(false);
   const [savingLocale, setSavingLocale] = useState(false);
@@ -101,6 +104,7 @@ export const ProductsPage: React.FC = () => {
   const [bulkAction, setBulkAction] = useState<BulkBusyAction>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [bulkConfirm, setBulkConfirm] = useState<ProductsBulkConfirm>(null);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [mergeModalOpen, setMergeModalOpen] = useState(false);
   const [mergeTargetId, setMergeTargetId] = useState<number | null>(null);
   const [merging, setMerging] = useState(false);
@@ -152,6 +156,7 @@ export const ProductsPage: React.FC = () => {
     setSelectedIds([]);
     clearListSelection();
     setBulkError(null);
+    setEditModalOpen(false);
     setMergeModalOpen(false);
     setMergeTargetId(null);
     setMergeError(null);
@@ -446,6 +451,34 @@ export const ProductsPage: React.FC = () => {
     } finally {
       setSavingLocale(false);
     }
+  };
+
+  const handleCreateCategory = async (input: HierarchyCreateInput): Promise<Category> => {
+    const res = await apiFetch<{ category: Category }>("/api/categories", {
+      method: "POST",
+      body: JSON.stringify({ name: input.name, parent_id: input.parent_id }),
+    });
+    qc.setQueryData<{ categories: Category[] }>(["categories"], (prev) => ({
+      categories: [...(prev?.categories || []), res.category],
+    }));
+    void qc.invalidateQueries({ queryKey: ["categories"] });
+    return res.category;
+  };
+
+  const handleCreateLocation = async (input: HierarchyCreateInput): Promise<Location> => {
+    const res = await apiFetch<{ location: Location }>("/api/locations", {
+      method: "POST",
+      body: JSON.stringify({
+        name: input.name,
+        parent_id: input.parent_id,
+        is_freezer: Boolean(input.is_freezer),
+      }),
+    });
+    qc.setQueryData<{ locations: Location[] }>(["locations"], (prev) => ({
+      locations: [...(prev?.locations || []), res.location],
+    }));
+    void qc.invalidateQueries({ queryKey: ["locations"] });
+    return res.location;
   };
 
   const visibleItems: Product[] = products;
@@ -1774,9 +1807,34 @@ export const ProductsPage: React.FC = () => {
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-                        {t("products.inStockCount", { count: p.in_stock_count })}
-                      </span>
+                      {(() => {
+                        const isPartial =
+                          Boolean(p.track_partial_stock) &&
+                          p.effective_stock_count != null &&
+                          p.in_stock_count > 0;
+                        const isZeroEst = isPartial && p.effective_stock_count === 0;
+                        const formattedCount = isPartial
+                          ? isZeroEst
+                            ? "~0"
+                            : new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(
+                                p.effective_stock_count!
+                              )
+                          : String(p.in_stock_count);
+                        const tooltip =
+                          isPartial && p.effective_stock_count !== p.in_stock_count
+                            ? t("products.partialStockUnitsTitle", { count: p.in_stock_count })
+                            : undefined;
+                        return (
+                          <span
+                            title={tooltip}
+                            className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {isPartial
+                              ? t("products.inStockCountFormatted", { count: formattedCount })
+                              : t("products.inStockCount", { count: p.in_stock_count })}
+                          </span>
+                        );
+                      })()}
                       {p.overdue && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 dark:bg-rose-500/15 px-2 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-300">
                           <AlertTriangle className="h-3 w-3" /> {t("products.badges.overdueWithDate", { date: p.next_due_on_date })}
@@ -1980,9 +2038,32 @@ export const ProductsPage: React.FC = () => {
                         {p.next_location_name || <span className="text-slate-500">—</span>}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-3 text-right">
-                        <span className="inline-block rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-200">
-                          {p.in_stock_count}
-                        </span>
+                        {(() => {
+                          const isPartial =
+                            Boolean(p.track_partial_stock) &&
+                            p.effective_stock_count != null &&
+                            p.in_stock_count > 0;
+                          const isZeroEst = isPartial && p.effective_stock_count === 0;
+                          const formattedCount = isPartial
+                            ? isZeroEst
+                              ? "~0"
+                              : new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(
+                                  p.effective_stock_count!
+                                )
+                            : String(p.in_stock_count);
+                          const tooltip =
+                            isPartial && p.effective_stock_count !== p.in_stock_count
+                              ? t("products.partialStockUnitsTitle", { count: p.in_stock_count })
+                              : undefined;
+                          return (
+                            <span
+                              title={tooltip}
+                              className="inline-block rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-200"
+                            >
+                              {formattedCount}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-3">
                         {p.overdue ? (
@@ -2076,10 +2157,32 @@ export const ProductsPage: React.FC = () => {
         onMarkBought={() => void handleBulkMarkBought()}
         onAddToList={() => void handleBulkAddToShoppingList()}
         onRemoveFromList={() => void handleBulkRemoveFromList()}
+        onEdit={() => setEditModalOpen(true)}
         onMerge={openMergeModal}
         onReclassify={() => void openReclassifyModal()}
         onDelete={() => void handleBulkDelete()}
       />
+
+      {editModalOpen && activeSelectedProducts.length > 0 && (
+        <ProductBulkEditModal
+          products={activeSelectedProducts}
+          categories={categories}
+          locations={locations}
+          printersEnabled={printersEnabled}
+          onCreateCategory={handleCreateCategory}
+          onCreateLocation={handleCreateLocation}
+          onClose={() => setEditModalOpen(false)}
+          onSaved={({ count }) => {
+            setSelectedIds([]);
+            clearListSelection(currentListUrl);
+            showStatusToast(
+              count === 1
+                ? t("products.toasts.productUpdated")
+                : t("products.toasts.productsUpdated", { count })
+            );
+          }}
+        />
+      )}
 
       {mergeModalOpen && activeSelectedProducts.length >= 2 && (
         <ModalBackdrop

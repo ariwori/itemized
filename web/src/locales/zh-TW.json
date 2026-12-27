@@ -649,7 +649,11 @@
     "sheetTitle": "針對已選取 {{count}} 個{{entity}}的操作",
     "closeActions": "關閉批次操作",
     "deselectAll": "取消全選",
-    "selectAllCount": "全選（{{count}}）"
+    "selectAllCount": "全選（{{count}}）",
+    "varies": "各不相同",
+    "willClear": "將會清除",
+    "applyFieldAria": "套用{{label}}",
+    "selectValueError": "請為{{field}}選擇一個值。"
   },
   "hierarchy": {
     "selectPlaceholder": "請選擇...",
@@ -745,7 +749,10 @@
       "dueWithDate": "到期日 {{date}}",
       "nextDueWithDate": "下次到期：{{date}}",
       "needCount": "需要 {{count}}",
-      "shoppingList": "購物清單"
+      "shoppingList": "購物清單",
+      "partialLevelDays": "~{{percent}}% · {{days}}天",
+      "partialEmptyToday": "~{{percent}}% · 今日",
+      "partialLevelOnly": "~{{percent}}%"
     },
     "onboarding": {
       "welcome": "歡迎使用 itemized",
@@ -831,7 +838,9 @@
       "undo": "復原",
       "dismissErrorAria": "關閉錯誤",
       "dismissToastAria": "關閉提示",
-      "dismissStatusAria": "關閉狀態提示"
+      "dismissStatusAria": "關閉狀態提示",
+      "productUpdated": "商品已更新。",
+      "productsUpdated": "已更新 {{count}} 項商品。"
     },
     "merge": {
       "title": "合併商品",
@@ -885,6 +894,31 @@
       "consumeAllMultiDescription_other": "確定要消耗已選取 {{productCount}} 項商品中的全部 {{count}} 項物品嗎？",
       "consumeAllConfirm": "全部消耗",
       "consumeAllBusy": "消耗中..."
+    },
+    "inStockCountFormatted": "庫存 {{count}}",
+    "partialStockUnitsTitle": "實際庫存件數：{{count}}",
+    "editModal": {
+      "titleSingle": "編輯商品",
+      "titleBulk": "編輯 {{count}} 項商品",
+      "bulkHint": "勾選要在所有選取商品中更新的欄位。",
+      "closeAria": "關閉編輯對話框",
+      "clearFieldAria": "清除{{label}}",
+      "duePolicyAria": "到期追蹤原則",
+      "dueModeDisabled": "不追蹤到期日",
+      "trackPartialStockAria": "追蹤部分庫存",
+      "partialStockEnabled": "已啟用",
+      "partialStockDisabled": "已停用",
+      "replenishLeadDaysDisabledHint": "需要所有選取商品皆啟用部分庫存且最低庫存 >= 1。",
+      "selectCategoryError": "請選擇分類。",
+      "selectLocationError": "請選擇預設位置。",
+      "invalidDueDays": "請輸入正整數天數。",
+      "invalidPositiveDays": "{{field}}必須為正整數。",
+      "invalidMinimumValue": "最低庫存必須為非負整數。",
+      "invalidReplenishLeadDays": "補貨提前天數必須為正整數。",
+      "failed": "更新商品失敗。",
+      "saveChanges": "儲存變更",
+      "saveChangesBulk": "更新 {{count}} 項商品",
+      "duePolicyLabel": "原則"
     }
   },
   "productDetail": {
@@ -1011,7 +1045,17 @@
     "customFieldsHeading": "自訂欄位",
     "customFieldsOptionalHeading": "自訂欄位（選填）",
     "customFieldAriaPrefix": "自訂欄位",
-    "revealSensitiveError": "顯示敏感值失敗"
+    "revealSensitiveError": "顯示敏感值失敗",
+    "trackPartialStock": "追蹤部分庫存",
+    "trackPartialStockHint": "（估算已開封項目的剩餘百分比與用完日期）",
+    "replenishLeadDays": "提前補貨天數",
+    "replenishLeadDaysPlaceholder": "例如 7",
+    "replenishLeadDaysRequiresMin": "將最低庫存設為 1 或以上，即可在用完前自動加入購物清單。",
+    "stockAndReplenishment": "庫存與補貨",
+    "trackPartialStockDescription": "估算已開封項目的剩餘百分比與用完日期。",
+    "minStockShortLabel": "最低庫存",
+    "minStockHint": "購物清單門檻",
+    "replenishLeadDaysHint": "預估用完前幾天加入清單"
   },
   "items": {
     "noLocation": "無位置",
@@ -1035,6 +1079,7 @@
     "colLocation": "位置",
     "colPurchase": "購買",
     "colDue": "到期日",
+    "colLevel": "餘量",
     "reasons": {
       "spoiled": "已變質",
       "missing": "遺失"
@@ -1065,11 +1110,9 @@
     "editModal": {
       "titleSingle": "編輯物品",
       "titleBulk": "編輯 {{count}} 項物品",
-      "bulkHint": "只會將您變更或清除的欄位套用至已選取的物品。",
+      "bulkHint": "勾選要在所有選取物品中更新的欄位。",
       "closeAria": "關閉編輯物品對話框",
       "failed": "儲存物品變更失敗",
-      "mixedUnchanged": "多個數值（未變更）",
-      "willBeCleared": "將會清除",
       "itemNameLabel": "物品名稱（選填）",
       "clearItemNameAria": "清除物品名稱",
       "editItemNameAria": "編輯物品名稱",
@@ -1114,7 +1157,13 @@
       "customFieldsOptional": "自訂欄位（選填）",
       "customFieldAriaPrefix": "編輯自訂欄位",
       "saveChanges": "儲存變更",
-      "saveChangesBulk": "儲存變更（{{count}}）"
+      "saveChangesBulk": "儲存變更（{{count}}）",
+      "remainingPercent": "剩餘 %",
+      "remainingPercentAria": "剩餘百分比滑桿",
+      "remainingPercentInputAria": "剩餘百分比數值",
+      "clearRemainingPercentAria": "清除剩餘百分比",
+      "remainingPercentAutoOpenHint": "設定百分比將於今天標記此項目為已開封。",
+      "invalidRemainingPercent": "剩餘百分比必須是 1 到 100 之間的整數。"
     }
   },
   "variants": {
@@ -1359,7 +1408,9 @@
       "quickAddTitle": "以預設值暫存（需補充細節）",
       "addToCart": "加入購物車",
       "hiddenForNow": "暫時隱藏（{{count}}）",
-      "restore": "還原"
+      "restore": "還原",
+      "depletingToday": "預估今日用完 · 剩餘 ~{{percent}}%",
+      "depletingInDays": "預估 {{count}} 天後用完 · 剩餘 ~{{percent}}%"
     },
     "cart": {
       "clearCart": "清空購物車",
@@ -1584,7 +1635,13 @@
       "variantCustomFieldAriaPrefix": "規格自訂欄位",
       "itemDetails": "物品詳情",
       "itemDetailsOptional": "物品詳情（選填）",
-      "itemCustomFieldAriaPrefix": "物品自訂欄位"
+      "itemCustomFieldAriaPrefix": "物品自訂欄位",
+      "minStock": "最低庫存",
+      "minStockAria": "最低庫存門檻",
+      "trackPartialStock": "追蹤部分庫存",
+      "leadDays": "提前天數",
+      "leadDaysAria": "提前補貨天數",
+      "leadDaysRequiresMin": "將最低庫存設為 1 或以上以啟用提前天數。"
     }
   },
   "stores": {
@@ -2056,6 +2113,7 @@
     "sending": "傳送中...",
     "sendTest": "傳送測試通知",
     "noDevices": "尚未註冊任何裝置。",
+    "noDevicesWarning": "尚未註冊任何裝置，因此選擇<strong>在此裝置上啟用</strong>（或註冊其他裝置）前不會傳送推播通知。",
     "defaultTargetLabel": "網頁推播裝置",
     "targetAdded": "新增於 {{date}}",
     "targetAddedWithLastSent": "新增於 {{date}} · 上次傳送 {{lastSent}}",
@@ -2064,8 +2122,24 @@
     "expiringDescription": "每日摘要列出即將到期或已過期的物品（無符合項目時略過）。",
     "shoppingListTitle": "購物清單／低庫存",
     "shoppingListDescription": "當購物清單上有商品時，另行發送每日通知（清單為空時略過）。",
-    "dailySendTime": "每日傳送時間",
+    "expiringSendTime": "即將過期物品傳送時間",
+    "shoppingListSendTime": "購物清單傳送時間",
+    "expiringDaysLabel": "即將過期物品傳送星期",
+    "shoppingListDaysLabel": "購物清單傳送星期",
     "serverTimezone": "伺服器時區：{{timezone}}",
     "saveDigestPreferences": "儲存摘要偏好設定"
+  },
+  "partialStock": {
+    "estimatedLeft": "預估剩餘 ~{{percent}}%",
+    "unopened": "未開封",
+    "unopenedHint": "設定百分比將於今天開封",
+    "emptyToday": "預估今日用完",
+    "emptyInDays": "預估 {{count}} 天後用完",
+    "noForecast": "尚無預測",
+    "sliderAria": "項目 #{{id}} 的剩餘百分比",
+    "setPercentAria": "將項目 #{{id}} 設為剩餘 {{percent}}%",
+    "openedAndSetToast": "已於今天開封並設為剩餘 {{percent}}%。",
+    "updatedToast": "已更新為剩餘 {{percent}}%。",
+    "updateError": "無法更新剩餘百分比。"
   }
 }

@@ -264,6 +264,9 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
   const [newProdUseAvg, setNewProdUseAvg] = useState(true);
   const [newProdTrackDueDates, setNewProdTrackDueDates] = useState(true);
   const [newProdDueMode, setNewProdDueMode] = useState<"rolling" | "fixed" | "manual">("rolling");
+  const [newProdMinStock, setNewProdMinStock] = useState("");
+  const [newProdTrackPartialStock, setNewProdTrackPartialStock] = useState(false);
+  const [newProdReplenishLeadDays, setNewProdReplenishLeadDays] = useState("");
   const [purchaseBarcode, setPurchaseBarcode] = useState("");
   const [purchaseBarcodeQty, setPurchaseBarcodeQty] = useState(1);
   const [secondBarcode, setSecondBarcode] = useState("");
@@ -659,6 +662,9 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
     setNewProdUseAvg(true);
     setNewProdTrackDueDates(true);
     setNewProdDueMode("rolling");
+    setNewProdMinStock("");
+    setNewProdTrackPartialStock(false);
+    setNewProdReplenishLeadDays("");
     setNewProdMeasurement(EMPTY_MEASUREMENT);
     setVariantMeasurement(EMPTY_MEASUREMENT);
     setVariantName("");
@@ -1109,6 +1115,9 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
     setNewProdUseAvg(true);
     setNewProdTrackDueDates(true);
     setNewProdDueMode("rolling");
+    setNewProdMinStock("");
+    setNewProdTrackPartialStock(false);
+    setNewProdReplenishLeadDays("");
     setNewProdMeasurement(EMPTY_MEASUREMENT);
     setVariantMeasurement(EMPTY_MEASUREMENT);
 
@@ -1268,6 +1277,15 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
           default_due_days: newProdDueMode === "fixed" && newProdDueDays ? Number(newProdDueDays) : null,
           use_average_for_due_date: newProdDueMode === "rolling",
           disable_due_date: !newProdTrackDueDates,
+          minimum_value: newProdMinStock ? Number(newProdMinStock) : null,
+          track_partial_stock: newProdTrackPartialStock,
+          replenish_lead_days:
+            newProdTrackPartialStock &&
+            newProdMinStock &&
+            Number(newProdMinStock) >= 1 &&
+            newProdReplenishLeadDays
+              ? Number(newProdReplenishLeadDays)
+              : null,
           use_item_measurements: newProdUseItemMeasurements,
           label_print_mode: purchasePrintMode,
           ...measurementToPayload(newProdMeasurement, {
@@ -2272,6 +2290,12 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
                     setNewProdDueMode(nextMode);
                     setNewProdUseAvg(nextMode === "rolling");
                   }}
+                  newProdMinStock={newProdMinStock}
+                  onNewProdMinStockChange={setNewProdMinStock}
+                  newProdTrackPartialStock={newProdTrackPartialStock}
+                  onNewProdTrackPartialStockChange={setNewProdTrackPartialStock}
+                  newProdReplenishLeadDays={newProdReplenishLeadDays}
+                  onNewProdReplenishLeadDaysChange={setNewProdReplenishLeadDays}
                   newProdMeasurement={newProdMeasurement}
                   onNewProdMeasurementChange={(next) => {
                     userEditedProdMeasRef.current = true;

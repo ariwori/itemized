@@ -649,7 +649,11 @@
     "sheetTitle": "Akcje dla {{count}} zaznaczonych ({{entity}})",
     "closeActions": "Zamknij akcje zbiorcze",
     "deselectAll": "Odznacz wszystkie",
-    "selectAllCount": "Zaznacz wszystkie ({{count}})"
+    "selectAllCount": "Zaznacz wszystkie ({{count}})",
+    "varies": "Różne",
+    "willClear": "Zostanie wyczyszczone",
+    "applyFieldAria": "Zastosuj {{label}}",
+    "selectValueError": "Wybierz wartość dla pola {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Wybierz...",
@@ -748,7 +752,10 @@
       "dueWithDate": "Ważność {{date}}",
       "nextDueWithDate": "Najbliższy termin: {{date}}",
       "needCount": "Potrzeba {{count}}",
-      "shoppingList": "Lista zakupów"
+      "shoppingList": "Lista zakupów",
+      "partialLevelDays": "~{{percent}}% · {{days}} dn.",
+      "partialEmptyToday": "~{{percent}}% · dziś",
+      "partialLevelOnly": "~{{percent}}%"
     },
     "onboarding": {
       "welcome": "Witaj w itemized",
@@ -855,7 +862,9 @@
       "undo": "Cofnij",
       "dismissErrorAria": "Zamknij błąd",
       "dismissToastAria": "Zamknij powiadomienie",
-      "dismissStatusAria": "Zamknij komunikat statusu"
+      "dismissStatusAria": "Zamknij komunikat statusu",
+      "productUpdated": "Produkt zaktualizowany.",
+      "productsUpdated": "Zaktualizowano {{count}} produktów."
     },
     "merge": {
       "title": "Połącz produkty",
@@ -939,6 +948,31 @@
       "consumeAllMultiDescription_other": "Zużyć {{count}} artykułu w {{productCount}} zaznaczonych produktach?",
       "consumeAllConfirm": "Zużyj wszystko",
       "consumeAllBusy": "Zużywanie..."
+    },
+    "inStockCountFormatted": "{{count}} na stanie",
+    "partialStockUnitsTitle": "Fizyczne sztuki na stanie: {{count}}",
+    "editModal": {
+      "titleSingle": "Edytuj produkt",
+      "titleBulk": "Edytuj {{count}} produktów",
+      "bulkHint": "Zaznacz pola do aktualizacji dla wszystkich wybranych produktów.",
+      "closeAria": "Zamknij okno edycji",
+      "clearFieldAria": "Wyczyść {{label}}",
+      "duePolicyAria": "Zasada śledzenia terminów ważności",
+      "dueModeDisabled": "Nie śledź terminów ważności",
+      "trackPartialStockAria": "Śledź stan częściowy",
+      "partialStockEnabled": "Włączone",
+      "partialStockDisabled": "Wyłączone",
+      "replenishLeadDaysDisabledHint": "Wymaga włączonego stanu częściowego i stanu minimalnego >= 1 dla wszystkich wybranych produktów.",
+      "selectCategoryError": "Wybierz kategorię.",
+      "selectLocationError": "Wybierz domyślną lokalizację.",
+      "invalidDueDays": "Wpisz dodatnią liczbę całkowitą dni.",
+      "invalidPositiveDays": "{{field}} musi być dodatnią liczbą całkowitą.",
+      "invalidMinimumValue": "Stan minimalny musi być nieujemną liczbą całkowitą.",
+      "invalidReplenishLeadDays": "Wyprzedzenie uzupełniania musi być dodatnią liczbą całkowitą.",
+      "failed": "Nie udało się zaktualizować produktów.",
+      "saveChanges": "Zapisz zmiany",
+      "saveChangesBulk": "Zaktualizuj {{count}} produktów",
+      "duePolicyLabel": "Zasada"
     }
   },
   "productDetail": {
@@ -1074,7 +1108,17 @@
     "customFieldsHeading": "Pola niestandardowe",
     "customFieldsOptionalHeading": "Pola niestandardowe (opcjonalne)",
     "customFieldAriaPrefix": "Pole niestandardowe",
-    "revealSensitiveError": "Nie udało się pokazać poufnych wartości"
+    "revealSensitiveError": "Nie udało się pokazać poufnych wartości",
+    "trackPartialStock": "Śledź częściowy stan",
+    "trackPartialStockHint": "(szacuj pozostały % i datę zużycia otwartych sztuk)",
+    "replenishLeadDays": "Wyprzedzenie uzupełnienia (dni)",
+    "replenishLeadDaysPlaceholder": "np. 7",
+    "replenishLeadDaysRequiresMin": "Ustaw stan minimalny na 1 lub więcej, aby automatycznie dodawać przed wyczerpaniem.",
+    "stockAndReplenishment": "Zapasy i uzupełnianie",
+    "trackPartialStockDescription": "Szacuj pozostały % i datę zużycia otwartych sztuk.",
+    "minStockShortLabel": "Minimalny stan",
+    "minStockHint": "Próg listy zakupów",
+    "replenishLeadDaysHint": "Dni przed szac. wyczerpaniem"
   },
   "items": {
     "noLocation": "Brak lokalizacji",
@@ -1098,6 +1142,7 @@
     "colLocation": "Lokalizacja",
     "colPurchase": "Zakup",
     "colDue": "Ważność",
+    "colLevel": "Poziom",
     "reasons": {
       "spoiled": "Zepsute",
       "missing": "Brak"
@@ -1131,11 +1176,9 @@
     "editModal": {
       "titleSingle": "Edytuj artykuł",
       "titleBulk": "Edytuj artykuły ({{count}})",
-      "bulkHint": "Zaktualizowane zostaną tylko pola, które zmienisz lub wyczyścisz.",
+      "bulkHint": "Zaznacz pola do aktualizacji dla wszystkich wybranych artykułów.",
       "closeAria": "Zamknij okno edycji artykułu",
       "failed": "Nie udało się zapisać zmian artykułu",
-      "mixedUnchanged": "Różne wartości (bez zmian)",
-      "willBeCleared": "Zostanie wyczyszczone",
       "itemNameLabel": "Nazwa artykułu (opcjonalna)",
       "clearItemNameAria": "Wyczyść nazwę artykułu",
       "editItemNameAria": "Edytuj nazwę artykułu",
@@ -1180,7 +1223,13 @@
       "customFieldsOptional": "Pola niestandardowe (opcjonalne)",
       "customFieldAriaPrefix": "Edytuj pole niestandardowe",
       "saveChanges": "Zapisz zmiany",
-      "saveChangesBulk": "Zapisz zmiany ({{count}})"
+      "saveChangesBulk": "Zapisz zmiany ({{count}})",
+      "remainingPercent": "Pozostało %",
+      "remainingPercentAria": "Suwak pozostałego procentu",
+      "remainingPercentInputAria": "Wartość pozostałego procentu",
+      "clearRemainingPercentAria": "Wyczyść pozostały procent",
+      "remainingPercentAutoOpenHint": "Ustawienie procentu otworzy tę sztukę dzisiaj.",
+      "invalidRemainingPercent": "Pozostały procent musi być liczbą całkowitą od 1 do 100."
     }
   },
   "variants": {
@@ -1428,7 +1477,9 @@
       "quickAddTitle": "Dodaj z wartościami domyślnymi (wymaga szczegółów)",
       "addToCart": "Do koszyka",
       "hiddenForNow": "Ukryte na razie ({{count}})",
-      "restore": "Przywróć"
+      "restore": "Przywróć",
+      "depletingToday": "Szac. koniec dzisiaj · ~{{percent}}%",
+      "depletingInDays": "Szac. koniec za {{count}} dn. · ~{{percent}}%"
     },
     "cart": {
       "clearCart": "Wyczyść koszyk",
@@ -1665,7 +1716,13 @@
       "variantCustomFieldAriaPrefix": "Pole niestandardowe wariantu",
       "itemDetails": "Szczegóły artykułu",
       "itemDetailsOptional": "Szczegóły artykułu (opcjonalne)",
-      "itemCustomFieldAriaPrefix": "Pole niestandardowe artykułu"
+      "itemCustomFieldAriaPrefix": "Pole niestandardowe artykułu",
+      "minStock": "Min. stan",
+      "minStockAria": "Próg stanu minimalnego",
+      "trackPartialStock": "Śledź częściowy stan",
+      "leadDays": "Wyprzedzenie (d)",
+      "leadDaysAria": "Wyprzedzenie uzupełnienia w dniach",
+      "leadDaysRequiresMin": "Ustaw min. stan na 1 lub więcej, aby włączyć wyprzedzenie."
     }
   },
   "stores": {
@@ -2149,6 +2206,7 @@
     "sending": "Wysyłanie...",
     "sendTest": "Wyślij powiadomienie testowe",
     "noDevices": "Nie dodano jeszcze żadnych urządzeń.",
+    "noDevicesWarning": "Żadne urządzenia nie są jeszcze zarejestrowane, więc powiadomienia push nie będą wysyłane, dopóki nie wybierzesz <strong>Włącz na tym urządzeniu</strong> (lub nie zarejestrujesz innego urządzenia).",
     "defaultTargetLabel": "Urządzenie Web Push",
     "targetAdded": "Dodano {{date}}",
     "targetAddedWithLastSent": "Dodano {{date}} · Ostatnio wysłano {{lastSent}}",
@@ -2157,8 +2215,24 @@
     "expiringDescription": "Codzienne podsumowanie artykułów wkrótce wygasających lub przeterminowanych (pomijane, gdy brak).",
     "shoppingListTitle": "Lista zakupów / niski stan",
     "shoppingListDescription": "Osobne codzienne powiadomienie, gdy produkty są na liście zakupów (pomijane, gdy pusta).",
-    "dailySendTime": "Godzina codziennej wysyłki",
+    "expiringSendTime": "Godzina wysyłki wygasających produktów",
+    "shoppingListSendTime": "Godzina wysyłki listy zakupów",
+    "expiringDaysLabel": "Dni dla wygasających produktów",
+    "shoppingListDaysLabel": "Dni dla listy zakupów",
     "serverTimezone": "Strefa czasowa serwera: {{timezone}}",
     "saveDigestPreferences": "Zapisz ustawienia podsumowań"
+  },
+  "partialStock": {
+    "estimatedLeft": "Zostało ~{{percent}}%",
+    "unopened": "Nieotwarte",
+    "unopenedHint": "Ustawienie % otwiera dzisiaj",
+    "emptyToday": "Szac. koniec dzisiaj",
+    "emptyInDays": "Szac. koniec za {{count}} dn.",
+    "noForecast": "Brak prognozy",
+    "sliderAria": "Pozostały procent dla sztuki #{{id}}",
+    "setPercentAria": "Ustaw sztukę #{{id}} na {{percent}}%",
+    "openedAndSetToast": "Otwarto dzisiaj z {{percent}}% zawartości.",
+    "updatedToast": "Zaktualizowano do {{percent}}% zawartości.",
+    "updateError": "Nie udało się zaktualizować pozostałego procentu."
   }
 }

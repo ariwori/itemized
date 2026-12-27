@@ -32,6 +32,7 @@ import { formatMeasurement, measurementFromEntity } from "../components/Measurem
 import { NumberInput } from "../components/NumberInput";
 import { AddItemModal } from "../components/products/AddItemModal";
 import { ItemEditModal } from "../components/products/ItemEditModal";
+import { PartialStockControl } from "../components/products/PartialStockControl";
 import { PriceHistorySection } from "../components/products/PriceHistorySection";
 import { VariantModal } from "../components/products/VariantModal";
 import { formatMinorUnits } from "../utils/currency";
@@ -108,7 +109,13 @@ export const ProductDetailPage: React.FC = () => {
       ? t("productDetail.alreadyConsumedNotice")
       : null
   );
-  const [undoToast, setUndoToast] = useState<{ itemIds: number[]; message: string; undoing?: boolean } | null>(null);
+  const [undoToast, setUndoToast] = useState<{
+    itemIds: number[];
+    message: string;
+    undoing?: boolean;
+    patchBody?: Record<string, unknown>;
+  } | null>(null);
+  const [updatingPartialIds, setUpdatingPartialIds] = useState<number[]>([]);
   const statusTimerRef = useRef<number | null>(null);
   const undoTimerRef = useRef<number | null>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
@@ -266,12 +273,12 @@ export const ProductDetailPage: React.FC = () => {
     }, 8000);
   };
 
-  const showUndoToast = (itemIds: number[], message: string) => {
+  const showUndoToast = (itemIds: number[], message: string, patchBody?: Record<string, unknown>) => {
     dismissStatusToast();
     if (undoTimerRef.current) {
       window.clearTimeout(undoTimerRef.current);
     }
-    setUndoToast({ itemIds, message });
+    setUndoToast({ itemIds, message, patchBody });
     undoTimerRef.current = window.setTimeout(() => {
       setUndoToast(null);
       undoTimerRef.current = null;
@@ -418,6 +425,7 @@ export const ProductDetailPage: React.FC = () => {
   const handleUndoConsume = async () => {
     if (!undoToast || undoToast.undoing) return;
     const itemIds = undoToast.itemIds;
+    const body = undoToast.patchBody ?? { consumed_on_date: null };
     setUndoToast((prev) => (prev ? { ...prev, undoing: true } : null));
     setErrorMsg(null);
     try {
@@ -425,7 +433,7 @@ export const ProductDetailPage: React.FC = () => {
         itemIds.map((itemId) =>
           apiFetch(`/api/items/${itemId}`, {
             method: "PATCH",
-            body: JSON.stringify({ consumed_on_date: null }),
+            body: JSON.stringify(body),
           })
         )
       );
@@ -468,6 +476,44 @@ export const ProductDetailPage: React.FC = () => {
       refresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t("productDetail.toasts.openError"));
+    }
+  };
+
+  const handleUpdateRemainingPercent = async (item: Item, percent: number) => {
+    setErrorMsg(null);
+    setUpdatingPartialIds((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]));
+    const wasUnopened = !item.opened_on_date;
+    try {
+      const res = await apiFetch<{ item: Item; pdf_urls?: string[]; print_warnings?: string[] }>(
+        `/api/items/${item.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ remaining_percent: percent }),
+        }
+      );
+      for (const pdfUrl of res.pdf_urls || []) {
+        await openPDFForPrint(pdfUrl);
+      }
+      refresh();
+      showUndoToast(
+        [item.id],
+        wasUnopened
+          ? t("partialStock.openedAndSetToast", { percent })
+          : t("partialStock.updatedToast", { percent }),
+        {
+          opened_on_date: item.opened_on_date ?? null,
+          due_on_date: item.due_on_date ?? null,
+          remaining_percent: item.remaining_percent ?? null,
+          remaining_updated_at: item.remaining_updated_at ?? null,
+        }
+      );
+      if (res.print_warnings?.length) {
+        setErrorMsg(t("productDetail.printWarning", { warnings: res.print_warnings.join("; ") }));
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t("partialStock.updateError"));
+    } finally {
+      setUpdatingPartialIds((prev) => prev.filter((x) => x !== item.id));
     }
   };
 
@@ -1073,6 +1119,13 @@ export const ProductDetailPage: React.FC = () => {
                         <p className="whitespace-pre-wrap break-words">{it.notes}</p>
                       </div>
                     )}
+                    {product.track_partial_stock && (
+                      <PartialStockControl
+                        item={it}
+                        disabled={updatingPartialIds.includes(it.id)}
+                        onUpdatePercent={(target, pct) => void handleUpdateRemainingPercent(target, pct)}
+                      />
+                    )}
                     {customFieldsNode && <div className="mt-2">{customFieldsNode}</div>}
 
                     <div
@@ -1138,6 +1191,9 @@ export const ProductDetailPage: React.FC = () => {
                     <th className="py-2 pr-3 font-semibold">{t("items.colPurchase")}</th>
                     {!product.disable_due_date && (
                       <th className="py-2 pr-3 font-semibold">{t("items.colDue")}</th>
+                    )}
+                    {product.track_partial_stock && (
+                      <th className="py-2 pr-3 font-semibold">{t("items.colLevel")}</th>
                     )}
                     <th className="py-2 text-right font-semibold">{t("common.actions")}</th>
                   </tr>
@@ -1272,6 +1328,16 @@ export const ProductDetailPage: React.FC = () => {
                                 </span>
                               )}
                             </div>
+                          </td>
+                        )}
+                        {product.track_partial_stock && (
+                          <td className="py-2.5 pr-3 align-top">
+                            <PartialStockControl
+                              item={it}
+                              variant="compact"
+                              disabled={updatingPartialIds.includes(it.id)}
+                              onUpdatePercent={(target, pct) => void handleUpdateRemainingPercent(target, pct)}
+                            />
                           </td>
                         )}
                         <td className="whitespace-nowrap py-2.5 align-top text-right">
@@ -1601,6 +1667,7 @@ export const ProductDetailPage: React.FC = () => {
           useItemNames={Boolean(product.use_item_names)}
           useItemMeasurements={Boolean(product.use_item_measurements)}
           disableDueDate={Boolean(product.disable_due_date)}
+          trackPartialStock={Boolean(product.track_partial_stock)}
           defaultMeasurement={
             product.use_item_measurements ? measurementFromEntity(product) : undefined
           }

@@ -649,7 +649,11 @@
     "sheetTitle": "Handlinger for {{count}} valgte {{entity}}",
     "closeActions": "Lukk massehandlinger",
     "deselectAll": "Fjern all markering",
-    "selectAllCount": "Velg alle ({{count}})"
+    "selectAllCount": "Velg alle ({{count}})",
+    "varies": "Varierer",
+    "willClear": "Blir tømt",
+    "applyFieldAria": "Bruk {{label}}",
+    "selectValueError": "Velg en verdi for {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Velg ...",
@@ -746,7 +750,10 @@
       "dueWithDate": "Utløper {{date}}",
       "nextDueWithDate": "Neste utløp: {{date}}",
       "needCount": "Trenger {{count}}",
-      "shoppingList": "Handleliste"
+      "shoppingList": "Handleliste",
+      "partialLevelDays": "~{{percent}} % · {{days}} d",
+      "partialEmptyToday": "~{{percent}} % · i dag",
+      "partialLevelOnly": "~{{percent}} %"
     },
     "onboarding": {
       "welcome": "Velkommen til itemized",
@@ -839,7 +846,9 @@
       "undo": "Angre",
       "dismissErrorAria": "Lukk feilmelding",
       "dismissToastAria": "Lukk varsel",
-      "dismissStatusAria": "Lukk statusvarsel"
+      "dismissStatusAria": "Lukk statusvarsel",
+      "productUpdated": "Produkt oppdatert.",
+      "productsUpdated": "Oppdaterte {{count}} produkter."
     },
     "merge": {
       "title": "Slå sammen produkter",
@@ -903,6 +912,31 @@
       "consumeAllMultiDescription_other": "Forbruke alle {{count}} artikler på tvers av {{productCount}} valgte produkter?",
       "consumeAllConfirm": "Forbruk alle",
       "consumeAllBusy": "Forbruker ..."
+    },
+    "inStockCountFormatted": "{{count}} på lager",
+    "partialStockUnitsTitle": "{{count}} fysisk(e) enhet(er) på lager",
+    "editModal": {
+      "titleSingle": "Rediger produkt",
+      "titleBulk": "Rediger {{count}} produkter",
+      "bulkHint": "Kryss av feltene som skal oppdateres for alle valgte produkter.",
+      "closeAria": "Lukk redigeringsdialog",
+      "clearFieldAria": "Tøm {{label}}",
+      "duePolicyAria": "Regel for utløpssporing",
+      "dueModeDisabled": "Ikke spor utløpsdatoer",
+      "trackPartialStockAria": "Spor dellager",
+      "partialStockEnabled": "Aktivert",
+      "partialStockDisabled": "Deaktivert",
+      "replenishLeadDaysDisabledHint": "Krever dellager aktivert og minimumslager >= 1 for alle valgte produkter.",
+      "selectCategoryError": "Velg en kategori.",
+      "selectLocationError": "Velg en standardplassering.",
+      "invalidDueDays": "Oppgi et positivt heltall dager.",
+      "invalidPositiveDays": "{{field}} må være et positivt heltall.",
+      "invalidMinimumValue": "Minimumslager må være et ikke-negativt heltall.",
+      "invalidReplenishLeadDays": "Påfyllingsdager i forkant må være et positivt heltall.",
+      "failed": "Kunne ikke oppdatere produkter.",
+      "saveChanges": "Lagre endringer",
+      "saveChangesBulk": "Oppdater {{count}} produkter",
+      "duePolicyLabel": "Regel"
     }
   },
   "productDetail": {
@@ -1032,7 +1066,17 @@
     "customFieldsHeading": "Egendefinerte felt",
     "customFieldsOptionalHeading": "Egendefinerte felt (valgfritt)",
     "customFieldAriaPrefix": "Egendefinert felt",
-    "revealSensitiveError": "Kunne ikke vise sensitive verdier"
+    "revealSensitiveError": "Kunne ikke vise sensitive verdier",
+    "trackPartialStock": "Spor delvis beholdning",
+    "trackPartialStockHint": "(estimer gjenværende % og tom-dato på åpnede enheter)",
+    "replenishLeadDays": "Varslingsdager før påfyll",
+    "replenishLeadDaysPlaceholder": "f.eks. 7",
+    "replenishLeadDaysRequiresMin": "Sett minimumsbeholdning til 1 eller mer for automatisk å legge til før varen går tom.",
+    "stockAndReplenishment": "Lager og påfyll",
+    "trackPartialStockDescription": "Estimer gjenværende % og tom-dato på åpnede enheter.",
+    "minStockShortLabel": "Minimumslager",
+    "minStockHint": "Terskel for handleliste",
+    "replenishLeadDaysHint": "Dager før forv. tom legges til"
   },
   "items": {
     "noLocation": "Ingen plassering",
@@ -1056,6 +1100,7 @@
     "colLocation": "Plassering",
     "colPurchase": "Kjøpt",
     "colDue": "Utløper",
+    "colLevel": "Nivå",
     "reasons": {
       "spoiled": "Ødelagt",
       "missing": "Savnet"
@@ -1087,11 +1132,9 @@
     "editModal": {
       "titleSingle": "Rediger artikkel",
       "titleBulk": "Rediger {{count}} artikler",
-      "bulkHint": "Bare feltene du endrer eller tømmer blir oppdatert for de valgte artiklene.",
+      "bulkHint": "Kryss av feltene som skal oppdateres for alle valgte artikler.",
       "closeAria": "Lukk dialog for redigering av artikkel",
       "failed": "Kunne ikke lagre endringer for artikkelen",
-      "mixedUnchanged": "Flere verdier (uendret)",
-      "willBeCleared": "Blir tømt",
       "itemNameLabel": "Artikkelnavn (valgfritt)",
       "clearItemNameAria": "Tøm artikkelnavn",
       "editItemNameAria": "Rediger artikkelnavn",
@@ -1136,7 +1179,13 @@
       "customFieldsOptional": "Egendefinerte felt (valgfritt)",
       "customFieldAriaPrefix": "Rediger egendefinert felt",
       "saveChanges": "Lagre endringer",
-      "saveChangesBulk": "Lagre endringer ({{count}})"
+      "saveChangesBulk": "Lagre endringer ({{count}})",
+      "remainingPercent": "Gjenværende %",
+      "remainingPercentAria": "Glidebryter for gjenværende prosent",
+      "remainingPercentInputAria": "Verdi for gjenværende prosent",
+      "clearRemainingPercentAria": "Fjern gjenværende prosent",
+      "remainingPercentAutoOpenHint": "Å sette en prosent åpner denne enheten i dag.",
+      "invalidRemainingPercent": "Gjenværende prosent må være et heltall fra 1 til 100."
     }
   },
   "variants": {
@@ -1382,7 +1431,9 @@
       "quickAddTitle": "Legg klar med standarder (mangler detaljer)",
       "addToCart": "I vogn",
       "hiddenForNow": "Skjult foreløpig ({{count}})",
-      "restore": "Gjenopprett"
+      "restore": "Gjenopprett",
+      "depletingToday": "Forv. tom i dag · ~{{percent}} % igjen",
+      "depletingInDays": "Forv. tom om {{count}} d · ~{{percent}} % igjen"
     },
     "cart": {
       "clearCart": "Tøm vogn",
@@ -1611,7 +1662,13 @@
       "variantCustomFieldAriaPrefix": "Egendefinert felt for variant",
       "itemDetails": "Artikkeldetaljer",
       "itemDetailsOptional": "Artikkeldetaljer (valgfritt)",
-      "itemCustomFieldAriaPrefix": "Egendefinert felt for artikkel"
+      "itemCustomFieldAriaPrefix": "Egendefinert felt for artikkel",
+      "minStock": "Min. lager",
+      "minStockAria": "Terskel for minimumslager",
+      "trackPartialStock": "Spor delvis beholdning",
+      "leadDays": "Varslingsdager",
+      "leadDaysAria": "Varslingsdager før påfyll",
+      "leadDaysRequiresMin": "Sett min. lager til 1 eller mer for å aktivere varslingsdager."
     }
   },
   "stores": {
@@ -2087,6 +2144,7 @@
     "sending": "Sender ...",
     "sendTest": "Send testvarsel",
     "noDevices": "Ingen enheter er registrert ennå.",
+    "noDevicesWarning": "Ingen enheter er registrert ennå, så ingen push-varsler blir sendt før du velger <strong>Aktiver på denne enheten</strong> (eller registrerer en annen enhet).",
     "defaultTargetLabel": "Web Push-enhet",
     "targetAdded": "Lagt til {{date}}",
     "targetAddedWithLastSent": "Lagt til {{date}} · Sist sendt {{lastSent}}",
@@ -2095,8 +2153,24 @@
     "expiringDescription": "Daglig sammendrag av varer som utløper snart eller allerede er utgått (hoppes over hvis det ikke er noen).",
     "shoppingListTitle": "Handleliste / lavt lager",
     "shoppingListDescription": "Eget daglig varsel når produkter står på handlelisten din (hoppes over når tom).",
-    "dailySendTime": "Daglig sendetidspunkt",
+    "expiringSendTime": "Sendetidspunkt for varer som utløper",
+    "shoppingListSendTime": "Sendetidspunkt for handleliste",
+    "expiringDaysLabel": "Dager for varer som utløper",
+    "shoppingListDaysLabel": "Dager for handleliste",
     "serverTimezone": "Servertidssone: {{timezone}}",
     "saveDigestPreferences": "Lagre sammendragsinnstillinger"
+  },
+  "partialStock": {
+    "estimatedLeft": "~{{percent}} % igjen",
+    "unopened": "Uåpnet",
+    "unopenedHint": "Å sette % åpner i dag",
+    "emptyToday": "Forv. tom i dag",
+    "emptyInDays": "Forv. tom om {{count}} d",
+    "noForecast": "Ingen prognose ennå",
+    "sliderAria": "Gjenværende prosent for enhet #{{id}}",
+    "setPercentAria": "Sett enhet #{{id}} til {{percent}} % igjen",
+    "openedAndSetToast": "Åpnet i dag med {{percent}} % igjen.",
+    "updatedToast": "Oppdatert til {{percent}} % igjen.",
+    "updateError": "Kunne ikke oppdatere gjenværende prosent."
   }
 }

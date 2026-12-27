@@ -200,6 +200,21 @@ func EffectiveMeasurementValueAndUnit(itemMeas, variantMeas, productMeas Measure
 	return nil, nil
 }
 
+// MeasurementToBaseUnits converts m's effective positive measurement into its
+// dimension's canonical base unit (grams, milliliters, meters, or each).
+// Returns ok=false when no positive supported measurement is set.
+func MeasurementToBaseUnits(m Measurement) (dim string, baseValue float64, ok bool) {
+	val, unit := EffectiveMeasurementValueAndUnit(m, Measurement{}, Measurement{})
+	if val == nil || unit == nil || *val <= 0 || *unit == "" {
+		return "", 0, false
+	}
+	dim, factor, found := unitInfo(*unit)
+	if !found || factor <= 0 {
+		return "", 0, false
+	}
+	return dim, *val * factor, true
+}
+
 // EffectiveMeasurement returns itemMeas when it specifies a positive
 // measurement, otherwise falling back to variantMeas and then productMeas.
 func EffectiveMeasurement(itemMeas, variantMeas, productMeas Measurement) Measurement {

@@ -649,7 +649,11 @@
     "sheetTitle": "Seçili {{count}} {{entity}} için işlemler",
     "closeActions": "Toplu işlemleri kapat",
     "deselectAll": "Tüm seçimi kaldır",
-    "selectAllCount": "Tümünü seç ({{count}})"
+    "selectAllCount": "Tümünü seç ({{count}})",
+    "varies": "Değişiyor",
+    "willClear": "Temizlenecek",
+    "applyFieldAria": "{{label}} uygula",
+    "selectValueError": "{{field}} için bir değer seçin."
   },
   "hierarchy": {
     "selectPlaceholder": "Seç...",
@@ -746,7 +750,10 @@
       "dueWithDate": "SKT {{date}}",
       "nextDueWithDate": "Sonraki SKT: {{date}}",
       "needCount": "{{count}} gerekli",
-      "shoppingList": "Alışveriş Listesi"
+      "shoppingList": "Alışveriş Listesi",
+      "partialLevelDays": "~%{{percent}} · {{days}} g",
+      "partialEmptyToday": "~%{{percent}} · bugün",
+      "partialLevelOnly": "~%{{percent}}"
     },
     "onboarding": {
       "welcome": "itemized'a hoş geldin",
@@ -839,7 +846,9 @@
       "undo": "Geri Al",
       "dismissErrorAria": "Hatayı kapat",
       "dismissToastAria": "Bildirimi kapat",
-      "dismissStatusAria": "Durum bildirimini kapat"
+      "dismissStatusAria": "Durum bildirimini kapat",
+      "productUpdated": "Ürün güncellendi.",
+      "productsUpdated": "{{count}} ürün güncellendi."
     },
     "merge": {
       "title": "Ürünleri Birleştir",
@@ -903,6 +912,31 @@
       "consumeAllMultiDescription_other": "Seçili {{productCount}} üründeki {{count}} öğenin tümü tüketilsin mi?",
       "consumeAllConfirm": "Tümünü Tüket",
       "consumeAllBusy": "Tüketiliyor..."
+    },
+    "inStockCountFormatted": "{{count}} stokta",
+    "partialStockUnitsTitle": "Stokta {{count}} fiziksel birim",
+    "editModal": {
+      "titleSingle": "Ürünü düzenle",
+      "titleBulk": "{{count}} ürünü düzenle",
+      "bulkHint": "Seçili tüm ürünlerde güncellenecek alanları işaretleyin.",
+      "closeAria": "Düzenleme penceresini kapat",
+      "clearFieldAria": "{{label}} alanını temizle",
+      "duePolicyAria": "Son kullanma tarihi takip politikası",
+      "dueModeDisabled": "Son kullanma tarihlerini takip etme",
+      "trackPartialStockAria": "Kısmi stoku takip et",
+      "partialStockEnabled": "Etkin",
+      "partialStockDisabled": "Devre dışı",
+      "replenishLeadDaysDisabledHint": "Seçili tüm ürünlerde kısmi stok takibinin etkin ve minimum stok değerinin >= 1 olmasını gerektirir.",
+      "selectCategoryError": "Bir kategori seçin.",
+      "selectLocationError": "Varsayılan bir konum seçin.",
+      "invalidDueDays": "Pozitif bir tam sayı gün girin.",
+      "invalidPositiveDays": "{{field}} pozitif bir tam sayı olmalıdır.",
+      "invalidMinimumValue": "Minimum stok negatif olmayan bir tam sayı olmalıdır.",
+      "invalidReplenishLeadDays": "Yenileme öncelik günleri pozitif bir tam sayı olmalıdır.",
+      "failed": "Ürünler güncellenemedi.",
+      "saveChanges": "Değişiklikleri kaydet",
+      "saveChangesBulk": "{{count}} ürünü güncelle",
+      "duePolicyLabel": "Politika"
     }
   },
   "productDetail": {
@@ -1032,7 +1066,17 @@
     "customFieldsHeading": "Özel Alanlar",
     "customFieldsOptionalHeading": "Özel Alanlar (İsteğe Bağlı)",
     "customFieldAriaPrefix": "Özel alan",
-    "revealSensitiveError": "Hassas değerler gösterilemedi"
+    "revealSensitiveError": "Hassas değerler gösterilemedi",
+    "trackPartialStock": "Kısmi stoku takip et",
+    "trackPartialStockHint": "(açılmış ürünlerde kalan % ve bitiş tarihini tahmin et)",
+    "replenishLeadDays": "Yenileme önceden uyarı (gün)",
+    "replenishLeadDaysPlaceholder": "örn. 7",
+    "replenishLeadDaysRequiresMin": "Tükenmeden otomatik eklemek için minimum stoku 1 veya üzerine ayarlayın.",
+    "stockAndReplenishment": "Stok ve yenileme",
+    "trackPartialStockDescription": "Açılmış ürünlerde kalan % ve bitiş tarihini tahmin eder.",
+    "minStockShortLabel": "Minimum Stok",
+    "minStockHint": "Alışveriş Listesi eşiği",
+    "replenishLeadDaysHint": "Tahmini bitişten kaç gün önce eklensin"
   },
   "items": {
     "noLocation": "Konum yok",
@@ -1056,6 +1100,7 @@
     "colLocation": "Konum",
     "colPurchase": "Satın Alma",
     "colDue": "Son Kullanma",
+    "colLevel": "Seviye",
     "reasons": {
       "spoiled": "Bozuk",
       "missing": "Eksik"
@@ -1087,11 +1132,9 @@
     "editModal": {
       "titleSingle": "Öğeyi Düzenle",
       "titleBulk": "{{count}} Öğeyi Düzenle",
-      "bulkHint": "Yalnızca değiştirdiğin veya temizlediğin alanlar seçili öğelerde güncellenir.",
+      "bulkHint": "Seçili tüm öğelerde güncellenecek alanları işaretleyin.",
       "closeAria": "Öğe düzenleme penceresini kapat",
       "failed": "Öğe değişiklikleri kaydedilemedi",
-      "mixedUnchanged": "Birden çok değer (değişmedi)",
-      "willBeCleared": "Temizlenecek",
       "itemNameLabel": "Öğe Adı (İsteğe Bağlı)",
       "clearItemNameAria": "Öğe Adını Temizle",
       "editItemNameAria": "Öğe adını düzenle",
@@ -1136,7 +1179,13 @@
       "customFieldsOptional": "Özel Alanlar (İsteğe Bağlı)",
       "customFieldAriaPrefix": "Özel alanı düzenle",
       "saveChanges": "Değişiklikleri Kaydet",
-      "saveChangesBulk": "Değişiklikleri Kaydet ({{count}})"
+      "saveChangesBulk": "Değişiklikleri Kaydet ({{count}})",
+      "remainingPercent": "Kalan %",
+      "remainingPercentAria": "Kalan yüzde kaydırıcısı",
+      "remainingPercentInputAria": "Kalan yüzde değeri",
+      "clearRemainingPercentAria": "Kalan yüzdeyi temizle",
+      "remainingPercentAutoOpenHint": "Bir yüzde ayarlamak bu öğeyi bugün açar.",
+      "invalidRemainingPercent": "Kalan yüzde 1 ile 100 arasında bir tam sayı olmalıdır."
     }
   },
   "variants": {
@@ -1382,7 +1431,9 @@
       "quickAddTitle": "Varsayılanlarla ekle (Ayrıntı bekliyor)",
       "addToCart": "Sepete Ekle",
       "hiddenForNow": "Şimdilik gizli ({{count}})",
-      "restore": "Geri Yükle"
+      "restore": "Geri Yükle",
+      "depletingToday": "Tahm. bugün biter · ~%{{percent}} kaldı",
+      "depletingInDays": "Tahm. {{count}} g · ~%{{percent}} kaldı"
     },
     "cart": {
       "clearCart": "Sepeti Temizle",
@@ -1611,7 +1662,13 @@
       "variantCustomFieldAriaPrefix": "Çeşit özel alanı",
       "itemDetails": "Öğe Ayrıntıları",
       "itemDetailsOptional": "Öğe Ayrıntıları (İsteğe Bağlı)",
-      "itemCustomFieldAriaPrefix": "Öğe özel alanı"
+      "itemCustomFieldAriaPrefix": "Öğe özel alanı",
+      "minStock": "Min. stok",
+      "minStockAria": "Minimum stok eşiği",
+      "trackPartialStock": "Kısmi stoku takip et",
+      "leadDays": "Ön uyarı (g)",
+      "leadDaysAria": "Yenileme ön uyarı gün sayısı",
+      "leadDaysRequiresMin": "Ön uyarı günlerini etkinleştirmek için min. stoku 1 veya üzerine ayarlayın."
     }
   },
   "stores": {
@@ -2087,6 +2144,7 @@
     "sending": "Gönderiliyor...",
     "sendTest": "Test Bildirimi Gönder",
     "noDevices": "Henüz kayıtlı cihaz yok.",
+    "noDevicesWarning": "Henüz kayıtlı cihaz olmadığı için <strong>Bu Cihazda Etkinleştir</strong> seçeneğini seçip (veya başka bir cihaz kaydedip) tamamlayana kadar anlık bildirim gönderilmez.",
     "defaultTargetLabel": "Web Push Cihazı",
     "targetAdded": "{{date}} eklendi",
     "targetAddedWithLastSent": "{{date}} eklendi · Son gönderim {{lastSent}}",
@@ -2095,8 +2153,24 @@
     "expiringDescription": "Süresi yakında dolacak veya zaten dolmuş öğelerin günlük özeti (yoksa atlanır).",
     "shoppingListTitle": "Alışveriş Listesi / Düşük Stok",
     "shoppingListDescription": "Alışveriş listende ürün olduğunda ayrı bir günlük bildirim (boşsa atlanır).",
-    "dailySendTime": "Günlük gönderim saati",
+    "expiringSendTime": "Süresi dolan ürünler gönderim saati",
+    "shoppingListSendTime": "Alışveriş listesi gönderim saati",
+    "expiringDaysLabel": "Süresi dolan ürünler günleri",
+    "shoppingListDaysLabel": "Alışveriş listesi günleri",
     "serverTimezone": "Sunucu saat dilimi: {{timezone}}",
     "saveDigestPreferences": "Özet Tercihlerini Kaydet"
+  },
+  "partialStock": {
+    "estimatedLeft": "~%{{percent}} kaldı",
+    "unopened": "Açılmamış",
+    "unopenedHint": "% ayarlamak bugün açar",
+    "emptyToday": "Tahm. bugün biter",
+    "emptyInDays": "Tahm. {{count}} gün içinde biter",
+    "noForecast": "Henüz tahmin yok",
+    "sliderAria": "Öğe #{{id}} kalan yüzdesi",
+    "setPercentAria": "Öğe #{{id}} kalanını %{{percent}} olarak ayarla",
+    "openedAndSetToast": "Bugün %{{percent}} kalan ile açıldı.",
+    "updatedToast": "%{{percent}} kalan olarak güncellendi.",
+    "updateError": "Kalan yüzde güncellenemedi."
   }
 }

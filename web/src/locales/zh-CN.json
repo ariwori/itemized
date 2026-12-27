@@ -649,7 +649,11 @@
     "sheetTitle": "对已选的 {{count}} 项{{entity}}执行操作",
     "closeActions": "关闭批量操作",
     "deselectAll": "取消全选",
-    "selectAllCount": "全选（{{count}}）"
+    "selectAllCount": "全选（{{count}}）",
+    "varies": "各不相同",
+    "willClear": "将被清除",
+    "applyFieldAria": "应用{{label}}",
+    "selectValueError": "请为{{field}}选择一个值。"
   },
   "hierarchy": {
     "selectPlaceholder": "请选择...",
@@ -745,7 +749,10 @@
       "dueWithDate": "到期日 {{date}}",
       "nextDueWithDate": "下次到期：{{date}}",
       "needCount": "需购 {{count}}",
-      "shoppingList": "购物清单"
+      "shoppingList": "购物清单",
+      "partialLevelDays": "~{{percent}}% · {{days}}天",
+      "partialEmptyToday": "~{{percent}}% · 今日",
+      "partialLevelOnly": "~{{percent}}%"
     },
     "onboarding": {
       "welcome": "欢迎使用 itemized",
@@ -831,7 +838,9 @@
       "undo": "撤销",
       "dismissErrorAria": "关闭错误提示",
       "dismissToastAria": "关闭提示",
-      "dismissStatusAria": "关闭状态提示"
+      "dismissStatusAria": "关闭状态提示",
+      "productUpdated": "商品已更新。",
+      "productsUpdated": "已更新 {{count}} 个商品。"
     },
     "merge": {
       "title": "合并商品",
@@ -885,6 +894,31 @@
       "consumeAllMultiDescription_other": "确定全部消耗所选 {{productCount}} 个商品中的 {{count}} 件物品吗？",
       "consumeAllConfirm": "全部消耗",
       "consumeAllBusy": "消耗中..."
+    },
+    "inStockCountFormatted": "库存 {{count}}",
+    "partialStockUnitsTitle": "实际库存件数：{{count}}",
+    "editModal": {
+      "titleSingle": "编辑商品",
+      "titleBulk": "编辑 {{count}} 个商品",
+      "bulkHint": "勾选要在所有选中商品中更新的字段。",
+      "closeAria": "关闭编辑对话框",
+      "clearFieldAria": "清除{{label}}",
+      "duePolicyAria": "到期跟踪策略",
+      "dueModeDisabled": "不跟踪到期日",
+      "trackPartialStockAria": "跟踪部分库存",
+      "partialStockEnabled": "已启用",
+      "partialStockDisabled": "已禁用",
+      "replenishLeadDaysDisabledHint": "需要所有选中商品均启用部分库存且最小库存 >= 1。",
+      "selectCategoryError": "请选择分类。",
+      "selectLocationError": "请选择默认位置。",
+      "invalidDueDays": "请输入正整数天数。",
+      "invalidPositiveDays": "{{field}}必须是正整数。",
+      "invalidMinimumValue": "最小库存必须是非负整数。",
+      "invalidReplenishLeadDays": "补货提前天数必须是正整数。",
+      "failed": "更新商品失败。",
+      "saveChanges": "保存更改",
+      "saveChangesBulk": "更新 {{count}} 个商品",
+      "duePolicyLabel": "策略"
     }
   },
   "productDetail": {
@@ -1011,7 +1045,17 @@
     "customFieldsHeading": "自定义字段",
     "customFieldsOptionalHeading": "自定义字段（可选）",
     "customFieldAriaPrefix": "自定义字段",
-    "revealSensitiveError": "显示敏感值失败"
+    "revealSensitiveError": "显示敏感值失败",
+    "trackPartialStock": "追踪部分库存",
+    "trackPartialStockHint": "（估算已开封物品的剩余百分比和用完日期）",
+    "replenishLeadDays": "提前补货天数",
+    "replenishLeadDaysPlaceholder": "例如 7",
+    "replenishLeadDaysRequiresMin": "将最低库存设为 1 或以上，即可在用完前自动加入购物清单。",
+    "stockAndReplenishment": "库存与补货",
+    "trackPartialStockDescription": "估算已开封物品的剩余百分比和用完日期。",
+    "minStockShortLabel": "最低库存",
+    "minStockHint": "购物清单阈值",
+    "replenishLeadDaysHint": "预计用完前几天加入清单"
   },
   "items": {
     "noLocation": "无位置",
@@ -1035,6 +1079,7 @@
     "colLocation": "位置",
     "colPurchase": "购买日期",
     "colDue": "到期日",
+    "colLevel": "余量",
     "reasons": {
       "spoiled": "已变质",
       "missing": "丢失"
@@ -1065,11 +1110,9 @@
     "editModal": {
       "titleSingle": "编辑物品",
       "titleBulk": "编辑 {{count}} 件物品",
-      "bulkHint": "仅你修改或清空的字段会在所选物品中更新。",
+      "bulkHint": "勾选要在所有选中物品中更新的字段。",
       "closeAria": "关闭编辑物品窗口",
       "failed": "保存物品更改失败",
-      "mixedUnchanged": "多个不同值（保持不变）",
-      "willBeCleared": "将被清空",
       "itemNameLabel": "物品名称（可选）",
       "clearItemNameAria": "清除物品名称",
       "editItemNameAria": "编辑物品名称",
@@ -1114,7 +1157,13 @@
       "customFieldsOptional": "自定义字段（可选）",
       "customFieldAriaPrefix": "编辑自定义字段",
       "saveChanges": "保存更改",
-      "saveChangesBulk": "保存更改（{{count}}）"
+      "saveChangesBulk": "保存更改（{{count}}）",
+      "remainingPercent": "剩余 %",
+      "remainingPercentAria": "剩余百分比滑块",
+      "remainingPercentInputAria": "剩余百分比数值",
+      "clearRemainingPercentAria": "清除剩余百分比",
+      "remainingPercentAutoOpenHint": "设置百分比将在今天标记此物品为已开封。",
+      "invalidRemainingPercent": "剩余百分比必须是 1 到 100 之间的整数。"
     }
   },
   "variants": {
@@ -1359,7 +1408,9 @@
       "quickAddTitle": "使用默认值暂存（待完善详情）",
       "addToCart": "加入购物车",
       "hiddenForNow": "暂时隐藏（{{count}}）",
-      "restore": "恢复"
+      "restore": "恢复",
+      "depletingToday": "预计今日用完 · 剩余 ~{{percent}}%",
+      "depletingInDays": "预计 {{count}} 天后用完 · 剩余 ~{{percent}}%"
     },
     "cart": {
       "clearCart": "清空购物车",
@@ -1584,7 +1635,13 @@
       "variantCustomFieldAriaPrefix": "规格自定义字段",
       "itemDetails": "物品详情",
       "itemDetailsOptional": "物品详情（可选）",
-      "itemCustomFieldAriaPrefix": "物品自定义字段"
+      "itemCustomFieldAriaPrefix": "物品自定义字段",
+      "minStock": "最低库存",
+      "minStockAria": "最低库存阈值",
+      "trackPartialStock": "追踪部分库存",
+      "leadDays": "提前天数",
+      "leadDaysAria": "提前补货天数",
+      "leadDaysRequiresMin": "将最低库存设为 1 或以上以启用提前天数。"
     }
   },
   "stores": {
@@ -2056,6 +2113,7 @@
     "sending": "发送中...",
     "sendTest": "发送测试通知",
     "noDevices": "暂无已注册设备。",
+    "noDevicesWarning": "尚未注册任何设备，因此选择<strong>在此设备上启用</strong>（或注册其他设备）前不会发送推送通知。",
     "defaultTargetLabel": "Web Push 设备",
     "targetAdded": "添加于 {{date}}",
     "targetAddedWithLastSent": "添加于 {{date}} · 上次发送 {{lastSent}}",
@@ -2064,8 +2122,24 @@
     "expiringDescription": "每日汇总即将到期或已过期的物品（无相关物品时跳过）。",
     "shoppingListTitle": "购物清单 / 低库存",
     "shoppingListDescription": "购物清单上有商品时发送单独的每日通知（清单为空时跳过）。",
-    "dailySendTime": "每日发送时间",
+    "expiringSendTime": "即将过期物品发送时间",
+    "shoppingListSendTime": "购物清单发送时间",
+    "expiringDaysLabel": "即将过期物品发送星期",
+    "shoppingListDaysLabel": "购物清单发送星期",
     "serverTimezone": "服务器时区：{{timezone}}",
     "saveDigestPreferences": "保存摘要偏好"
+  },
+  "partialStock": {
+    "estimatedLeft": "预计剩余 ~{{percent}}%",
+    "unopened": "未开封",
+    "unopenedHint": "设置百分比将在今天开封",
+    "emptyToday": "预计今日用完",
+    "emptyInDays": "预计 {{count}} 天后用完",
+    "noForecast": "暂无预测",
+    "sliderAria": "物品 #{{id}} 的剩余百分比",
+    "setPercentAria": "将物品 #{{id}} 设为剩余 {{percent}}%",
+    "openedAndSetToast": "已在今天开封并设为剩余 {{percent}}%。",
+    "updatedToast": "已更新为剩余 {{percent}}%。",
+    "updateError": "无法更新剩余百分比。"
   }
 }
