@@ -1,0 +1,1 @@
+- **Board link base URL.** Board Management now lets administrators set the base URL used for read-only share links and QR codes; leave it empty to use the current address.

@@ -1,0 +1,1 @@
+- **Ordered location picker on boards.** The stock board location switcher and Board Management location field now use the searchable hierarchical selector, respecting the saved location order.

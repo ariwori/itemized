@@ -1,0 +1,1 @@
+- **Fixed board headers.** Stock board headers now stay visible while scrolling, keeping the location, date and time, and controls in view.

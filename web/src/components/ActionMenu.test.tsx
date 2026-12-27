@@ -73,6 +73,34 @@ describe("ActionMenu", () => {
     expect(screen.queryByRole("button", { name: "Actions" })).not.toBeInTheDocument();
   });
 
+  it("renders link items as real links with their target and rel attributes", () => {
+    render(
+      <ActionMenu
+        triggerAriaLabel="Item actions"
+        sheetTitle="Item actions"
+        menuTestId="action-menu"
+        groups={[{
+          key: "navigation",
+          items: [{
+            key: "board",
+            label: "Open Stock Board",
+            icon: Eye,
+            href: "/locations/2?view=board",
+            target: "_blank",
+            rel: "noopener",
+          }],
+        }]}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Item actions" }));
+    const board = screen.getByRole("menuitem", { name: "Open Stock Board" });
+    expect(board.tagName).toBe("A");
+    expect(board).toHaveAttribute("href", "/locations/2?view=board");
+    expect(board).toHaveAttribute("target", "_blank");
+    expect(board).toHaveAttribute("rel", "noopener");
+  });
+
   it("dismisses desktop menu on Escape and outside click, and mobile sheet on backdrop/Escape", () => {
     render(
       <ActionMenu

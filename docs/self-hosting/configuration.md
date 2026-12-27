@@ -58,6 +58,8 @@ Every read-only link has an allowed client IP address or CIDR. Board sharing per
 
 Board share tokens are stored in the database so administrators can view an existing link and its QR code again. Protect database backups accordingly.
 
+Board Management also provides a **Board base URL** setting for generated read-only links and QR codes. It is separate from `BASE_URL`; when empty, share links use the address derived from the request. Include the itemized subpath when the public URL uses one.
+
 Behind a reverse proxy, set `BOARD_TRUSTED_PROXIES` to the proxy peer IP addresses or CIDRs, separated by commas. For a proxy on the same host connecting over IPv4 loopback, use `127.0.0.1/32`. Use the proxy's address here and the viewers' network in Board Management.
 
 Configure the proxy to set `X-Forwarded-Proto` to the viewer's protocol (`https` or `http`) and append the connecting client's address to `X-Forwarded-For`. itemized selects the first untrusted address from the right of that chain. Restrict direct access to the backend port to the proxy network. [MDN on forwarded addresses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For)

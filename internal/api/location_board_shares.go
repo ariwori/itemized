@@ -111,6 +111,74 @@ func boardShareURL(r *http.Request, secure bool, token string) string {
 	return link.String()
 }
 
+func normalizeBoardBaseURL(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", nil
+	}
+	if strings.ContainsAny(trimmed, " \t\r\n") {
+		return "", errors.New("base URL must not contain whitespace")
+	}
+	normalized := normalizeBaseURL(trimmed)
+	if strings.Contains(normalized, "/api/hassio_ingress/") {
+		return "", errors.New("base URL must not contain an /api/hassio_ingress/ path")
+	}
+	parsed, err := url.Parse(normalized)
+	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", errors.New("base URL must be an absolute http(s) URL without query or fragment")
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", errors.New("base URL must use http or https")
+	}
+	return normalized, nil
+}
+
+func joinBoardShareURL(base, token string) string {
+	return normalizeBaseURL(base) + "/shared-board#" + token
+}
+
+func (s *Server) boardShareLink(r *http.Request, secure bool, token string) string {
+	if base := s.getSetting(r.Context(), "board_base_url", "", ""); base != "" {
+		return joinBoardShareURL(base, token)
+	}
+	return boardShareURL(r, secure, token)
+}
+
+func (s *Server) handleGetBoardShareSettings(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"base_url": s.getSetting(r.Context(), "board_base_url", "", ""),
+	})
+}
+
+func (s *Server) handleUpdateBoardShareSettings(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		BaseURL *string `json:"base_url"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.BaseURL == nil {
+		writeError(w, http.StatusUnprocessableEntity, "base_url is required")
+		return
+	}
+	normalized, err := normalizeBoardBaseURL(*req.BaseURL)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	if normalized == "" {
+		err = s.deleteSetting(r.Context(), "board_base_url")
+	} else {
+		err = s.setSetting(r.Context(), "board_base_url", normalized)
+	}
+	if err != nil {
+		writeInternalError(w, "save board share settings", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"base_url": normalized})
+}
+
 func (s *Server) boardShareAdmin(next http.HandlerFunc) http.Handler {
 	return auth.RequireAdmin(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -158,7 +226,7 @@ func (s *Server) boardShareURLForRequest(r *http.Request, token string) string {
 	if r.TLS != nil {
 		secure = true
 	}
-	return boardShareURL(r, secure, token)
+	return s.boardShareLink(r, secure, token)
 }
 
 func (s *Server) handleGetBoardShare(w http.ResponseWriter, r *http.Request) {
@@ -239,7 +307,7 @@ func (s *Server) handleCreateBoardShare(w http.ResponseWriter, r *http.Request) 
 	var secret [boardShareTokenBytes]byte
 	rand.Read(secret[:])
 	token := boardSharePrefix + base64.RawURLEncoding.EncodeToString(secret[:])
-	link := boardShareURL(r, secure, token)
+	link := s.boardShareLink(r, secure, token)
 	qrPNG, err := qrcode.Encode(link, qrcode.Medium, 256)
 	if err != nil {
 		writeInternalError(w, "encode board share QR code", err)

@@ -1,0 +1,1 @@
+- **Board entry in More menus.** Open Stock Board now appears in the location list and location detail More menus instead of as a separate button.

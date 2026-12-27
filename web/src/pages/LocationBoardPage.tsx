@@ -1,11 +1,12 @@
 import React, { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { apiFetch, type Location } from "../api";
+import { HierarchySelect } from "../components/HierarchySelect";
 import { LocationStockBoard, type LocationBoardCard } from "../components/taxonomy/LocationStockBoard";
-import { StockBoardLayout } from "../components/taxonomy/StockBoardLayout";
+import { BoardRefreshButton, StockBoardLayout } from "../components/taxonomy/StockBoardLayout";
 import { restoreMainScrollPosition } from "../scrollRestore";
 
 export function LocationBoardPage() {
@@ -39,25 +40,27 @@ export function LocationBoardPage() {
     if (board.data) restoreMainScrollPosition(from);
   }, [board.data, from]);
 
+  const refreshBoard = () => {
+    void board.refetch();
+    void locations.refetch();
+  };
+
   return (
     <StockBoardLayout
       name={name}
-      switcher={options.length > 0 && (
-        <>
-          <ChevronDown className="size-5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-          <select
-            aria-label={t("products.sort.location")}
-            value={selected ? id : ""}
-            onChange={(event) => navigate(`/locations/${event.currentTarget.value}?view=board${includeChildren ? "" : "&scope=direct"}`)}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-          >
-            {!selected && <option value="" disabled>{name}</option>}
-            {options.map((option) => (
-              <option key={option.id} value={option.id}>{option.hierarchy_name || option.name}</option>
-            ))}
-          </select>
-        </>
-      )}
+      switcher={options.length > 0 ? (
+        <HierarchySelect
+          items={options}
+          value={selected ? selected.id : null}
+          onChange={(value) => {
+            if (value == null) return;
+            navigate(`/locations/${value}?view=board${includeChildren ? "" : "&scope=direct"}`);
+          }}
+          ariaLabel={t("products.sort.location")}
+          showLabel={false}
+          className="shrink-0"
+        />
+      ) : undefined}
       actions={
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm max-sm:w-full">
           <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-slate-700 dark:text-slate-200">
@@ -69,13 +72,19 @@ export function LocationBoardPage() {
             />
             {t("locationBoard.includeChildren")}
           </label>
-          <Link
-            to="/locations"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-3 font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            {t("taxonomy.locationDetail.backToLocationsAria")}
-          </Link>
+          <div className="flex items-center gap-2">
+            <BoardRefreshButton
+              refreshing={board.isFetching || locations.isFetching}
+              onRefresh={refreshBoard}
+            />
+            <Link
+              to="/locations"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-3 font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              {t("taxonomy.locationDetail.backToLocationsAria")}
+            </Link>
+          </div>
         </div>
       }
     >

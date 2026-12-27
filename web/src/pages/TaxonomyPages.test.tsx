@@ -1000,7 +1000,26 @@ describe("Location audit freshness", () => {
     expect(openScanner).toHaveBeenCalledWith("inventory", { defaultLocationId: 2 });
   });
 
-  it("links to an independent board from a location detail page", async () => {
+  it("opens the stock board from a location row's More menu", async () => {
+    const location = {
+      id: 2, name: "Fridge", parent_id: null, is_freezer: false,
+      hierarchy_name: "Kitchen > Fridge", item_count: 0, last_audited_at: null,
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url === "/api/locations") return Response.json({ locations: [location] });
+      if (url === "/api/auth/status") return Response.json({ printers_enabled: false });
+      return Response.json({});
+    }));
+    renderWithProviders(<LocationsPage />);
+    expect(await screen.findByText("Fridge")).toBeInTheDocument();
+    openRowMenu("Fridge");
+    const board = screen.getByRole("menuitem", { name: "Open Stock Board" });
+    expect(board).toHaveAttribute("href", "/locations/2?view=board");
+    expect(board).toHaveAttribute("target", "_blank");
+    expect(board).toHaveAttribute("rel", "noopener");
+  });
+
+  it("links to an independent board from a location detail More menu", async () => {
     const location = { id: 2, name: "Fridge", hierarchy_name: "Kitchen > Fridge" };
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       if (url === "/api/locations") return Response.json({ locations: [location] });
@@ -1011,15 +1030,19 @@ describe("Location audit freshness", () => {
       <Routes><Route path="/locations/:id" element={<LocationDetailPage />} /></Routes>,
       ["/locations/2"]
     );
-    const board = await screen.findByRole("link", { name: "Open Stock Board · Kitchen > Fridge" });
+    expect(await screen.findByRole("heading", { name: "Fridge" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Location actions" }));
+    const board = screen.getByRole("menuitem", { name: "Open Stock Board" });
     expect(board).toHaveAttribute("href", "/locations/2?view=board");
     expect(board).toHaveAttribute("target", "_blank");
     expect(board).toHaveAttribute("rel", "noopener");
   });
 
   it("switches standalone board locations, keeps scope and consumes only from the card's location", async () => {
-    const location: Location = { id: 2, name: "Fridge", parent_id: null, is_freezer: false, hierarchy_name: "Fridge" };
-    const pantry = { ...location, id: 4, name: "Pantry", hierarchy_name: "Kitchen > Pantry" };
+    const location: Location = {
+      id: 2, name: "Fridge", parent_id: null, is_freezer: false, hierarchy_name: "Fridge", sort_order: 1,
+    };
+    const pantry = { ...location, id: 4, name: "Pantry", hierarchy_name: "Kitchen > Pantry", sort_order: 0 };
     const card = {
       product_id: 91, product_name: "Eggs", cover_image_id: "egg-cover",
       location_id: 3, location_name: "Fridge > Drawer", quantity: 4, unopened_count: 4,
@@ -1072,13 +1095,49 @@ describe("Location audit freshness", () => {
       expect(fetchMock).toHaveBeenCalledWith("/api/locations/2/board?scope=direct", expect.anything());
       expect(screen.queryByRole("article")).not.toBeInTheDocument();
     });
-    fireEvent.change(screen.getByRole("combobox", { name: "Location" }), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Location" }));
+    const locationMenu = screen.getByTestId("hierarchy-portal-menu");
+    const rootNames = Array.from(locationMenu.querySelectorAll("button"))
+      .map((button) => button.textContent?.trim())
+      .filter((name) => name === "Pantry" || name === "Fridge");
+    expect(rootNames).toEqual(["Pantry", "Fridge"]);
+    fireEvent.click(within(locationMenu).getByRole("button", { name: "Pantry" }));
     const pasta = await screen.findByRole("link", { name: "Pasta" });
     expect(within(pasta.closest("article")!).getByText("Pantry")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Include sublocations" })).not.toBeChecked();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Kitchen > Pantry");
     expect(screen.queryByText("Eggs")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith("/api/board-shares", expect.anything());
+  });
+
+  it("refreshes the signed-in stock board on demand", async () => {
+    const location: Location = { id: 2, name: "Fridge", parent_id: null, is_freezer: false, hierarchy_name: "Fridge" };
+    let quantity = 4;
+    let boardCalls = 0;
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/auth/status") return Response.json({ user: { id: 1, role: "member" } });
+      if (url === "/api/locations") return Response.json({ locations: [location] });
+      if (url === "/api/locations/2/board") {
+        boardCalls++;
+        return Response.json({
+          location,
+          cards: [{
+            product_id: 91, product_name: "Eggs", location_id: 2, location_name: "Fridge",
+            quantity, unopened_count: quantity, next_due_on_date: null, status: "stock",
+          }],
+        });
+      }
+      return Response.json({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithProviders(<AppRoutes />, ["/locations/2?view=board"]);
+
+    expect(await screen.findByText("4 in stock")).toBeInTheDocument();
+    expect(screen.getByTestId("board-clock")).toBeInTheDocument();
+    quantity = 7;
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await screen.findByText("7 in stock")).toBeInTheDocument();
+    expect(boardCalls).toBeGreaterThanOrEqual(2);
   });
 
   it("displays item.name alongside product_name on /locations/:id", async () => {

@@ -4,6 +4,7 @@ import { ArrowLeft, Copy, Link2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiFetch, type Location } from "../api";
+import { HierarchySelect } from "../components/HierarchySelect";
 
 interface BoardShare {
   id: number;
@@ -75,6 +76,113 @@ function BoardLinkPanel({ url, qrUrl, onClose }: { url: string; qrUrl: string; o
   );
 }
 
+function BoardBaseUrlFields({
+  initialValue,
+  onChanged,
+  onSaved,
+}: {
+  initialValue: string;
+  onChanged: () => void;
+  onSaved: (baseUrl: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [baseUrl, setBaseUrl] = useState(initialValue);
+  const save = useMutation({
+    mutationFn: (value: string) => apiFetch<{ base_url: string }>("/api/board-shares/settings", {
+      method: "PATCH",
+      body: JSON.stringify({ base_url: value }),
+    }),
+    onSuccess: ({ base_url }) => {
+      setBaseUrl(base_url);
+      onSaved(base_url);
+      onChanged();
+    },
+  });
+
+  return (
+    <form
+      className={panelClass}
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.mutate(baseUrl.trim());
+      }}
+    >
+      <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.baseUrlLabel")}</h3>
+      <p className="text-sm text-slate-600 dark:text-slate-400">{t("locationBoard.baseUrlHelp")}</p>
+      <input
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder="https://itemized.example.com"
+        aria-label={t("locationBoard.baseUrlLabel")}
+        value={baseUrl}
+        onChange={(event) => {
+          setBaseUrl(event.currentTarget.value);
+          save.reset();
+        }}
+        className={fieldClass}
+      />
+      {save.error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{save.error.message}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          disabled={save.isPending}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+        >
+          {save.isPending ? t("common.saving") : t("common.save")}
+        </button>
+        {save.isSuccess && (
+          <span role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
+            {t("locationBoard.baseUrlSaved")}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function BoardBaseUrlForm({ onChanged }: { onChanged: () => void }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const settings = useQuery({
+    queryKey: ["board-share-settings"],
+    queryFn: () => apiFetch<{ base_url?: string }>("/api/board-shares/settings"),
+  });
+  if (settings.isPending) {
+    return (
+      <section className={panelClass}>
+        <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.baseUrlLabel")}</h3>
+        <p role="status" className="text-sm">{t("common.loading")}</p>
+      </section>
+    );
+  }
+  if (settings.isError) {
+    return (
+      <section className={panelClass}>
+        <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.baseUrlLabel")}</h3>
+        <div className="flex items-center justify-between gap-3">
+          <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{settings.error.message}</p>
+          <button
+            type="button"
+            onClick={() => void settings.refetch()}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700"
+          >
+            {t("locationBoard.retry")}
+          </button>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <BoardBaseUrlFields
+      initialValue={settings.data.base_url ?? ""}
+      onChanged={onChanged}
+      onSaved={(baseUrl) => qc.setQueryData(["board-share-settings"], { base_url: baseUrl })}
+    />
+  );
+}
+
 export function BoardManagementPage() {
   const { t, i18n } = useTranslation();
   const [params] = useSearchParams();
@@ -138,18 +246,20 @@ export function BoardManagementPage() {
         </Link>
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">{t("locationBoard.manage")}</h2>
       </div>
+      <BoardBaseUrlForm onChanged={() => { setIssued(null); setViewed(null); }} />
       <form className={panelClass} onSubmit={(event) => { event.preventDefault(); create.mutate(); }}>
         <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.createLink")}</h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">{t("locationBoard.shareDetails")}</p>
-        <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+        <div className="text-sm font-semibold text-slate-900 dark:text-white">
           {t("products.sort.location")}
-          <select required value={location} onChange={(event) => setLocation(event.currentTarget.value)} className={fieldClass}>
-            <option value="" disabled>{t("productForm.selectLocation")}</option>
-            {locationOptions.map((option) => (
-              <option key={option.id} value={option.id}>{option.hierarchy_name || option.name}</option>
-            ))}
-          </select>
-        </label>
+          <HierarchySelect
+            items={locationOptions}
+            value={selectedLocation?.id ?? null}
+            onChange={(value) => setLocation(value == null ? "" : String(value))}
+            ariaLabel={t("products.sort.location")}
+            className="mt-1 w-full"
+          />
+        </div>
         <label className="flex min-h-9 items-center gap-2 text-sm">
           <input type="checkbox" checked={includeChildren} onChange={(event) => setIncludeChildren(event.currentTarget.checked)} className="size-4 accent-indigo-600" />
           {t("locationBoard.includeChildren")}

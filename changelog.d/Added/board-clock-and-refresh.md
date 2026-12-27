@@ -1,0 +1,1 @@
+- **Board date, time, and manual refresh.** Both signed-in and read-only stock boards now show the current local date and time in the header. Signed-in boards now include a **Refresh** button alongside their automatic refresh.

@@ -11,7 +11,10 @@ export interface ActionMenuItem {
   destructive?: boolean;
   isBusy?: boolean;
   disabled?: boolean;
-  onClick: () => void;
+  onClick?: () => void;
+  href?: string;
+  target?: string;
+  rel?: string;
 }
 
 export interface ActionMenuGroup {
@@ -70,18 +73,13 @@ export const ActionMenuGroups: React.FC<ActionMenuGroupsProps> = ({
               : item.destructive
                 ? desktopDestructiveMenuItemClass
                 : desktopMenuItemClass;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                {...(isSheet ? {} : { role: "menuitem" })}
-                disabled={disabled}
-                onClick={() => {
-                  onItemClick?.(item);
-                  item.onClick();
-                }}
-                className={itemClass}
-              >
+            const activate = () => {
+              if (disabled) return;
+              onItemClick?.(item);
+              item.onClick?.();
+            };
+            const content = (
+              <>
                 {Icon && (
                   <Icon
                     className={`${isSheet ? "h-4 w-4" : "h-3.5 w-3.5"} shrink-0 ${
@@ -90,6 +88,41 @@ export const ActionMenuGroups: React.FC<ActionMenuGroupsProps> = ({
                   />
                 )}
                 <span>{label}</span>
+              </>
+            );
+            if (item.href) {
+              return (
+                <a
+                  key={item.key}
+                  {...(isSheet ? {} : { role: "menuitem" })}
+                  href={disabled ? undefined : item.href}
+                  target={item.target}
+                  rel={item.rel}
+                  aria-disabled={disabled || undefined}
+                  tabIndex={disabled ? -1 : undefined}
+                  onClick={(event) => {
+                    if (disabled) {
+                      event.preventDefault();
+                      return;
+                    }
+                    activate();
+                  }}
+                  className={itemClass}
+                >
+                  {content}
+                </a>
+              );
+            }
+            return (
+              <button
+                key={item.key}
+                type="button"
+                {...(isSheet ? {} : { role: "menuitem" })}
+                disabled={disabled}
+                onClick={activate}
+                className={itemClass}
+              >
+                {content}
               </button>
             );
           })}

@@ -33,7 +33,8 @@ it("loads guest covers with the share token only, handles missing photos and rel
     );
     const [milk, eggs, cheese] = await screen.findAllByRole("article");
     await waitFor(() => expect(milk.querySelector("img")).toHaveAttribute("src", "blob:milk"));
-    expect(screen.getByRole("main").querySelector("header")).toHaveTextContent(/^Kitchen > Fridge$/);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Kitchen > Fridge");
+    expect(screen.getByTestId("board-clock")).toBeInTheDocument();
     expect(within(milk).getByText("Door")).toBeInTheDocument();
     expect(within(cheese).getByText("Fridge")).toBeInTheDocument();
     expect(screen.queryByText("Kitchen > Fridge > Door")).not.toBeInTheDocument();

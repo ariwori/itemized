@@ -26,6 +26,7 @@ import {
   LocationModal,
 } from "../components/taxonomy";
 import { SortableTaxonomyList } from "../components/taxonomy/SortableTaxonomyList";
+import { withBase } from "../basePath";
 import { restoreMainScrollPosition, saveMainScrollPosition } from "../scrollRestore";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -344,24 +345,6 @@ export const CategoriesPage: React.FC = () => {
   );
 };
 
-function LocationBoardLink({ location }: { location: Location }) {
-  const { t } = useTranslation();
-  const label = `${t("locationBoard.openBoard")} · ${location.hierarchy_name || location.name}`;
-  return (
-    <Link
-      to={`/locations/${location.id}?view=board`}
-      target="_blank"
-      rel="noopener"
-      title={label}
-      aria-label={label}
-      className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
-    >
-      {t("locationBoard.title")}
-      <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
-    </Link>
-  );
-}
-
 export const LocationsPage: React.FC<{ canManageShares?: boolean }> = ({ canManageShares }) => {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
@@ -574,7 +557,6 @@ export const LocationsPage: React.FC<{ canManageShares?: boolean }> = ({ canMana
                 )}
               </div>
               <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
-                <LocationBoardLink location={l} />
                 <button
                   type="button"
                   onClick={() =>
@@ -609,6 +591,14 @@ export const LocationsPage: React.FC<{ canManageShares?: boolean }> = ({ canMana
                     {
                       key: "manage",
                       items: [
+                        {
+                          key: "board",
+                          label: t("locationBoard.openBoard"),
+                          icon: ExternalLink,
+                          href: withBase(`/locations/${l.id}?view=board`),
+                          target: "_blank",
+                          rel: "noopener",
+                        },
                         {
                           key: "edit",
                           label: t("common.edit"),
@@ -856,6 +846,14 @@ export const LocationDetailPage: React.FC = () => {
                 key: "manage",
                 items: [
                   {
+                    key: "board",
+                    label: t("locationBoard.openBoard"),
+                    icon: ExternalLink,
+                    href: withBase(`/locations/${data.location.id}?view=board`),
+                    target: "_blank",
+                    rel: "noopener",
+                  },
+                  {
                     key: "add_sub_location",
                     label: t("taxonomy.locationDetail.addSubLocation"),
                     icon: Plus,
@@ -962,7 +960,6 @@ export const LocationDetailPage: React.FC = () => {
           <h3 className="font-semibold text-slate-900 dark:text-white">
             {t("taxonomy.locationDetail.itemsStoredHeading", { count: items.length })}
           </h3>
-          <LocationBoardLink location={data.location} />
         </div>
         {items.length === 0 ? (
           <div className="py-4 text-center text-xs text-slate-600 dark:text-slate-400">

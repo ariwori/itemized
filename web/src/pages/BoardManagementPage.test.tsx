@@ -18,18 +18,24 @@ it("shows a LAN share URL and its QR code when a permanent link is created", asy
       shares = [share];
       return Response.json({ share, url, qr_png: "aXRlbWl6ZWQ=" }, { status: 201 });
     }
+    if (path === "/api/board-shares/settings") {
+      return Response.json({ base_url: "" });
+    }
     return Response.json({ shares });
   });
   vi.stubGlobal("fetch", fetchMock);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={["/boards?location=2"]}>
+      <MemoryRouter initialEntries={["/boards"]}>
         <BoardManagementPage />
       </MemoryRouter>
     </QueryClientProvider>
   );
-  await screen.findByRole("option", { name: "Fridge" });
+  const locationTrigger = await screen.findByRole("button", { name: "Location" });
+  fireEvent.click(locationTrigger);
+  fireEvent.click(await within(screen.getByTestId("hierarchy-portal-menu")).findByRole("button", { name: "Fridge" }));
+  expect(locationTrigger).toHaveTextContent("Fridge");
   fireEvent.change(screen.getByRole("textbox", { name: "Allowed IP address or CIDR" }), {
     target: { value: share.source_network },
   });
@@ -62,6 +68,9 @@ it("shows the link and QR code again for an existing share", async () => {
     if (path === "/api/board-shares") {
       return Response.json({ shares: [share] });
     }
+    if (path === "/api/board-shares/settings") {
+      return Response.json({ base_url: "" });
+    }
     if (path === "/api/board-shares/1") {
       return Response.json({ share, url, qr_png: "ZXhpc3Rpbmc=" });
     }
@@ -88,7 +97,48 @@ it("shows the link and QR code again for an existing share", async () => {
   expect(screen.queryByDisplayValue(url)).not.toBeInTheDocument();
 });
 
-it("takes members to Locations with a new-tab board link and never requests share links", async () => {
+it("saves a read-only board base URL", async () => {
+  let baseUrl = "";
+  const fetchMock = vi.fn(async (path: string, options?: RequestInit) => {
+    if (path === "/api/locations") {
+      return Response.json({ locations: [{ id: 2, name: "Fridge", hierarchy_name: "Fridge" }] });
+    }
+    if (path === "/api/board-shares") {
+      return Response.json({ shares: [] });
+    }
+    if (path === "/api/board-shares/settings" && options?.method === "PATCH") {
+      baseUrl = JSON.parse(String(options.body)).base_url;
+      return Response.json({ base_url: baseUrl });
+    }
+    if (path === "/api/board-shares/settings") {
+      return Response.json({ base_url: baseUrl });
+    }
+    return Response.json({});
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/boards"]}>
+        <BoardManagementPage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  const input = await screen.findByRole("textbox", { name: "Board base URL" });
+  expect(input).toHaveValue("");
+  fireEvent.change(input, { target: { value: "https://board.example.com/itemized" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  expect(await screen.findByText("Board base URL saved.")).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledWith("/api/board-shares/settings", expect.objectContaining({
+    method: "PATCH",
+    body: JSON.stringify({ base_url: "https://board.example.com/itemized" }),
+  }));
+  expect(input).toHaveValue("https://board.example.com/itemized");
+});
+
+it("takes members to Locations with a new-tab board link in More and never requests share links", async () => {
   const fetchMock = vi.fn(async (path: string) => {
     if (path === "/api/auth/status") return Response.json({ user: { id: 1, email: "test@example.org", role: "member" } });
     if (path === "/api/locations") return Response.json({ locations: [{ id: 2, name: "Fridge", hierarchy_name: "Kitchen > Fridge" }] });
@@ -103,7 +153,8 @@ it("takes members to Locations with a new-tab board link and never requests shar
       </MemoryRouter>
     </QueryClientProvider>
   );
-  const board = await screen.findByRole("link", { name: "Open Stock Board · Kitchen > Fridge" });
+  fireEvent.click(await screen.findByRole("button", { name: "Actions for Fridge" }));
+  const board = await screen.findByRole("menuitem", { name: "Open Stock Board" });
   expect(board).toHaveAttribute("target", "_blank");
   expect(board).toHaveAttribute("rel", "noopener");
   expect(board).toHaveAttribute("href", "/locations/2?view=board");

@@ -110,7 +110,7 @@ The location list and location detail page SHALL offer a standalone board whose 
 - **AND** the board refreshes and offers undo for both opening an item and quantity consumption
 
 ### Requirement: Read-only location board links
-The system SHALL let a signed-in administrator create, view, and revoke a read-only board link in board management. Each link SHALL use a random token restricted to one configured IP address or network. Administrators SHALL be able to choose an expiration of up to 30 days or no expiration and to view an active link and QR code again. The system SHALL retain the link token for display. The system SHALL allow HTTP from private sources and require HTTPS for others.
+The system SHALL let a signed-in administrator create, view, and revoke read-only board links and configure their base URL in board management. Each link SHALL use a random token restricted to one configured IP address or network. Administrators SHALL be able to choose an expiration of up to 30 days or no expiration and to view an active link and QR code again. The system SHALL retain the link token for display. The system SHALL allow HTTP from private sources and require HTTPS for others.
 
 #### Scenario: View a shared location board without a login
 - **WHEN** a visitor presents an active share token over HTTPS from the configured network
@@ -142,11 +142,21 @@ The system SHALL let a signed-in administrator create, view, and revoke a read-o
 - **THEN** board management displays its link and QR code again
 - **AND** the same link continues to authorize the shared board until the share expires or is revoked
 
+#### Scenario: Configure the board link base URL
+- **WHEN** an administrator saves a base URL such as `https://itemized.example.com/itemized`
+- **THEN** newly created and revisited share links use that base URL for their URL and QR code
+- **AND** clearing the setting returns to URLs derived from the current access address
+
+#### Scenario: Reject an invalid board link base URL
+- **WHEN** an administrator submits a base URL without an absolute http or https origin
+- **THEN** Board Management reports an error
+- **AND** the previous base URL remains in effect
+
 ### Requirement: Stock board selection in board management
 Board Management SHALL be restricted to administrators eligible to manage read-only links and SHALL only provide sharing controls. Signed-in users SHALL be able to open a location stock board from Locations independently of sharing permissions.
 
 #### Scenario: Open an inventory board without a share
-- **WHEN** a signed-in user selects the board link on a location
+- **WHEN** a signed-in user opens a location's **More** menu and selects **Open Stock Board**
 - **THEN** a new tab presents that location's stock board without the regular application navigation
 - **AND** the user can return to Locations and use stock actions without loading the share listing
 
@@ -192,3 +202,37 @@ Signed-in stock boards SHALL offer undo for their most recent opening or consump
 - **WHEN** a signed-in user opens an item or consumes stock from a card
 - **THEN** a notice offers to undo that operation, and undoing an opening restores the previous open and due dates
 - **AND** the notice dismisses after eight seconds or when a newer action replaces it
+
+### Requirement: Stock board date, time, and manual refresh
+Signed-in and read-only stock boards SHALL show the current local date and time in the header, updating at the next minute. Signed-in boards SHALL provide a manual refresh control that reloads current stock without clearing the cards while loading.
+
+#### Scenario: Read the current date and time on a board
+- **WHEN** a stock board is open
+- **THEN** its header shows the current local date and time formatted for the active interface language
+- **AND** the displayed time advances when the next minute begins
+
+#### Scenario: Refresh a signed-in board manually
+- **WHEN** a signed-in user activates **Refresh** on a stock board
+- **THEN** the board reloads its location stock and displays the latest cards
+- **AND** the refresh control is disabled while the request is in progress
+
+### Requirement: Persistent stock board header
+Signed-in and read-only stock boards SHALL keep their header visible at the top while the board content scrolls. The header SHALL retain the current date and time and its available controls.
+
+#### Scenario: Scroll a stock board
+- **WHEN** a user scrolls through a stock board's stock cards
+- **THEN** the board header remains visible at the top
+- **AND** the current date and time and refresh or navigation controls remain available
+
+### Requirement: Ordered board location selectors
+Signed-in stock board headers and the Board Management location field SHALL use a searchable hierarchical location selector whose siblings are ordered by saved sort order. The selector SHALL show top-level locations first and let users drill into child locations or search across the hierarchy.
+
+#### Scenario: Switch board locations in saved order
+- **WHEN** a signed-in user opens the board location selector
+- **THEN** top-level locations appear in saved sibling order
+- **AND** opening a parent shows its children in saved sibling order
+- **AND** searching finds locations across all hierarchy levels
+
+#### Scenario: Choose a Board Management location
+- **WHEN** an administrator opens the location field for a new read-only link
+- **THEN** the same hierarchical selector is used

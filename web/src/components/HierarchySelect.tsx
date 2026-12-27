@@ -110,6 +110,7 @@ interface HierarchySelectProps<T extends HierarchyItem> {
   onCreate?: (input: HierarchyCreateInput) => Promise<T>;
   createEntityLabel?: string;
   showFreezerOption?: boolean;
+  showLabel?: boolean;
 }
 
 export function HierarchySelect<T extends HierarchyItem>({
@@ -126,6 +127,7 @@ export function HierarchySelect<T extends HierarchyItem>({
   onCreate,
   createEntityLabel,
   showFreezerOption = false,
+  showLabel = true,
 }: HierarchySelectProps<T>) {
   const { t, i18n } = useTranslation();
   const activeLocale = resolveActiveLocale(i18n.resolvedLanguage || i18n.language);
@@ -522,13 +524,21 @@ export function HierarchySelect<T extends HierarchyItem>({
             setOpen(true);
           }
         }}
-        className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white text-left text-slate-900 hover:border-slate-400 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:hover:border-slate-600 dark:focus:border-indigo-500 ${
-          size === "sm" ? "h-8 px-2.5 text-xs" : "h-10 px-3 py-1.5 text-sm"
+        className={`flex min-w-0 items-center gap-2 rounded-lg border border-slate-300 bg-white text-left text-slate-900 hover:border-slate-400 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:hover:border-slate-600 dark:focus:border-indigo-500 ${
+          size === "sm" ? "h-8 text-xs" : "h-10 text-sm"
+        } ${
+          showLabel
+            ? size === "sm"
+              ? "w-full justify-between px-2.5"
+              : "w-full justify-between px-3 py-1.5"
+            : "w-10 justify-center px-0"
         }`}
       >
-        <span className={`truncate ${selectedItem ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
-          {selectedItem ? selectedItem.hierarchy_name || selectedItem.name : allowEmpty ? resolvedEmptyLabel : resolvedPlaceholder}
-        </span>
+        {showLabel && (
+          <span className={`truncate ${selectedItem ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
+            {selectedItem ? selectedItem.hierarchy_name || selectedItem.name : allowEmpty ? resolvedEmptyLabel : resolvedPlaceholder}
+          </span>
+        )}
         <ChevronDown className={`shrink-0 text-slate-400 ${size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"}`} />
       </button>
 

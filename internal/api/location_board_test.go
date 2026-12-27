@@ -324,3 +324,129 @@ func TestSharedBoardThumbnailAccess(t *testing.T) {
 	exec("DELETE FROM location_board_shares")
 	thumbnail(token, http.StatusForbidden)
 }
+
+func TestBoardShareBaseURLSetting(t *testing.T) {
+	s, h, admin, personalToken := setupImageTestServer(t)
+	_, fridge := createTestCategoryAndLocation(t, h, admin, "Food", "Fridge")
+	s.BoardTrustedProxies = []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}
+	call := func(method, target, bearer, payload string) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, target, strings.NewReader(payload))
+		req.RemoteAddr = "192.168.50.2:1234"
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	settingsPath := "https://itemized.test/api/board-shares/settings"
+	readSettings := func() string {
+		t.Helper()
+		rec := call(http.MethodGet, settingsPath, admin, "")
+		var result struct {
+			BaseURL string `json:"base_url"`
+		}
+		if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &result) != nil {
+			t.Fatalf("read board settings: %d %s", rec.Code, rec.Body)
+		}
+		return result.BaseURL
+	}
+	if got := readSettings(); got != "" {
+		t.Fatalf("initial board base URL = %q, want empty", got)
+	}
+
+	for _, invalid := range []string{
+		"ftp://board.example.com",
+		"/boards",
+		"https://board.example.com?x=1",
+		"https://board.example.com/#section",
+		"https://user:password@board.example.com",
+		"https://board.example.com/api/hassio_ingress/token",
+		"https://board example.com",
+	} {
+		payload, _ := json.Marshal(map[string]string{"base_url": invalid})
+		if rec := call(http.MethodPatch, settingsPath, admin, string(payload)); rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("invalid board base URL %q: %d %s", invalid, rec.Code, rec.Body)
+		}
+	}
+	if got := readSettings(); got != "" {
+		t.Fatalf("invalid updates changed board base URL to %q", got)
+	}
+	if rec := call(http.MethodPatch, settingsPath, admin, `{}`); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("missing base_url: %d %s", rec.Code, rec.Body)
+	}
+
+	setPayload, _ := json.Marshal(map[string]string{"base_url": "https://board.example.com/itemized/"})
+	set := call(http.MethodPatch, settingsPath, admin, string(setPayload))
+	var setResult struct {
+		BaseURL string `json:"base_url"`
+	}
+	if set.Code != http.StatusOK || json.Unmarshal(set.Body.Bytes(), &setResult) != nil ||
+		setResult.BaseURL != "https://board.example.com/itemized" {
+		t.Fatalf("set board base URL: %d %s", set.Code, set.Body)
+	}
+	if got := readSettings(); got != "https://board.example.com/itemized" {
+		t.Fatalf("board base URL = %q, want normalized value", got)
+	}
+
+	createPayload := fmt.Sprintf(`{"location_id":%d,"include_children":true,"source_network":"192.168.50.0/24","expires_in_days":0}`, fridge)
+	created := call(http.MethodPost, "https://itemized.test/api/board-shares", admin, createPayload)
+	var createdResult struct {
+		Share locationBoardShare `json:"share"`
+		Token string             `json:"token"`
+		URL   string             `json:"url"`
+		QR    []byte             `json:"qr_png"`
+	}
+	if created.Code != http.StatusCreated || json.Unmarshal(created.Body.Bytes(), &createdResult) != nil ||
+		createdResult.Token == "" {
+		t.Fatalf("create share with board base URL: %d %s", created.Code, created.Body)
+	}
+	expected := "https://board.example.com/itemized/shared-board#" + createdResult.Token
+	if createdResult.URL != expected {
+		t.Fatalf("created share URL = %q, want %q", createdResult.URL, expected)
+	}
+	if _, err := png.Decode(bytes.NewReader(createdResult.QR)); err != nil {
+		t.Fatalf("decode configured share QR PNG: %v", err)
+	}
+
+	viewPath := fmt.Sprintf("https://itemized.test/api/board-shares/%d", createdResult.Share.ID)
+	view := call(http.MethodGet, viewPath, admin, "")
+	var viewResult struct {
+		URL string `json:"url"`
+		QR  []byte `json:"qr_png"`
+	}
+	if view.Code != http.StatusOK || json.Unmarshal(view.Body.Bytes(), &viewResult) != nil ||
+		viewResult.URL != expected {
+		t.Fatalf("view share with board base URL: %d %s", view.Code, view.Body)
+	}
+	if _, err := png.Decode(bytes.NewReader(viewResult.QR)); err != nil {
+		t.Fatalf("decode viewed configured share QR PNG: %v", err)
+	}
+
+	invalidPayload, _ := json.Marshal(map[string]string{"base_url": "ftp://bad.example.com"})
+	if rec := call(http.MethodPatch, settingsPath, admin, string(invalidPayload)); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("invalid board base URL update: %d %s", rec.Code, rec.Body)
+	}
+	if got := readSettings(); got != "https://board.example.com/itemized" {
+		t.Fatalf("invalid update changed board base URL to %q", got)
+	}
+	if rec := call(http.MethodGet, settingsPath, personalToken, ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("personal API token read board settings: %d %s", rec.Code, rec.Body)
+	}
+	if rec := call(http.MethodPatch, settingsPath, personalToken, `{"base_url":""}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("personal API token changed board settings: %d %s", rec.Code, rec.Body)
+	}
+
+	clear := call(http.MethodPatch, settingsPath, admin, `{"base_url":""}`)
+	if clear.Code != http.StatusOK || readSettings() != "" {
+		t.Fatalf("clear board base URL: %d %s", clear.Code, clear.Body)
+	}
+	fallback := call(http.MethodGet, viewPath, admin, "")
+	fallbackURL := "https://itemized.test/shared-board#" + createdResult.Token
+	if fallback.Code != http.StatusOK || json.Unmarshal(fallback.Body.Bytes(), &viewResult) != nil ||
+		viewResult.URL != fallbackURL {
+		t.Fatalf("fallback share URL = %d %s, want %q", fallback.Code, fallback.Body, fallbackURL)
+	}
+}
