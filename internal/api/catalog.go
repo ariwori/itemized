@@ -130,6 +130,7 @@ type Product struct {
 	SensitiveFieldsSet          []string                  `json:"sensitive_fields_set,omitempty"`
 	CreatedAt                   string                    `json:"created_at"`
 	UpdatedAt                   string                    `json:"updated_at"`
+	CoverImageID                *string                   `json:"cover_image_id,omitempty"`
 }
 
 func (p Product) effectiveShortage() int {
@@ -806,6 +807,8 @@ type productInput struct {
 	CountValue                  *float64       `json:"count_value"`
 	CountUnit                   *string        `json:"count_unit"`
 	CustomFields                map[string]any `json:"custom_fields,omitempty"`
+
+	CoverImageID json.RawMessage `json:"cover_image_id,omitempty"`
 }
 
 func (p *productInput) validate() error {
@@ -869,7 +872,7 @@ func (s *Server) loadProducts(ctx context.Context, searchQuery string) ([]Produc
 			       p.shopping_list_quantity, p.track_partial_stock, p.replenish_lead_days,
 			       p.volume_value, p.volume_unit, p.weight_value, p.weight_unit, p.length_value, p.length_unit,
 			       p.count_value, p.count_unit,
-			       p.created_at, p.updated_at
+			       p.created_at, p.updated_at, p.cover_image_id
 			FROM products p`
 
 	q := strings.TrimSpace(searchQuery)
@@ -1236,7 +1239,7 @@ func scanProduct(r rowScanner) (Product, error) {
 		&shopQty, &trackPartial, &leadDays,
 		&volV, &volU, &wtV, &wtU, &lenV, &lenU,
 		&cntV, &cntU,
-		&p.CreatedAt, &p.UpdatedAt,
+		&p.CreatedAt, &p.UpdatedAt, &p.CoverImageID,
 	)
 	if err != nil {
 		return p, err
@@ -1655,6 +1658,10 @@ func (s *Server) handleCreateProduct(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
+	if _, err := updateProductCoverTx(r.Context(), tx, id, req.CoverImageID); err != nil {
+		writeProductCoverError(w, err)
+		return
+	}
 	if len(cfOps) > 0 {
 		if _, err := applyCustomFieldOpsTx(r.Context(), tx, "product_custom_field_values", "product_id", id, cfOps, db.NowUTC()); err != nil {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -1797,23 +1804,25 @@ func (s *Server) mergeProductsTx(ctx context.Context, tx *sql.Tx, targetProductI
 	// onto the destination before the sources are deleted.
 	var sourceManual int
 	var sourceQuantity sql.NullInt64
+	var sourceCover sql.NullString
 	if err := tx.QueryRowContext(ctx, `
-		SELECT COALESCE(MAX(manually_added_to_shopping_list), 0), MAX(shopping_list_quantity)
+		SELECT COALESCE(MAX(manually_added_to_shopping_list), 0), MAX(shopping_list_quantity), MIN(cover_image_id)
 		FROM products WHERE id IN (`+placeholders+`)
-	`, sourceArgs...).Scan(&sourceManual, &sourceQuantity); err != nil {
-		return 0, fmt.Errorf("load source shopping list state: %w", err)
+	`, sourceArgs...).Scan(&sourceManual, &sourceQuantity, &sourceCover); err != nil {
+		return 0, fmt.Errorf("load source shopping list state and cover: %w", err)
 	}
-	if sourceManual != 0 || sourceQuantity.Valid {
+	if sourceManual != 0 || sourceQuantity.Valid || sourceCover.Valid {
 		if _, err := tx.ExecContext(ctx, `
 			UPDATE products
 			SET manually_added_to_shopping_list = CASE WHEN ? != 0 THEN 1 ELSE manually_added_to_shopping_list END,
 			    shopping_list_quantity = CASE WHEN ? IS NOT NULL
 			        THEN MAX(COALESCE(shopping_list_quantity, 0), ?)
 			        ELSE shopping_list_quantity END,
+			    cover_image_id = COALESCE(cover_image_id, ?),
 			    updated_at = ?
 			WHERE id = ?
-		`, sourceManual, sourceQuantity, sourceQuantity, now, targetProductID); err != nil {
-			return 0, fmt.Errorf("carry shopping list state: %w", err)
+		`, sourceManual, sourceQuantity, sourceQuantity, sourceCover, now, targetProductID); err != nil {
+			return 0, fmt.Errorf("carry shopping list state and cover: %w", err)
 		}
 	}
 
@@ -2603,6 +2612,12 @@ func (s *Server) handleUpdateProduct(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	previousCover, err := updateProductCoverTx(r.Context(), tx, id, req.CoverImageID)
+	if err != nil {
+		writeProductCoverError(w, err)
+		return
+	}
+	detachedImages = append(detachedImages, previousCover)
 	if err := tx.Commit(); err != nil {
 		writeInternalError(w, "update product commit", err)
 		return
@@ -2960,16 +2975,17 @@ func (s *Server) handleDeleteProduct(w http.ResponseWriter, r *http.Request) {
 		writeInternalError(w, "delete product load image candidates", err)
 		return
 	}
-	res, err := s.DB.ExecContext(r.Context(), `DELETE FROM products WHERE id = ?`, id)
+	var cover sql.NullString
+	err = s.DB.QueryRowContext(r.Context(), `DELETE FROM products WHERE id = ? RETURNING cover_image_id`, id).Scan(&cover)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "product not found")
+		return
+	}
 	if err != nil {
 		writeInternalError(w, "catalog internal error", err)
 		return
 	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		writeError(w, http.StatusNotFound, "product not found")
-		return
-	}
-	s.cleanupUnreferencedImageIDs(r.Context(), detached)
+	s.cleanupUnreferencedImageIDs(r.Context(), append(detached, cover.String))
 	s.publishInventoryChanged()
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { apiFetch, AuthStatus } from "./api";
@@ -21,6 +21,9 @@ import { QrActionPage } from "./pages/QrActionPage";
 import { PairPage } from "./pages/PairPage";
 import { ShoppingPage } from "./pages/ShoppingPage";
 import { StoreLayoutsPage } from "./pages/StoreLayoutsPage";
+import { BoardManagementPage } from "./pages/BoardManagementPage";
+import { LocationBoardPage } from "./pages/LocationBoardPage";
+import { SharedBoardPage } from "./pages/SharedBoardPage";
 
 const LazyHelpPage = React.lazy(() => import("./pages/HelpPage"));
 
@@ -32,10 +35,17 @@ export interface AppRoutesProps {
   onOidcRedirect?: (url: string) => void;
 }
 
-export const AppRoutes: React.FC<AppRoutesProps> = ({ onOidcRedirect }) => {
+export const AppRoutes: React.FC<AppRoutesProps> = (props) => {
+  const sharedBoard = useMatch("/shared-board");
+  const { hash } = useLocation();
+  return sharedBoard ? <SharedBoardPage key={hash} /> : <AuthenticatedRoutes {...props} />;
+};
+
+const AuthenticatedRoutes: React.FC<AppRoutesProps> = ({ onOidcRedirect }) => {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const showLocationBoard = new URLSearchParams(useLocation().search).get("view") === "board";
   const { setPreference, setExternalDark } = useTheme();
   const { setPreference: setLanguagePreference, setInstanceDefault } = useLanguage();
   const { data: authStatus, isLoading } = useQuery({
@@ -89,6 +99,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ onOidcRedirect }) => {
   const demoMode = Boolean(authStatus.demo_mode);
   const demoResetAt = authStatus.demo_reset_at;
   const authMode = authStatus.auth_mode === "home_assistant" ? "home_assistant" : "local";
+  const canManageBoardShares = authStatus.user.role === "admin" && !demoMode && authMode === "local";
   const updateAvailable = authStatus.update_available ?? null;
 
   const handleLogout = async () => {
@@ -116,8 +127,9 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ onOidcRedirect }) => {
       <Route path="/products/:id" element={<Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.product")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><ProductDetailPage /></Layout>} />
       <Route path="/products/:id/edit" element={<Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.editProduct")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><ProductFormPage /></Layout>} />
       <Route path="/categories" element={<Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.categories")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><CategoriesPage /></Layout>} />
-      <Route path="/locations" element={<Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.locations")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><LocationsPage /></Layout>} />
-      <Route path="/locations/:id" element={<Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.location")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><LocationDetailPage /></Layout>} />
+      <Route path="/locations" element={<Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.locations")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><LocationsPage canManageShares={canManageBoardShares} /></Layout>} />
+      <Route path="/locations/:id" element={showLocationBoard ? <LocationBoardPage /> : <Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.location")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><LocationDetailPage /></Layout>} />
+      <Route path="/boards" element={canManageBoardShares ? <Layout user={authStatus.user} onLogout={handleLogout} title={t("locationBoard.manage")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><BoardManagementPage /></Layout> : <Navigate to="/locations" replace />} />
       <Route path="/go/:kind/:id" element={<Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.quickAction")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><QrActionPage /></Layout>} />
       <Route path="/pair" element={<Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.pairClient")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><PairPage user={authStatus.user} demoMode={demoMode} /></Layout>} />
       <Route path="/pair/:code" element={<Layout user={authStatus.user} onLogout={handleLogout} title={t("nav.titles.pairClient")} demoMode={demoMode} demoResetAt={demoResetAt} authMode={authMode} updateAvailable={updateAvailable}><PairPage user={authStatus.user} demoMode={demoMode} /></Layout>} />

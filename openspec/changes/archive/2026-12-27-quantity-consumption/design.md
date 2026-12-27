@@ -1,0 +1,3 @@
+Quantity consumption uses a product transaction to count eligible stock and update the requested units in due-date order. The scanned variant limits both operations when present. Each touched row records the same opaque batch ID and the original quantity. The undo operation checks that every row is still present and consumed by that batch before restoring all rows together.
+
+A database trigger detaches a row from its previous batch when another action changes the row's consumption status. The normal consumed-history restore remains available for individual items. The Inventory list retains single-unit quick consume and adds quantity selection beside it. Scan Consume offers quantity selection alongside manual selection.

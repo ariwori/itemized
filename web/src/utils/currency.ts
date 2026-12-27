@@ -96,8 +96,8 @@ const UNIT_LABEL_MAP: Record<string, string> = {
   short_ton: "short ton",
 };
 
-export function formatUnitLabel(unit: string): string {
-  return i18n.t(`units.${unit}` as never, { defaultValue: UNIT_LABEL_MAP[unit] ?? unit });
+export function formatUnitLabel(unit: string, locale?: string): string {
+  return i18n.t(`units.${unit}` as never, { lng: locale, defaultValue: UNIT_LABEL_MAP[unit] ?? unit });
 }
 
 export function formatUnitPrice(
@@ -120,7 +120,7 @@ export function formatUnitPrice(
     minimumFractionDigits: exp,
     maximumFractionDigits: maxFrac,
   }).format(major);
-  return `${formatted} / ${formatUnitLabel(unit)}`;
+  return `${formatted} / ${formatUnitLabel(unit, locale)}`;
 }
 
 export type PriceEntryMode = "each" | "total" | "unit";

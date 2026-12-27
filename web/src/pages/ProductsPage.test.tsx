@@ -459,6 +459,66 @@ describe("ProductsPage desktop table view, sorting, and bulk deletion", () => {
     clearListSelection();
   });
 
+  it("consumes a quantity and undoes the whole batch from Inventory", async () => {
+    const products = RICH_MOCK_PRODUCTS.map((p) => p.name === "Milk" ? { ...p, in_stock_count: 10 } : p);
+    const milk = products.find((p) => p.name === "Milk")!;
+    const requests: { path: string; body: unknown }[] = [];
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+    vi.stubGlobal("fetch", vi.fn(async (path: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        const body = init.body ? JSON.parse(String(init.body)) : undefined;
+        requests.push({ path, body });
+        if (path.endsWith("/consume-quantity")) {
+          return body.quantity === 3
+            ? json({ error: "insufficient in-stock items", available_count: 2 }, 409)
+            : json({ batch_id: "milk-batch", consumed_count: 2, available_count: 0 });
+        }
+        if (path.endsWith("/undo")) return json({ restored_count: 2 });
+      }
+      return json({ products });
+    }));
+    renderProductsPage("/?status=all");
+
+    const buttonName = "Consume a quantity of Milk";
+    const mobile = within(await screen.findByTestId("products-card-list"));
+    const desktop = within(screen.getByTestId("products-table"));
+    expect(mobile.getByRole("button", { name: buttonName })).toBeInTheDocument();
+    fireEvent.click(desktop.getByRole("button", { name: buttonName }));
+
+    const dialog = within(screen.getByRole("dialog", { name: buttonName }));
+    fireEvent.click(dialog.getByRole("button", { name: "3" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Consume" }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent("Insufficient stock. 2 available.");
+    expect(dialog.getByRole("button", { name: "3" })).toBeDisabled();
+
+    fireEvent.click(dialog.getByRole("button", { name: "2" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Consume" }));
+    await screen.findByText("Consumed 2 items");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(requests).toEqual([
+      { path: `/api/products/${milk.id}/consume-quantity`, body: { quantity: 3 } },
+      { path: `/api/products/${milk.id}/consume-quantity`, body: { quantity: 2 } },
+      { path: "/api/items/consumption-batches/milk-batch/undo", body: undefined },
+    ]));
+  });
+
+  it("loads cover thumbnails on both Inventory layouts", async () => {
+    const products = RICH_MOCK_PRODUCTS.map((p) => p.name === "Milk" ? { ...p, cover_image_id: "milk-cover" } : p);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ products }))));
+    renderProductsPage("/?status=all");
+
+    for (const layout of ["products-card-list", "products-table"]) {
+      const container = within(await screen.findByTestId(layout));
+      const link = await container.findByRole("link", { name: "Milk" });
+      const image = link.querySelector("img");
+      expect(image).toHaveAttribute("src", "/api/custom-field-images/milk-cover?thumbnail=1");
+      expect(image).toHaveAttribute("loading", "lazy");
+      expect(image).toHaveClass("object-cover");
+      expect(image?.parentElement).toHaveClass("size-16", "overflow-hidden", "rounded-xl");
+      expect(container.getByRole("link", { name: "Rice" }).querySelector("img")).toBeNull();
+    }
+  });
+
   it("renders a desktop table (hidden md:block) with columns and badges and a mobile card list (md:hidden) with top-right selection checkboxes", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ products: RICH_MOCK_PRODUCTS }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -1185,10 +1245,10 @@ describe("ProductsPage desktop table view, sorting, and bulk deletion", () => {
     });
   });
 
-  it("supports quick -1 consume with Undo toast on in-stock products and hides buttons when quick_actions_enabled is false", async () => {
+  it("opens the quantity dialog from the single Consume action and hides it when quick_actions_enabled is false", async () => {
     let quickActionsEnabled = true;
-    const consumeCalls: string[] = [];
-    const undoCalls: Array<{ url: string; body: unknown }> = [];
+    const consumeCalls: Array<{ url: string; body: unknown }> = [];
+    const undoCalls: string[] = [];
 
     const products = [
       {
@@ -1246,19 +1306,16 @@ describe("ProductsPage desktop table view, sorting, and bulk deletion", () => {
             { status: 200 }
           );
         }
-        if (url === "/api/products/1/consume-next" && init?.method === "POST") {
-          consumeCalls.push(url);
+        if (url === "/api/products/1/consume-quantity" && init?.method === "POST") {
+          consumeCalls.push({ url, body: JSON.parse(String(init.body)) });
           return new Response(
-            JSON.stringify({
-              item: { id: 55, product_id: 1, product_name: "Milk, Whole", location_name: "Fridge", consumed_on_date: "2026-11-28" },
-              previous: { id: 55, product_id: 1, product_name: "Milk, Whole", location_name: "Fridge", consumed_on_date: null },
-            }),
+            JSON.stringify({ batch_id: "quick-batch", consumed_count: 1, available_count: 1 }),
             { status: 200 }
           );
         }
-        if (url === "/api/items/55" && init?.method === "PATCH") {
-          undoCalls.push({ url, body: JSON.parse(String(init.body)) });
-          return new Response(JSON.stringify({ item: { id: 55, consumed_on_date: null } }), { status: 200 });
+        if (url === "/api/items/consumption-batches/quick-batch/undo" && init?.method === "POST") {
+          undoCalls.push(url);
+          return new Response(JSON.stringify({ restored_count: 1 }), { status: 200 });
         }
         return new Response(JSON.stringify({}), { status: 200 });
       })
@@ -1276,26 +1333,28 @@ describe("ProductsPage desktop table view, sorting, and bulk deletion", () => {
       </QueryClientProvider>
     );
 
-    // Quick consume buttons shown for in-stock Milk (card + table), not for out-of-stock Eggs
-    const milkConsumeBtns = await screen.findAllByRole("button", { name: "Quick consume Milk, Whole" });
+    // One Consume action per layout for in-stock Milk, opening the shared quantity dialog.
+    const milkConsumeBtns = await screen.findAllByRole("button", { name: "Consume a quantity of Milk, Whole" });
     expect(milkConsumeBtns.length).toBe(2);
     expect(milkConsumeBtns[0]).toHaveTextContent("Consume");
-    expect(screen.queryByRole("button", { name: "Quick consume Eggs, Large" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Consume a quantity of Eggs, Large" })).not.toBeInTheDocument();
 
-    // Clicking -1 consumes without navigating to Product Detail and shows Undo toast
+    // Clicking Consume opens the dialog; its default quantity of 1 is consumed on confirm.
     fireEvent.click(milkConsumeBtns[0]);
+    const consumeDialog = within(await screen.findByRole("dialog", { name: "Consume a quantity of Milk, Whole" }));
+    fireEvent.click(consumeDialog.getByRole("button", { name: "Consume" }));
     const toast = await screen.findByTestId("quick-consume-toast");
-    expect(toast).toHaveTextContent("Consumed 1 Milk, Whole from Fridge");
-    expect(consumeCalls).toEqual(["/api/products/1/consume-next"]);
+    expect(toast).toHaveTextContent("Consumed 1 Milk, Whole");
+    expect(consumeCalls).toEqual([{ url: "/api/products/1/consume-quantity", body: { quantity: 1 } }]);
     expect(screen.queryByText("Product Detail")).not.toBeInTheDocument();
 
-    // Clicking Undo restores the item and dismisses the toast
+    // Clicking Undo restores the whole consumption batch and dismisses the toast
     fireEvent.click(within(toast).getByRole("button", { name: /Undo/i }));
-    await waitFor(() => expect(undoCalls).toEqual([{ url: "/api/items/55", body: { consumed_on_date: null } }]));
+    await waitFor(() => expect(undoCalls).toEqual(["/api/items/consumption-batches/quick-batch/undo"]));
     await waitFor(() => expect(screen.queryByTestId("quick-consume-toast")).not.toBeInTheDocument());
     unmount();
 
-    // When quick_actions_enabled is false, -1 buttons are hidden
+    // When quick_actions_enabled is false, inline stock actions are hidden
     quickActionsEnabled = false;
     const qc2 = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -1309,7 +1368,7 @@ describe("ProductsPage desktop table view, sorting, and bulk deletion", () => {
     );
 
     await screen.findByTestId("products-table");
-    expect(screen.queryByRole("button", { name: "Quick consume Milk, Whole" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Consume a quantity of Milk, Whole" })).not.toBeInTheDocument();
   });
 
   it("redirects /?status=shopping_list to /shopping", async () => {
@@ -1534,9 +1593,9 @@ describe("ProductsPage desktop table view, sorting, and bulk deletion", () => {
       { url: "/api/products/1/consume-next", body: { reason: "spoiled" } },
     ]);
 
-    // Standard row quick-consume remains a plain "used" consume with a clean Undo toast.
+    // The row action remains available and opens the shared quantity dialog.
     fireEvent.click(within(toast).getByRole("button", { name: /Undo/i }));
-    expect(screen.getAllByRole("button", { name: "Quick consume Milk" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Consume a quantity of Milk" }).length).toBeGreaterThan(0);
   });
 
   it("supports bulk Add to Shopping List and mixed manual + low-stock Remove from List notice", async () => {
@@ -2368,19 +2427,19 @@ describe("ProductsPage bulk Consume All", () => {
     // Unopened Olive Oil shows Open + Consume (card + table), even without default_due_days_on_open.
     const oilOpenBtns = await screen.findAllByRole("button", { name: "Quick open Olive Oil" });
     expect(oilOpenBtns.length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByRole("button", { name: "Quick consume Olive Oil" }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole("button", { name: "Consume a quantity of Olive Oil" }).length).toBeGreaterThanOrEqual(2);
     // Open sits to the left of Consume in the same container.
-    expect(oilOpenBtns[0].nextElementSibling).toHaveAttribute("aria-label", "Quick consume Olive Oil");
+    expect(oilOpenBtns[0].nextElementSibling).toHaveAttribute("aria-label", "Consume a quantity of Olive Oil");
     // Mobile card quick-action group stays right-aligned when footer wraps.
     const cardList = screen.getByTestId("products-card-list");
     expect(within(cardList).getByRole("button", { name: "Quick open Olive Oil" }).parentElement).toHaveClass("ml-auto");
-    expect(within(cardList).getByRole("button", { name: "Quick consume Vinegar" }).parentElement).toHaveClass("ml-auto");
+    expect(within(cardList).getByRole("button", { name: "Consume a quantity of Vinegar" }).parentElement).toHaveClass("ml-auto");
     // Already-opened Vinegar hides Open but keeps Consume.
     expect(screen.queryByRole("button", { name: "Quick open Vinegar" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Quick consume Vinegar" }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole("button", { name: "Consume a quantity of Vinegar" }).length).toBeGreaterThanOrEqual(2);
     // Out-of-stock Salt shows neither Open nor Consume.
     expect(screen.queryByRole("button", { name: "Quick open Salt" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Quick consume Salt" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Consume a quantity of Salt" })).not.toBeInTheDocument();
 
     // Clicking Open disables both Open and Consume for Olive Oil while in flight.
     fireEvent.click(oilOpenBtns[0]);
@@ -2388,7 +2447,7 @@ describe("ProductsPage bulk Consume All", () => {
     for (const btn of screen.getAllByRole("button", { name: "Quick open Olive Oil" })) {
       expect(btn).toBeDisabled();
     }
-    for (const btn of screen.getAllByRole("button", { name: "Quick consume Olive Oil" })) {
+    for (const btn of screen.getAllByRole("button", { name: "Consume a quantity of Olive Oil" })) {
       expect(btn).toBeDisabled();
     }
 
@@ -2423,7 +2482,7 @@ describe("ProductsPage bulk Consume All", () => {
     renderProductsPageWithLayout("/?status=all");
     await screen.findByTestId("products-table");
     expect(screen.queryByRole("button", { name: "Quick open Olive Oil" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Quick consume Olive Oil" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Consume a quantity of Olive Oil" })).not.toBeInTheDocument();
   });
 
   it("supports bulk Open in More menu (including when quick actions are disabled) with partial failure and batch Undo", async () => {

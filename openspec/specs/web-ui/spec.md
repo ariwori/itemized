@@ -827,19 +827,17 @@ All sortable column header buttons in the desktop Products table (`Product`, `Ca
 - **THEN** the column header label and sort icon transition to white (`dark:hover:text-white`) against the dark table background
 
 ### Requirement: Quick inline actions with undo toast on list views
-When `quick_actions_enabled` is enabled (default `true`), list views SHALL render one-tap inline quick actions on mobile cards (footer row) and in a trailing desktop action column:
-- On inventory lists: **`Open`** (`PackageOpen` icon, calling `POST /api/products/{id}/open-next`) to the left of **`Consume`** whenever `unopened_count > 0` (even when `default_due_days_on_open` is unset), omitted when `unopened_count === 0` so **`Consume`** stays vertically aligned across desktop rows; and **`Consume`** when `in_stock_count > 0` (calling `POST /api/products/{id}/consume-next`). On mobile cards, the inline quick-action group SHALL remain right-aligned even when the card footer wraps onto a second line on narrow viewports. Both buttons for a product SHALL be disabled while either inline action for that product is in flight.
-- On the unified Shopping `List` tab: **`Add to Cart`** (staging the needed quantity into `In Cart` with `details_confirmed = false`).
-
-Clicking **`Open`** on an inventory list SHALL keep the user on the list, open any returned `pdf_urls` for browser PDF printing, surface any `print_warnings` without dismissing the Undo toast, refresh inventory queries and sidebar counts, and display an 8-second Undo toast whose **`Undo`** button calls `PATCH /api/items/{id}` restoring `opened_on_date` and `due_on_date` from `previous`. Clicking **`Consume`** SHALL continue to show an 8-second Undo toast backed by `PATCH /api/items/{id}` with `{"consumed_on_date": null}`.
+With `quick_actions_enabled`, inventory mobile cards and the desktop action column SHALL show inline Open and Consume actions; Shopping lists SHALL show Add to Cart. Open opens the next-due unopened item. Consume opens one quantity dialog for 1, 2, 3, or a custom quantity, records the used disposition, and replaces any separate quantity button. Successful stock actions SHALL offer an eight-second Undo notice.
 
 #### Scenario: Quick consuming a product from mobile card or desktop row
 - **WHEN** a user with `quick_actions_enabled: true` clicks `Consume` on an in-stock product in an inventory list
-- **THEN** the browser remains on the inventory list (does not navigate to `/products/:id`), calls `POST /api/products/{id}/consume-next`, refreshes the product list and sidebar counts, and displays a toast naming the consumed product (and location when present) with an `Undo` button
+- **THEN** the browser remains on the inventory list and opens a quantity dialog defaulting to 1, with 1, 2, 3, and custom quantity choices
+- **AND** confirming calls `POST /api/products/{id}/consume-quantity` with the chosen quantity, refreshes the product list and sidebar counts, and displays an 8-second toast naming the consumed product with an `Undo` button
+- **AND** the row provides no separate quantity button
 
 #### Scenario: Undoing a quick consume restores the item
-- **WHEN** a user clicks `Undo` on the quick-consume toast
-- **THEN** the application calls `PATCH /api/items/{id}` with `{"consumed_on_date": null}`, refreshes the product list and sidebar counts, and dismisses the toast
+- **WHEN** a user clicks `Undo` on the row consume toast
+- **THEN** the application calls `POST /api/items/consumption-batches/{batchId}/undo`, refreshes the product list and sidebar counts, and dismisses the toast
 
 #### Scenario: Quick opening an unopened product from mobile card or desktop row
 - **WHEN** a user with `quick_actions_enabled: true` clicks `Open` on a product with `unopened_count > 0` in an inventory list (whether or not `default_due_days_on_open` is set)
@@ -874,7 +872,7 @@ Clicking **`Open`** on an inventory list SHALL keep the user on the list, open a
 - **THEN** inline `Open` and `Consume` buttons are hidden across mobile product cards and the trailing action column is omitted from the desktop inventory table, while both actions remain accessible via selection checkboxes and the bulk action bar
 
 ### Requirement: Bulk Mark Spoiled action on inventory lists
-Inventory list views SHALL keep row quick-consume defaulting to `"used"` with a clean `Undo`-only toast, and SHALL provide **Mark Spoiled** inside the `ProductsBulkBar` `More` overflow menu when at least one selected product has `in_stock_count > 0`, consuming each selected product's next-due item with `{"reason": "spoiled"}` and showing the standard `Undo` toast.
+Inventory list views SHALL provide **Mark Spoiled** inside the `ProductsBulkBar` `More` overflow menu when at least one selected product has `in_stock_count > 0`, consuming each selected product's next-due item with `{"reason": "spoiled"}` and showing the standard `Undo` toast.
 
 #### Scenario: Marking selected inventory products spoiled from the bulk More menu
 - **WHEN** a user selects one or more in-stock products on an inventory list (such as `Overdue`), opens the `More` menu on the bulk action bar (or mobile bottom dock sheet), and selects **Mark Spoiled**

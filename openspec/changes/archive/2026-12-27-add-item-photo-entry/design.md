@@ -1,0 +1,3 @@
+The Add Item modal reuses the purchase photo panel in the browser and sends approved item data through the existing purchase workflow. OCR continues to run locally. AI vision sends photos only when chosen by the user and configured on the server.
+
+The panel compares recognized values with existing variants of the open product. It normalizes equivalent units, requires an exact flavor match for a flavored variant, and leaves the selection to the user when the saved data or recognized values conflict. The selected variant and item metadata enter the form on Apply. Quantity, purchase location, and the existing product remain controlled by the item form.

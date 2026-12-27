@@ -1,0 +1,1 @@
+- **Filled cover thumbnails.** Inventory lists, the product detail header, and stock boards now show covers in square board-style tiles that the image fills.

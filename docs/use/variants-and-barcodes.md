@@ -22,6 +22,12 @@ Products represent the generic household item you track (such as *Tomatoes, Dice
 
 You can also assign or change the variant on existing in-stock items using the bulk selection bar on the Product detail page.
 
+For products used unit by unit, count stock in individual units. If both packages contain the same product variant, assign both barcodes to that variant. An egg box barcode can suggest 10 eggs and a six-box case barcode can suggest 60. **Consume by quantity** then deducts individual eggs.
+
+Use variant names to distinguish choices such as Plain 250 mL and Strawberry 250 mL. Assign each flavor its own barcode. Under **Measurement → Count**, choose a specific unit such as bottle, bag, box, or roll. Photo intake can suggest both the number and the printed unit, and unit prices compare purchases with the same count unit.
+
+In **Add Item**, open **Photo intake** to read packaging with **Local OCR** or configured **AI vision**. A unique match for the flavor and package size is preselected. Review the variant, expiration date, and shelf life, then select **Apply** before saving the item.
+
 ## Merging duplicate products
 
 If you accidentally created two products for the same item (for example, *Black Beans* and *Beans, Black*):

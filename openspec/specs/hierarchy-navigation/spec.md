@@ -75,7 +75,6 @@ When enabled by its host form or workflow, the hierarchical drill-down selector 
 - **WHEN** a user opens a hierarchical drill-down selector that does not enable inline creation (such as a parent picker while editing a category or location)
 - **THEN** no `+ Create` action is rendered when search yields no matches
 
-
 ### Requirement: Persistent sibling sorting of locations and categories
 The taxonomy management lists SHALL support pointer and touch drag handles and keyboard arrow-key reordering of nodes within the same parent. Moving a node SHALL carry its descendants without changing any parent relationships. Ordering SHALL be saved atomically for the entire sibling group and reflected in hierarchy navigation and dropdowns. Unranked siblings SHALL follow manually ranked siblings in name order.
 
@@ -92,3 +91,99 @@ The taxonomy management lists SHALL support pointer and touch drag handles and k
 - **WHEN** a taxonomy list is filtered
 - **THEN** reorder handles are disabled until the filter is cleared
 - **AND** a save whose sibling set no longer matches the database is rejected without partial updates; the list restores/refetches its order and reports the failure
+
+### Requirement: Location stock board
+The location list and location detail page SHALL offer a standalone board whose cards group unconsumed items by product and actual storage location. Cards SHALL show the available quantity, the cover thumbnail when present, and the nearest tracked due date when present. The board SHALL use one grid ordered by nearest due date, showing overdue and due-within-seven-days hints alongside dates without separate lanes.
+
+#### Scenario: View stock in a refrigerator and its drawers
+- **WHEN** a user opens the stock board for a location with sublocations
+- **THEN** the board includes that location and its descendants by default
+- **AND** a user can restrict the board to the selected location
+- **AND** stock in different storage locations appears on separate cards
+- **AND** signed-in and read-only cards show the location path relative to the board location, wrapping long names without truncation
+- **AND** stock directly at the board location shows that location's name
+- **AND** both headers use the location name as the title without a separate board label
+
+#### Scenario: Act on one storage location
+- **WHEN** a user opens an item or confirms a quantity to consume from a board card
+- **THEN** the action applies only to eligible items of that product at the location on the card, using the existing earliest-due selection rules
+- **AND** the board refreshes and offers undo for both opening an item and quantity consumption
+
+### Requirement: Read-only location board links
+The system SHALL let a signed-in administrator create and revoke a read-only board link in board management. Each link SHALL require a random token and restrict access to one configured IP address or network. Administrators SHALL be able to set an expiration of up to 30 days or explicitly choose no expiration. The system SHALL store only a hash of the link token. The system SHALL allow HTTP from private source addresses and require HTTPS for other sources.
+
+#### Scenario: View a shared location board without a login
+- **WHEN** a visitor presents an active share token over HTTPS from the configured network
+- **THEN** the guest board displays the shared location's aggregate inventory and the configured sublocation scope
+- **AND** the guest has no stock actions or access to private inventory APIs
+
+#### Scenario: Reject requests outside the link's authorization
+- **WHEN** the token is missing, expired, or revoked, or the source address is outside the link's network
+- **THEN** the board API returns no inventory data
+- **AND** forwarded source information is accepted only from explicitly configured proxy peers
+
+#### Scenario: Create a permanent read-only link
+- **WHEN** an administrator explicitly creates a link without an expiration
+- **THEN** the link remains listed as active until revoked or its location is removed
+- **AND** access still requires the share token, permitted transport, and a source address within the configured network
+
+#### Scenario: Access a shared board over HTTP on a private network
+- **WHEN** a visitor presents an active share token over HTTP from a private address within the allowed source network
+- **THEN** the shared board returns the configured read-only inventory
+- **AND** an HTTP request from a non-private address is rejected even if the token and configured network would otherwise allow it
+
+#### Scenario: Scan a newly created board link
+- **WHEN** an administrator creates a read-only board link
+- **THEN** board management shows a QR code for the same URL offered for copying
+- **AND** manually opening and scanning the link use the same authorization and revocation rules
+
+### Requirement: Stock board selection in board management
+Board Management SHALL be restricted to administrators eligible to manage read-only links and SHALL only provide sharing controls. Signed-in users SHALL be able to open a location stock board from Locations independently of sharing permissions.
+
+#### Scenario: Open an inventory board without a share
+- **WHEN** a signed-in user selects the board link on a location
+- **THEN** a new tab presents that location's stock board without the regular application navigation
+- **AND** the user can return to Locations and use stock actions without loading the share listing
+
+#### Scenario: Switch locations within a stock board
+- **WHEN** a signed-in user selects another location on the board
+- **THEN** the same tab displays only the selected location's stock with the previous sublocation preference
+- **AND** the URL reflects the new location and controls for the previous location disappear
+- **AND** read-only links have no location switcher
+
+#### Scenario: Manage read-only links
+- **WHEN** an eligible administrator opens Board Management
+- **THEN** they can choose a location and scope, issue a link with a QR code, list active shares, and revoke them
+- **AND** this page does not offer an editable board
+
+### Requirement: Read-only board cover thumbnails
+Read-only boards SHALL display available product cover thumbnails with an icon fallback and SHALL authorize each image request using the share token, lifetime, source, transport, and current stock scope.
+
+#### Scenario: Recognize a shared product
+- **WHEN** a visitor loads an authorized board with a covered product
+- **THEN** its card can show the generated thumbnail without granting access to the original image, private product details, or inventory actions
+
+#### Scenario: Deny a thumbnail outside the share
+- **WHEN** the link is unavailable, the cover is sensitive, or no in-scope stock references that cover
+- **THEN** the thumbnail endpoint returns no image
+
+### Requirement: Shared board refresh
+Visitors SHALL be able to refresh a shared board manually. The page SHALL also refresh 60 seconds after the previous request completes and avoid overlapping requests.
+
+#### Scenario: Refresh between automatic updates
+- **WHEN** a visitor presses Refresh
+- **THEN** the current inventory remains visible while the page loads the latest stock for that same share
+- **AND** the control is disabled during the request and the next automatic refresh waits 60 seconds
+
+#### Scenario: Unavailable link
+- **WHEN** a refresh is denied with HTTP 403
+- **THEN** the page clears the cards and stops automatic requests
+- **AND** the visitor can retry manually, while temporary network errors also allow automatic retries
+
+### Requirement: Stock board action undo
+Signed-in stock boards SHALL offer undo for their most recent opening or consumption action and SHALL dismiss the undo notice after eight seconds.
+
+#### Scenario: Undo the latest board action
+- **WHEN** a signed-in user opens an item or consumes stock from a card
+- **THEN** a notice offers to undo that operation, and undoing an opening restores the previous open and due dates
+- **AND** the notice dismisses after eight seconds or when a newer action replaces it

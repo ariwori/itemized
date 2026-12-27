@@ -79,6 +79,10 @@ func main() {
 	srv.AuthMode = haConfig.AuthMode
 	srv.HATrustedProxies = haConfig.TrustedProxies
 	srv.HAAppSlug = haConfig.AppSlug
+	srv.BoardTrustedProxies, err = api.ParseBoardTrustedProxies(os.Getenv("BOARD_TRUSTED_PROXIES"))
+	if err != nil {
+		log.Fatal(err)
+	}
 	srv.WarnShadowedBaseURL(context.Background())
 
 	bgCtx, bgCancel := context.WithCancel(context.Background())

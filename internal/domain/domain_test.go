@@ -592,3 +592,23 @@ func TestCalculateUnitPriceWithItemMeasurementAndUnitOnlyDefault(t *testing.T) {
 func itemMeasFloat(v float64) Measurement {
 	return Measurement{WeightValue: floatPtr(v), WeightUnit: strPtr("lb")}
 }
+
+func TestSpecificCountUnitPrices(t *testing.T) {
+	bottles := Measurement{CountValue: floatPtr(6), CountUnit: strPtr("bottle")}
+	if err := ValidateMeasurement(bottles); err != nil {
+		t.Fatalf("six bottles should be a valid measurement: %v", err)
+	}
+	price := int64(1800)
+	unitPrice := CalculateUnitPrice(&price, bottles, Measurement{}, Measurement{CountUnit: strPtr("box")})
+	if unitPrice == nil || unitPrice.Unit != "bottle" || unitPrice.Cents != 300 {
+		t.Fatalf("six bottles at 1800 should cost 300 per bottle, got %+v", unitPrice)
+	}
+	if converted, ok := ConvertUnitPrice(unitPrice, "bottle"); !ok || converted.Cents != 300 {
+		t.Fatalf("same count unit should compare: got %v, %v", converted, ok)
+	}
+	for _, target := range []string{"box", "ct", "ml"} {
+		if _, ok := ConvertUnitPrice(unitPrice, target); ok {
+			t.Errorf("a price per bottle cannot be compared per %s", target)
+		}
+	}
+}

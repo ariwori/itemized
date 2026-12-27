@@ -2630,6 +2630,58 @@ describe("BarcodeScanner and ScannerDrawer", () => {
     expect(screen.getByRole("button", { name: "Confirm & Add (1)" })).toBeInTheDocument();
   });
 
+  it("consumes a scanned variant by quantity and undoes the batch", async () => {
+    const requests: { path: string; body: unknown }[] = [];
+    const json = (body: unknown) => new Response(JSON.stringify(body));
+
+    vi.stubGlobal("fetch", vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === "/api/scan/resolve") return json({
+        kind: "barcode",
+        variant_id: 9,
+        variant_name: "Free-range",
+        barcode: { barcode: "012345678905", default_quantity: 10 },
+        product: { id: 7, name: "Eggs" },
+        items: [
+          { id: 1, product_id: 7, product_name: "Eggs", variant_id: 9, variant_name: "Free-range" },
+          { id: 2, product_id: 7, product_name: "Eggs", variant_id: 9, variant_name: "Free-range" },
+          { id: 3, product_id: 7, product_name: "Eggs", variant_id: 9, variant_name: "Free-range" },
+          { id: 4, product_id: 7, product_name: "Eggs", variant_id: 10, variant_name: "Organic" },
+        ],
+      });
+      if (init?.method === "POST") {
+        requests.push({ path, body: init.body ? JSON.parse(String(init.body)) : undefined });
+        if (path.endsWith("/consume-quantity")) {
+          return json({ batch_id: "eggs-batch", consumed_count: 2, available_count: 1 });
+        }
+        if (path.endsWith("/undo")) return json({ restored_count: 2 });
+      }
+      return json({});
+    }));
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <ScannerDrawer open initialMode="consume" onClose={() => {}} categories={[]} locations={[]} />
+      </QueryClientProvider>
+    );
+    const scanInput = screen.getByLabelText("Barcode or search input");
+    fireEvent.change(scanInput, { target: { value: "012345678905" } });
+    fireEvent.submit(scanInput.closest("form")!);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Consume by quantity" }));
+    expect(screen.getByText(/Available stock 3/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "2" }));
+    const form = screen.getByRole("spinbutton", { name: "Quantity" }).closest("form")!;
+    fireEvent.submit(form);
+    await screen.findByText("Consumed 2 items");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByText("Action undone.");
+    expect(requests).toEqual([
+      { path: "/api/products/7/consume-quantity", body: { quantity: 2, variant_id: 9, reason: "used" } },
+      { path: "/api/items/consumption-batches/eggs-batch/undo", body: undefined },
+    ]);
+  });
+
   it("resets purchase quantity to 1 when starting a new unknown-barcode or text-search purchase before submitting", async () => {
     vi.stubGlobal(
       "fetch",

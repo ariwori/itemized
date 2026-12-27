@@ -28,6 +28,7 @@ Settings marked **Editable in UI** can be changed anytime under the **Admin** pa
 | `PGID` | `1000` | `100` | No | [Unraid Community Apps](unraid.md) |
 | `BASE_URL` | *(request host)* | `https://itemized.example.com` | Only when unset | [Reverse proxy and TLS](README.md#3-reverse-proxy-and-tls) |
 | `TRUST_PROXY` | `false` | `true` | No | [Reverse proxy and TLS](README.md#3-reverse-proxy-and-tls) |
+| `BOARD_TRUSTED_PROXIES` | *(empty)* | `127.0.0.1/32` | No | [Read-only board links](#read-only-board-links) |
 | `BASE_PATH` | `/` | `/itemized` | No | [Subpath and Home Assistant Ingress](README.md#subpath-and-home-assistant-ingress) |
 | `TRUST_INGRESS_HEADER` | `false` | `true` | No | [Subpath and Home Assistant Ingress](README.md#subpath-and-home-assistant-ingress) |
 | `AUTH_MODE` | `local` | `home_assistant` | No | [Home Assistant mode](README.md#home-assistant-mode) |
@@ -50,6 +51,14 @@ Settings marked **Editable in UI** can be changed anytime under the **Admin** pa
 | `DEMO_RESET_INTERVAL` | `1h` | `30m` | No | [Demo mode](../get-started/demo-mode.md) |
 | `DISABLE_UPDATE_CHECK` | `false` | `true` | Only when unset | [Updates and privacy](README.md#updates-and-privacy) |
 | `DEFAULT_LANGUAGE` | *(auto / browser)* | `de` or `auto` | Only when unset | [Settings overview](../configure/settings.md) |
+
+### Read-only board links
+
+Every read-only link has an allowed client IP address or CIDR. Board sharing permits HTTP for verified private client addresses (IPv4 private ranges and IPv6 unique local addresses) and requires HTTPS for other addresses. HTTP transmits the share token and stock data without encryption.
+
+Behind a reverse proxy, set `BOARD_TRUSTED_PROXIES` to the proxy peer IP addresses or CIDRs, separated by commas. For a proxy on the same host connecting over IPv4 loopback, use `127.0.0.1/32`. Use the proxy's address here and the viewers' network in Board Management.
+
+Configure the proxy to set `X-Forwarded-Proto` to the viewer's protocol (`https` or `http`) and append the connecting client's address to `X-Forwarded-For`. itemized selects the first untrusted address from the right of that chain. Restrict direct access to the backend port to the proxy network. [MDN on forwarded addresses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For)
 
 ### Custom field images
 

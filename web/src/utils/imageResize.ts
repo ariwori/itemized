@@ -3,6 +3,7 @@ export const RECEIPT_IMAGE_JPEG_QUALITY = 0.82;
 
 interface ResizeOptions {
   maxEdge?: number;
+  reencode?: boolean;
   quality?: number;
   /** Base filename used when the source file has no usable name. */
   fallbackName?: string;
@@ -58,7 +59,7 @@ function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob 
 /**
  * Downscales an image so its longest edge is at most `maxEdge`, encoding the
  * result as a JPEG. Returns the original file unchanged when no resize is
- * needed or when Canvas APIs are unavailable/unusable.
+ * needed (unless reencode is enabled) or when Canvas APIs are unavailable/unusable.
  */
 export async function downscaleImage(file: File, options: ResizeOptions = {}): Promise<File> {
   const maxEdge = options.maxEdge ?? RECEIPT_IMAGE_MAX_EDGE;
@@ -70,11 +71,11 @@ export async function downscaleImage(file: File, options: ResizeOptions = {}): P
     const loaded = await loadImageSource(file);
     try {
       const longestEdge = Math.max(loaded.width, loaded.height);
-      if (!loaded.width || !loaded.height || longestEdge <= maxEdge) {
+      if (!loaded.width || !loaded.height || (!options.reencode && longestEdge <= maxEdge)) {
         return file;
       }
 
-      const scale = maxEdge / longestEdge;
+      const scale = Math.min(1, maxEdge / longestEdge);
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(loaded.width * scale));
       canvas.height = Math.max(1, Math.round(loaded.height * scale));

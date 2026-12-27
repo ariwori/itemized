@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { Camera, X } from "lucide-react";
 import {
   apiFetch,
+  type AuthStatus,
   CategoryCustomField,
   fetchCategoryFields,
   invalidateInventoryQueries,
@@ -35,6 +36,8 @@ import {
 } from "../MeasurementFields";
 import { ModalSheet } from "../ModalBackdrop";
 import { PurchaseItemForm } from "../shopping/PurchaseItemForm";
+import { ProductPhotoIntake, type ProductPhotoDraft } from "../shopping/ProductPhotoIntake";
+import type { PackagedShelfLife } from "../../utils/productPhotoDates";
 
 interface AddItemModalProps {
   product: Product;
@@ -61,7 +64,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
   onClose,
   onAdded,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const printersEnabled = usePrintersEnabled();
   const currencyCode = useCurrencyCode();
@@ -118,6 +121,13 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
   const [secondBarcodeQty, setSecondBarcodeQty] = useState(1);
   const [variantMeasurement, setVariantMeasurement] = useState<MeasurementDraft>(EMPTY_MEASUREMENT);
 
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [shelfLife, setShelfLife] = useState<PackagedShelfLife>();
+  const { data: photoStatus } = useQuery({
+    queryKey: ["auth-status"],
+    queryFn: () => apiFetch<AuthStatus>("/api/auth/status"),
+    enabled: photoOpen,
+  });
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const userEditedItemMeasRef = useRef(false);
@@ -126,14 +136,13 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        if (!submitting) {
-          onClose();
-        }
+        if (photoOpen) setPhotoOpen(false);
+        else if (!submitting) onClose();
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [submitting, onClose]);
+  }, [submitting, photoOpen, onClose]);
 
   useEffect(() => {
     if (dueManuallyEdited || product.disable_due_date) return;
@@ -158,9 +167,37 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
     product.default_due_days_on_freeze,
   ]);
 
+  const handleVariantChange = (id: number | null) => {
+    setVariantId(id);
+    if (id != null) {
+      setVariantName("");
+      setVariantCustomFieldDraft({});
+    }
+    if (product.use_item_measurements && !userEditedItemMeasRef.current) {
+      const match = variants.find((variant) => variant.id === id) ?? null;
+      setItemMeasurement(resolveItemMeasurementDraft(product, match));
+    }
+  };
+
+  const applyPhotoDraft = (draft: ProductPhotoDraft) => {
+    if (draft.variantId != null && variants.some((variant) => variant.id === draft.variantId)) {
+      handleVariantChange(draft.variantId);
+    }
+    if (product.use_item_measurements && hasPositiveMeasurement(draft.measurement)) {
+      userEditedItemMeasRef.current = true;
+      setItemMeasurement(draft.measurement);
+    }
+    if (!product.disable_due_date && draft.expirationDate) {
+      setDueManuallyEdited(true);
+      setDueOn(draft.expirationDate);
+    }
+    if (draft.shelfLife) setShelfLife(draft.shelfLife);
+    setPhotoOpen(false);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || photoOpen) return;
     setErrorMsg(null);
 
     if (!purchaseLocId) {
@@ -277,6 +314,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
         purchased_on_date: purchasedOn || undefined,
         ...(product.disable_due_date ? {} : { due_on_date: dueOn || undefined }),
         quantity,
+        ...(shelfLife ? { shelf_life: shelfLife } : {}),
         name: itemName.trim() || undefined,
         notes: notes.trim() || undefined,
         ...(Object.keys(cfPayload).length > 0 ? { custom_fields: cfPayload } : {}),
@@ -338,138 +376,167 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
             </div>
           )}
 
-          <PurchaseItemForm
-            formId="add-item-modal-form"
-            hideSubmit
-            heading={product.name}
-            destination="immediate"
-            creatingNew={false}
-            onSubmit={(e) => void handleSubmit(e)}
-            printersEnabled={printersEnabled}
-            categories={[]}
-            locations={locations}
-            onCreateLocation={onCreateLocation}
-            newProdName=""
-            onNewProdNameChange={() => {}}
-            newProdCatId={0}
-            onNewProdCatIdChange={() => {}}
-            newProdLocId={0}
-            onNewProdLocIdChange={() => {}}
-            newProdDueDays=""
-            onNewProdDueDaysChange={() => {}}
-            newProdUseAvg={true}
-            onNewProdUseAvgChange={() => {}}
-            newProdMeasurement={EMPTY_MEASUREMENT}
-            onNewProdMeasurementChange={() => {}}
-            quantity={quantity}
-            onQuantityChange={setQuantity}
-            purchasedOn={purchasedOn}
-            onPurchasedOnChange={setPurchasedOn}
-            dueOn={dueOn}
-            onDueOnChange={(val) => {
-              setDueOn(val);
-              setDueManuallyEdited(true);
-            }}
-            disableDueDate={Boolean(product.disable_due_date)}
-            labelPrintMode={labelPrintMode}
-            onLabelPrintModeChange={setLabelPrintMode}
-            goingToFreezer={false}
-            onGoingToFreezerChange={() => {}}
-            purchaseLocId={purchaseLocId}
-            onPurchaseLocIdChange={(id) => {
-              setPurchaseLocId(id);
-              if (!id || id === product.default_location_id) {
-                setSetAsDefaultLocation(false);
+          {photoOpen ? (
+            <ProductPhotoIntake
+              open
+              allowAI={photoStatus?.receipt_scan_enabled === true && !photoStatus.demo_mode}
+              allowCover={false}
+              productName={product.name}
+              variantContext={{ product, variants }}
+              disableDates={product.disable_due_date}
+              onApply={applyPhotoDraft}
+              onClose={() => setPhotoOpen(false)}
+            />
+          ) : (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setPhotoOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 px-3 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
+            >
+              <Camera className="size-4" aria-hidden="true" />
+              {t("photoIntake.title")}
+            </button>
+          )}
+
+          {!photoOpen && shelfLife && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+              <span>{t("photoIntake.shelfLife")} · {new Intl.NumberFormat(i18n.language, {
+                style: "unit",
+                unit: shelfLife.unit.slice(0, -1),
+                unitDisplay: "long",
+              }).format(shelfLife.value)}</span>
+              <button type="button" disabled={submitting} onClick={() => setShelfLife(undefined)} className="underline disabled:opacity-50">
+                {t("common.clear")}
+              </button>
+            </div>
+          )}
+
+          <div hidden={photoOpen}>
+            <PurchaseItemForm
+              formId="add-item-modal-form"
+              hideSubmit
+              heading={product.name}
+              destination="immediate"
+              creatingNew={false}
+              onSubmit={(e) => void handleSubmit(e)}
+              printersEnabled={printersEnabled}
+              categories={[]}
+              locations={locations}
+              onCreateLocation={onCreateLocation}
+              newProdName=""
+              onNewProdNameChange={() => {}}
+              newProdCatId={0}
+              onNewProdCatIdChange={() => {}}
+              newProdLocId={0}
+              onNewProdLocIdChange={() => {}}
+              newProdDueDays=""
+              onNewProdDueDaysChange={() => {}}
+              newProdUseAvg={true}
+              onNewProdUseAvgChange={() => {}}
+              newProdMeasurement={EMPTY_MEASUREMENT}
+              onNewProdMeasurementChange={() => {}}
+              quantity={quantity}
+              onQuantityChange={setQuantity}
+              purchasedOn={purchasedOn}
+              onPurchasedOnChange={setPurchasedOn}
+              dueOn={dueOn}
+              onDueOnChange={(val) => {
+                setDueOn(val);
+                setDueManuallyEdited(true);
+              }}
+              disableDueDate={Boolean(product.disable_due_date)}
+              labelPrintMode={labelPrintMode}
+              onLabelPrintModeChange={setLabelPrintMode}
+              goingToFreezer={false}
+              onGoingToFreezerChange={() => {}}
+              purchaseLocId={purchaseLocId}
+              onPurchaseLocIdChange={(id) => {
+                setPurchaseLocId(id);
+                if (!id || id === product.default_location_id) {
+                  setSetAsDefaultLocation(false);
+                }
+              }}
+              defaultLocationId={product.default_location_id}
+              productName={product.name}
+              setAsDefaultLocation={setAsDefaultLocation}
+              onSetAsDefaultLocationChange={setSetAsDefaultLocation}
+              stores={stores}
+              storeId={storeId}
+              onStoreIdChange={setStoreId}
+              onStoreCreated={onStoreCreated}
+              itemPriceInput={itemPriceInput}
+              onItemPriceInputChange={setItemPriceInput}
+              priceMode={priceMode}
+              onPriceModeChange={setPriceMode}
+              currencyCode={currencyCode}
+              useItemMeasurements={Boolean(product.use_item_measurements)}
+              itemMeasurement={itemMeasurement}
+              onItemMeasurementChange={(next) => {
+                userEditedItemMeasRef.current = true;
+                setItemMeasurement(next);
+              }}
+              notes={notes}
+              onNotesChange={setNotes}
+              showItemName={Boolean(product.use_item_names)}
+              itemName={itemName}
+              onItemNameChange={setItemName}
+              itemCustomFields={itemCustomFields}
+              itemCustomFieldValues={customFieldDraft}
+              onItemCustomFieldChange={(key, value) =>
+                setCustomFieldDraft((prev) => ({ ...prev, [key]: value }))
               }
-            }}
-            defaultLocationId={product.default_location_id}
-            productName={product.name}
-            setAsDefaultLocation={setAsDefaultLocation}
-            onSetAsDefaultLocationChange={setSetAsDefaultLocation}
-            stores={stores}
-            storeId={storeId}
-            onStoreIdChange={setStoreId}
-            onStoreCreated={onStoreCreated}
-            itemPriceInput={itemPriceInput}
-            onItemPriceInputChange={setItemPriceInput}
-            priceMode={priceMode}
-            onPriceModeChange={setPriceMode}
-            currencyCode={currencyCode}
-            useItemMeasurements={Boolean(product.use_item_measurements)}
-            itemMeasurement={itemMeasurement}
-            onItemMeasurementChange={(next) => {
-              userEditedItemMeasRef.current = true;
-              setItemMeasurement(next);
-            }}
-            notes={notes}
-            onNotesChange={setNotes}
-            showItemName={Boolean(product.use_item_names)}
-            itemName={itemName}
-            onItemNameChange={setItemName}
-            itemCustomFields={itemCustomFields}
-            itemCustomFieldValues={customFieldDraft}
-            onItemCustomFieldChange={(key, value) =>
-              setCustomFieldDraft((prev) => ({ ...prev, [key]: value }))
-            }
-            productCustomFields={productCustomFields}
-            variantCustomFieldValues={variantCustomFieldDraft}
-            onVariantCustomFieldChange={(key, value) =>
-              setVariantCustomFieldDraft((prev) => ({ ...prev, [key]: value }))
-            }
-            inheritedProductCustomFields={product.custom_fields}
-            inheritedProductSensitiveFieldsSet={product.sensitive_fields_set}
-            variants={variants}
-            variantId={variantId}
-            onVariantIdChange={(id) => {
-              setVariantId(id);
-              if (id != null) {
-                setVariantName("");
-                setVariantCustomFieldDraft({});
+              productCustomFields={productCustomFields}
+              variantCustomFieldValues={variantCustomFieldDraft}
+              onVariantCustomFieldChange={(key, value) =>
+                setVariantCustomFieldDraft((prev) => ({ ...prev, [key]: value }))
               }
-              if (product.use_item_measurements && !userEditedItemMeasRef.current) {
-                const match = id != null ? variants.find((v) => v.id === id) ?? null : null;
-                setItemMeasurement(resolveItemMeasurementDraft(product, match));
-              }
-            }}
-            showVariantSelectorInline={true}
-            showVariantSection={showVariantSection}
-            onToggleVariantSection={() => setShowVariantSection((v) => !v)}
-            variantName={variantName}
-            onVariantNameChange={setVariantName}
-            primaryBarcode={primaryBarcode}
-            onPrimaryBarcodeChange={setPrimaryBarcode}
-            primaryBarcodeQty={primaryBarcodeQty}
-            onPrimaryBarcodeQtyChange={setPrimaryBarcodeQty}
-            secondBarcode={secondBarcode}
-            onSecondBarcodeChange={setSecondBarcode}
-            secondBarcodeQty={secondBarcodeQty}
-            onSecondBarcodeQtyChange={setSecondBarcodeQty}
-            variantMeasurement={variantMeasurement}
-            onVariantMeasurementChange={(next) => {
-              setVariantMeasurement(next);
-              if (
-                product.use_item_measurements &&
-                variantId == null &&
-                !userEditedItemMeasRef.current
-              ) {
-                setItemMeasurement(
-                  hasPositiveMeasurement(next) ? next : measurementFromEntity(product)
-                );
-              }
-            }}
-            submitLabel={submitting ? t("items.addModal.adding") : t("items.addModal.submit", { count: quantity })}
-            submitDisabled={submitting || !purchaseLocId}
-          />
+              inheritedProductCustomFields={product.custom_fields}
+              inheritedProductSensitiveFieldsSet={product.sensitive_fields_set}
+              variants={variants}
+              variantId={variantId}
+              onVariantIdChange={handleVariantChange}
+              showVariantSelectorInline={true}
+              showVariantSection={showVariantSection}
+              onToggleVariantSection={() => setShowVariantSection((v) => !v)}
+              variantName={variantName}
+              onVariantNameChange={setVariantName}
+              primaryBarcode={primaryBarcode}
+              onPrimaryBarcodeChange={setPrimaryBarcode}
+              primaryBarcodeQty={primaryBarcodeQty}
+              onPrimaryBarcodeQtyChange={setPrimaryBarcodeQty}
+              secondBarcode={secondBarcode}
+              onSecondBarcodeChange={setSecondBarcode}
+              secondBarcodeQty={secondBarcodeQty}
+              onSecondBarcodeQtyChange={setSecondBarcodeQty}
+              variantMeasurement={variantMeasurement}
+              onVariantMeasurementChange={(next) => {
+                setVariantMeasurement(next);
+                if (
+                  product.use_item_measurements &&
+                  variantId == null &&
+                  !userEditedItemMeasRef.current
+                ) {
+                  setItemMeasurement(
+                    hasPositiveMeasurement(next) ? next : measurementFromEntity(product)
+                  );
+                }
+              }}
+              submitLabel={submitting ? t("items.addModal.adding") : t("items.addModal.submit", { count: quantity })}
+              submitDisabled={submitting || photoOpen || !purchaseLocId}
+            />
+          </div>
         </div>
 
         <div
+          hidden={photoOpen}
           data-testid="add-item-modal-footer"
           className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-950"
         >
           <button
             type="submit"
             form="add-item-modal-form"
-            disabled={submitting || !purchaseLocId}
+            disabled={submitting || photoOpen || !purchaseLocId}
             className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-indigo-500"
           >
             {submitting ? t("items.addModal.adding") : t("items.addModal.submit", { count: quantity })}

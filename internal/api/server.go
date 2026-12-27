@@ -65,6 +65,9 @@ type Server struct {
 	PairingPollLimiter     *loginRateLimiter
 	DemoUPCLimiter         *loginRateLimiter
 	DemoLLMLimiter         *loginRateLimiter
+	BoardShareLimiter      *loginRateLimiter
+	BoardImageLimiter      *loginRateLimiter
+	BoardTrustedProxies    []netip.Prefix
 	DemoMode               bool
 	DemoManager            *demo.Manager
 	TrustProxy             bool
@@ -112,6 +115,8 @@ func NewServer(conn *sql.DB, staticFS fs.FS) *Server {
 		LoginLimiter:        newLoginRateLimiter(defaultLoginRateLimit, defaultLoginRateWindow),
 		PairingStartLimiter: newLoginRateLimiter(defaultPairingStartRateLim, defaultPairingRateLimWindow),
 		PairingPollLimiter:  newLoginRateLimiter(defaultPairingPollRateLim, defaultPairingRateLimWindow),
+		BoardShareLimiter:   newLoginRateLimiter(60, time.Minute),
+		BoardImageLimiter:   newLoginRateLimiter(240, time.Minute),
 		TrustProxy:          strings.EqualFold(strings.TrimSpace(os.Getenv("TRUST_PROXY")), "true"),
 		BasePath:            "/",
 		AuthMode:            AuthModeLocal,
@@ -143,6 +148,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/auth/oidc/callback", s.handleOIDCCallback)
 	mux.HandleFunc("POST /api/auth/pairing", s.handleStartPairing)
 	mux.HandleFunc("POST /api/auth/pairing/poll", s.handlePollPairing)
+	mux.HandleFunc("GET /api/shared-board", s.handleReadSharedBoard)
+	mux.HandleFunc("GET /api/shared-board/thumbnails/{id}", s.handleSharedBoardThumbnail)
 
 	// Protected API routes
 	authed := http.NewServeMux()
@@ -221,12 +228,18 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("POST /api/locations", s.handleCreateLocation)
 	authed.HandleFunc("PUT /api/locations/reorder", s.handleReorderLocations)
 	authed.HandleFunc("GET /api/locations/{id}", s.handleGetLocation)
+	authed.HandleFunc("GET /api/locations/{id}/board", s.handleGetLocationBoard)
+	authed.Handle("GET /api/board-shares", s.boardShareAdmin(s.handleListBoardShares))
+	authed.Handle("POST /api/board-shares", s.boardShareAdmin(s.handleCreateBoardShare))
+	authed.Handle("DELETE /api/board-shares/{id}", s.boardShareAdmin(s.handleRevokeBoardShare))
 	authed.HandleFunc("PATCH /api/locations/{id}", s.handleUpdateLocation)
 	authed.HandleFunc("DELETE /api/locations/{id}", s.handleDeleteLocation)
 	authed.HandleFunc("POST /api/locations/{id}/print-label", s.handlePrintLocationLabel)
 
 	// Custom field images
 	authed.HandleFunc("POST /api/custom-field-images", s.handleUploadCustomFieldImage)
+	authed.HandleFunc("POST /api/product-cover-images", s.handleUploadProductCover)
+	authed.HandleFunc("POST /api/workflows/purchase/recognize-photos", s.handleRecognizeProductPhotos)
 	authed.HandleFunc("GET /api/custom-field-images/{id}", s.handleGetCustomFieldImage)
 
 	// Products, Variants, Barcodes
@@ -242,6 +255,7 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("DELETE /api/products/{id}", s.handleDeleteProduct)
 	authed.HandleFunc("POST /api/products/{id}/toggle-shopping-list", s.handleToggleShoppingList)
 	authed.HandleFunc("POST /api/products/{id}/consume-next", s.handleConsumeNextProductItem)
+	authed.HandleFunc("POST /api/products/{id}/consume-quantity", s.handleConsumeProductQuantity)
 	authed.HandleFunc("POST /api/products/{id}/open-next", s.handleOpenNextProductItem)
 	authed.HandleFunc("POST /api/products/{id}/consume-all", s.handleConsumeAllProductItems)
 	authed.HandleFunc("POST /api/products/{id}/print-label", s.handlePrintProductLabel)
@@ -257,6 +271,7 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("PATCH /api/items/{id}", s.handleUpdateItem)
 	authed.HandleFunc("DELETE /api/items/{id}", s.handleDeleteItem)
 	authed.HandleFunc("POST /api/items/{id}/consume", s.handleConsumeItem)
+	authed.HandleFunc("POST /api/items/consumption-batches/{batchID}/undo", s.handleUndoConsumptionBatch)
 	authed.HandleFunc("POST /api/items/{id}/open", s.handleOpenItem)
 	authed.HandleFunc("POST /api/items/{id}/transfer", s.handleTransferItem)
 	authed.HandleFunc("POST /api/items/{id}/print-label", s.handlePrintItemLabel)
@@ -400,8 +415,11 @@ func (s *Server) spaHandler() http.Handler {
 		if clean != "" {
 			if f, err := s.StaticFS.Open(clean); err == nil {
 				_ = f.Close()
-				if clean == "sw.js" {
+				switch {
+				case clean == "sw.js":
 					w.Header().Set("Cache-Control", "no-cache")
+				case strings.HasPrefix(clean, "ocr/"):
+					w.Header().Set("Cache-Control", "public, max-age=86400")
 				}
 				fileServer.ServeHTTP(w, r)
 				return
@@ -415,6 +433,10 @@ func (s *Server) spaHandler() http.Handler {
 		shell := s.transformSPAShell(string(indexBytes), basepath.BasePathFromContext(r.Context()))
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
+		if strings.TrimSuffix(r.URL.Path, "/") == "/shared-board" {
+			w.Header().Set("Referrer-Policy", "no-referrer")
+			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+		}
 		w.Header().Set("Vary", "X-Ingress-Path")
 		_, _ = w.Write([]byte(shell))
 	})
@@ -1395,26 +1417,26 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 		"default_label_print_mode":    s.defaultLabelPrintMode(ctx),
 		"default_printer_id":          s.resolvedHouseholdDefaultPrinterID(ctx),
 		"audit_interval_days":         s.auditIntervalDays(ctx),
-		"app_version":            updateRes.AppVersion,
-		"update_check_enabled":   updateRes.Enabled,
-		"update_check_source":    updateRes.Source,
-		"update_latest_version":  updateRes.LatestVersion,
-		"update_release_url":     updateRes.ReleaseURL,
-		"update_checked_at":      updateRes.CheckedAt,
-		"oidc_issuer":            oidcCfg.Issuer,
-		"oidc_client_id":         oidcCfg.ClientID,
-		"oidc_has_secret":        oidcCfg.ClientSecret != "",
-		"oidc_scopes":            oidcCfg.Scopes,
-		"oidc_groups_claim":      oidcCfg.GroupsClaim,
-		"oidc_admin_group":       oidcCfg.AdminGroup,
-		"oidc_auto_provision":    oidcCfg.AutoProvision,
-		"oidc_force":             oidcCfg.ForceActive(),
-		"llm_managed":            llmManaged,
-		"llm_provider":           llmProvider,
-		"llm_model":              llmModel,
-		"llm_receipt_model":      llmReceiptModel,
-		"llm_base_url":           llmBaseURL,
-		"llm_has_api_key":        llmCfg.APIKey != "",
+		"app_version":                 updateRes.AppVersion,
+		"update_check_enabled":        updateRes.Enabled,
+		"update_check_source":         updateRes.Source,
+		"update_latest_version":       updateRes.LatestVersion,
+		"update_release_url":          updateRes.ReleaseURL,
+		"update_checked_at":           updateRes.CheckedAt,
+		"oidc_issuer":                 oidcCfg.Issuer,
+		"oidc_client_id":              oidcCfg.ClientID,
+		"oidc_has_secret":             oidcCfg.ClientSecret != "",
+		"oidc_scopes":                 oidcCfg.Scopes,
+		"oidc_groups_claim":           oidcCfg.GroupsClaim,
+		"oidc_admin_group":            oidcCfg.AdminGroup,
+		"oidc_auto_provision":         oidcCfg.AutoProvision,
+		"oidc_force":                  oidcCfg.ForceActive(),
+		"llm_managed":                 llmManaged,
+		"llm_provider":                llmProvider,
+		"llm_model":                   llmModel,
+		"llm_receipt_model":           llmReceiptModel,
+		"llm_base_url":                llmBaseURL,
+		"llm_has_api_key":             llmCfg.APIKey != "",
 	})
 }
 
@@ -1533,28 +1555,28 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	allowed := map[string]bool{
-		"base_url":               true,
-		"timezone":               true,
-		"due_date_average_count": true,
+		"base_url":                 true,
+		"timezone":                 true,
+		"due_date_average_count":   true,
 		"currency_code":            true,
 		"default_language":         !s.DemoMode,
 		"default_label_print_mode": true,
 		"default_printer_id":       true,
 		"audit_interval_days":      true,
-		"update_check_enabled":   !s.DemoMode && s.UpdateChecker != nil,
-		"oidc_issuer":            !s.DemoMode,
-		"oidc_client_id":         !s.DemoMode,
-		"oidc_client_secret":     !s.DemoMode,
-		"oidc_scopes":            !s.DemoMode,
-		"oidc_groups_claim":      !s.DemoMode,
-		"oidc_admin_group":       !s.DemoMode,
-		"oidc_auto_provision":    !s.DemoMode,
-		"oidc_force":             !s.DemoMode,
-		"llm_provider":           !s.DemoMode,
-		"llm_model":              !s.DemoMode,
-		"llm_receipt_model":      !s.DemoMode,
-		"llm_api_key":            !s.DemoMode,
-		"llm_base_url":           !s.DemoMode,
+		"update_check_enabled":     !s.DemoMode && s.UpdateChecker != nil,
+		"oidc_issuer":              !s.DemoMode,
+		"oidc_client_id":           !s.DemoMode,
+		"oidc_client_secret":       !s.DemoMode,
+		"oidc_scopes":              !s.DemoMode,
+		"oidc_groups_claim":        !s.DemoMode,
+		"oidc_admin_group":         !s.DemoMode,
+		"oidc_auto_provision":      !s.DemoMode,
+		"oidc_force":               !s.DemoMode,
+		"llm_provider":             !s.DemoMode,
+		"llm_model":                !s.DemoMode,
+		"llm_receipt_model":        !s.DemoMode,
+		"llm_api_key":              !s.DemoMode,
+		"llm_base_url":             !s.DemoMode,
 	}
 
 	if rawCur, hasCur := req["currency_code"]; hasCur {

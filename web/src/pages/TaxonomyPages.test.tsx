@@ -3,6 +3,7 @@ import { act, render, screen, fireEvent, waitFor, within } from "@testing-librar
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CategoriesPage, LocationsPage, LocationDetailPage } from "./TaxonomyPages";
+import { AppRoutes } from "../App";
 import { ScannerControlContext } from "../components/Layout";
 import type { Category, Location } from "../api";
 
@@ -997,6 +998,87 @@ describe("Location audit freshness", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Audit" }));
     expect(openScanner).toHaveBeenCalledWith("inventory", { defaultLocationId: 2 });
+  });
+
+  it("links to an independent board from a location detail page", async () => {
+    const location = { id: 2, name: "Fridge", hierarchy_name: "Kitchen > Fridge" };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url === "/api/locations") return Response.json({ locations: [location] });
+      if (url === "/api/locations/2") return Response.json({ location, items: [] });
+      return Response.json({});
+    }));
+    renderWithProviders(
+      <Routes><Route path="/locations/:id" element={<LocationDetailPage />} /></Routes>,
+      ["/locations/2"]
+    );
+    const board = await screen.findByRole("link", { name: "Open Stock Board · Kitchen > Fridge" });
+    expect(board).toHaveAttribute("href", "/locations/2?view=board");
+    expect(board).toHaveAttribute("target", "_blank");
+    expect(board).toHaveAttribute("rel", "noopener");
+  });
+
+  it("switches standalone board locations, keeps scope and consumes only from the card's location", async () => {
+    const location: Location = { id: 2, name: "Fridge", parent_id: null, is_freezer: false, hierarchy_name: "Fridge" };
+    const pantry = { ...location, id: 4, name: "Pantry", hierarchy_name: "Kitchen > Pantry" };
+    const card = {
+      product_id: 91, product_name: "Eggs", cover_image_id: "egg-cover",
+      location_id: 3, location_name: "Fridge > Drawer", quantity: 4, unopened_count: 4,
+      next_due_on_date: "2026-12-25", status: "overdue",
+    };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/auth/status") return Response.json({ user: { id: 1, role: "member" } });
+      if (url === "/api/locations") return Response.json({ locations: [location, pantry] });
+      if (url === "/api/locations/4/board?scope=direct") {
+        return Response.json({ location: pantry, cards: [{ ...card, product_name: "Pasta", location_id: 4, location_name: pantry.hierarchy_name }] });
+      }
+      if (url === "/api/locations/2/board") return Response.json({ location, cards: [card] });
+      if (url === "/api/locations/2/board?scope=direct") return Response.json({ location, cards: [] });
+      if (url === "/api/products/91/consume-quantity") {
+        return Response.json({ batch_id: "eggs-batch", consumed_count: 2, available_count: 2 });
+      }
+      if (url === "/api/items/consumption-batches/eggs-batch/undo") {
+        return Response.json({ restored_count: 2 });
+      }
+      return Response.json({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithProviders(<AppRoutes />, ["/locations/2?view=board"]);
+
+    const eggs = await screen.findByRole("article");
+    expect(within(eggs).getByRole("link", { name: "Eggs" })).toHaveAttribute("href", "/products/91");
+    expect(eggs.querySelector("img")).toHaveAttribute("src", "/api/custom-field-images/egg-cover?thumbnail=1");
+    expect(screen.getByRole("link", { name: "Back to Locations" })).toHaveAttribute("href", "/locations");
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.queryByText("Stock Board")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Audit" })).not.toBeInTheDocument();
+    expect(within(eggs).getByText("Drawer")).toBeInTheDocument();
+    expect(screen.queryByText("Fridge > Drawer")).not.toBeInTheDocument();
+    expect(within(eggs).getByText("Overdue")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Overdue/ })).not.toBeInTheDocument();
+
+    fireEvent.click(within(eggs).getByRole("button", { name: "Consume" }));
+    const confirm = screen.getByRole("dialog");
+    fireEvent.click(within(confirm).getByRole("button", { name: "2" }));
+    fireEvent.click(within(confirm).getByRole("button", { name: "Consume" }));
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/products/91/consume-quantity", expect.objectContaining({
+      body: JSON.stringify({ quantity: 2, location_id: 3 }),
+    }));
+    fireEvent.click(undo);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/items/consumption-batches/eggs-batch/undo", expect.anything()));
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include sublocations" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/locations/2/board?scope=direct", expect.anything());
+      expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Location" }), { target: { value: "4" } });
+    const pasta = await screen.findByRole("link", { name: "Pasta" });
+    expect(within(pasta.closest("article")!).getByText("Pantry")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Include sublocations" })).not.toBeChecked();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Kitchen > Pantry");
+    expect(screen.queryByText("Eggs")).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/board-shares", expect.anything());
   });
 
   it("displays item.name alongside product_name on /locations/:id", async () => {

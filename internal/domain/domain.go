@@ -22,7 +22,10 @@ var (
 		"in": true, "ft": true, "yd": true, "mi": true,
 	}
 	ValidCountUnits = map[string]bool{
-		"ct": true,
+		"ct": true, "piece": true, "sheet": true, "slice": true, "grain": true,
+		"stick": true, "bar": true, "block": true, "tube": true,
+		"bottle": true, "can": true, "bag": true, "pack": true, "box": true,
+		"case": true, "bucket": true, "roll": true, "pair": true, "set": true,
 	}
 )
 

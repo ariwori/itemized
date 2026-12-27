@@ -4,7 +4,9 @@
   "version": "1.24.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/prepare-ocr-runtime.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/prepare-ocr-runtime.mjs",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "docs:build": "tsx scripts/docs/build.ts",
@@ -14,9 +16,11 @@
     "i18n:check": "tsx scripts/i18n/check.ts"
   },
   "dependencies": {
+    "@paddleocr/paddleocr-js": "0.4.2",
     "@tanstack/react-query": "^5.66.0",
     "i18next": "^27.2.16",
     "lucide-react": "^0.475.0",
+    "onnxruntime-web": "1.24.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-i18next": "^18.0.4",

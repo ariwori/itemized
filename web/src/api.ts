@@ -162,31 +162,37 @@ export interface CustomFieldImageUploadResponse {
   };
 }
 
-export function customFieldImageUrl(id: string): string {
-  return withBase(`/api/custom-field-images/${encodeURIComponent(id)}`);
+// Shared boards must use their own bearer token even in a signed-in browser.
+export function fetchSharedBoard(token: string, signal: AbortSignal, coverId?: string) {
+  const suffix = coverId ? `/thumbnails/${encodeURIComponent(coverId)}` : "";
+  return fetch(withBase(`/api/shared-board${suffix}`), {
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: "omit",
+    cache: "no-store",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    signal,
+  });
 }
 
-export async function uploadCustomFieldImage(file: File): Promise<CustomFieldImageUploadResponse> {
+export function customFieldImageUrl(id: string, thumbnail = false): string {
+  return withBase(`/api/custom-field-images/${encodeURIComponent(id)}${thumbnail ? "?thumbnail=1" : ""}`);
+}
+
+export function uploadCustomFieldImage(file: File): Promise<CustomFieldImageUploadResponse> {
   const form = new FormData();
   form.append("file", file, file.name || "image.jpg");
-  const res = await fetch(withBase("/api/custom-field-images"), {
-    method: "POST",
-    credentials: "include",
-    body: form,
-  });
-  const text = await res.text();
-  let data: Record<string, unknown> = {};
-  if (text) {
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { error: text };
-    }
+  return apiFetch("/api/custom-field-images", { method: "POST", headers: {}, body: form });
+}
+
+export function uploadProductCoverImage(source: File | string): Promise<CustomFieldImageUploadResponse> {
+  const form = new FormData();
+  if (typeof source === "string") {
+    form.append("source_image_id", source);
+  } else {
+    form.append("file", source, source.name || "cover.jpg");
   }
-  if (!res.ok) {
-    throw new ApiError(res.status, (data.error as string) || res.statusText, data);
-  }
-  return data as unknown as CustomFieldImageUploadResponse;
+  return apiFetch("/api/product-cover-images", { method: "POST", headers: {}, body: form });
 }
 
 export interface Location {
@@ -233,6 +239,7 @@ export interface DepletionForecast {
 
 export interface Product {
   id: number;
+  cover_image_id?: string;
   legacy_uuid?: string;
   name: string;
   category_id: number;
@@ -333,8 +340,9 @@ export interface OpenItemResponse {
 }
 
 /** Open the soonest-due unopened in-stock item of a product. */
-export function openNextProductItem(productId: number): Promise<OpenItemResponse> {
-  return apiFetch<OpenItemResponse>(`/api/products/${productId}/open-next`, {
+export function openNextProductItem(productId: number, locationId?: number): Promise<OpenItemResponse> {
+  const scope = locationId === undefined ? "" : `?location_id=${locationId}`;
+  return apiFetch<OpenItemResponse>(`/api/products/${productId}/open-next${scope}`, {
     method: "POST",
   });
 }
@@ -362,6 +370,27 @@ export function consumeNextProductItem(
     method: "POST",
     body: JSON.stringify({ reason }),
   });
+}
+
+export interface QuantityConsumption {
+  batch_id: string;
+  consumed_count: number;
+  available_count: number;
+}
+
+export function consumeProductQuantity(
+  productId: number,
+  quantity: number,
+  options: { variantId?: number; locationId?: number; reason?: "used" | "spoiled" } = {}
+): Promise<QuantityConsumption> {
+  return apiFetch<QuantityConsumption>(`/api/products/${productId}/consume-quantity`, {
+    method: "POST",
+    body: JSON.stringify({ quantity, variant_id: options.variantId, location_id: options.locationId, reason: options.reason }),
+  });
+}
+
+export function undoConsumptionBatch(batchId: string): Promise<{ restored_count: number }> {
+  return apiFetch(`/api/items/consumption-batches/${encodeURIComponent(batchId)}/undo`, { method: "POST" });
 }
 
 export interface ConsumeAllItemsResponse {

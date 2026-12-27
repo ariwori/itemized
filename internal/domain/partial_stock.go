@@ -99,6 +99,9 @@ func CalculateItemDepletionForecast(item OpenedItemInput, samples []ConsumptionS
 				if !sOk || sDim != itemDim || sBase <= 0 {
 					continue
 				}
+				if itemDim == "count" && *s.Measurement.CountUnit != *item.Measurement.CountUnit {
+					continue
+				}
 				days := daysBetween(s.OpenedOn, s.ConsumedOn)
 				if days < 1 {
 					days = 1

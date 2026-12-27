@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -244,6 +245,8 @@ func (s *Server) resolveLocationByToken(ctx context.Context, token string) (*Loc
 
 func (s *Server) handlePurchaseWorkflow(w http.ResponseWriter, r *http.Request) {
 	var req struct {
+		CoverImageID         json.RawMessage    `json:"cover_image_id"`
+		ShelfLife            *packagedShelfLife `json:"shelf_life"`
 		ProductID            *int64         `json:"product_id"`
 		NewProduct           *productInput  `json:"new_product"`
 		Name                 *string        `json:"name"`
@@ -284,6 +287,11 @@ func (s *Server) handlePurchaseWorkflow(w http.ResponseWriter, r *http.Request) 
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	if !req.ShelfLife.valid() {
+		writeError(w, http.StatusUnprocessableEntity, "invalid shelf_life")
+		return
+	}
+
 	if req.ProductID == nil && req.NewProduct == nil {
 		writeError(w, http.StatusUnprocessableEntity, "product_id or new_product is required")
 		return
@@ -397,6 +405,17 @@ func (s *Server) handlePurchaseWorkflow(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
+	cover := req.CoverImageID
+	if cover == nil && req.NewProduct != nil && (req.ProductID == nil || *req.ProductID <= 0) {
+		cover = req.NewProduct.CoverImageID
+	}
+	previousCover, err := updateProductCoverTx(r.Context(), tx, productID, cover)
+	if err != nil {
+		writeProductCoverError(w, err)
+		return
+	}
+	detachedImages = append(detachedImages, previousCover)
+
 	itemCFOps, err := s.prepareCustomFieldOps(r.Context(), tx, prodCatID, "item_custom_field_values", "item_id", 0, customFieldScopeItem, req.CustomFields)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -481,15 +500,16 @@ func (s *Server) handlePurchaseWorkflow(w http.ResponseWriter, r *http.Request) 
 	purchStr := purchDate.Format(domain.DateLayout)
 
 	itemName := trimOptionalString(req.Name)
+	shelfValue, shelfUnit := req.ShelfLife.columns()
 	var createdIDs []int64
 	for i := 0; i < req.Quantity; i++ {
 		insertArgs := append([]any{productID, itemName, variantID, locID, req.StoreID, req.PriceCents, purchStr, req.DueOnDate, trimOptionalString(req.Notes)}, measurementArgs(itemMeasurement)...)
-		insertArgs = append(insertArgs, now, now)
+		insertArgs = append(insertArgs, now, now, shelfValue, shelfUnit)
 		res, err := tx.ExecContext(r.Context(), `
 			INSERT INTO items (product_id, name, variant_id, location_id, store_id, price_cents, purchased_on_date, due_on_date, notes,
 				volume_value, volume_unit, weight_value, weight_unit, length_value, length_unit, count_value, count_unit,
-				created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				created_at, updated_at, shelf_life_value, shelf_life_unit)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		`, insertArgs...)
 		if err != nil {
 			writeError(w, http.StatusUnprocessableEntity, "unable to create item")

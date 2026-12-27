@@ -1,0 +1,1 @@
+- **Cleaner board locations.** Board cards now omit the board location from their location label and show only the sublocation; stock directly at the board location shows its name.

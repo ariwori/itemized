@@ -20,6 +20,7 @@ import (
 )
 
 type Item struct {
+	ShelfLife *packagedShelfLife `json:"shelf_life,omitempty"`
 	ID                 int64          `json:"id"`
 	LegacyUUID         *string        `json:"legacy_uuid,omitempty"`
 	ProductID          int64          `json:"product_id"`
@@ -63,7 +64,7 @@ func (s *Server) listItemsByProduct(ctx context.Context, productID int64, includ
 		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
-		       i.created_at, i.updated_at
+		       i.created_at, i.updated_at, i.shelf_life_value, i.shelf_life_unit
 		FROM items i
 		JOIN products p ON p.id = i.product_id
 		LEFT JOIN variants v ON v.id = i.variant_id
@@ -86,7 +87,7 @@ func (s *Server) listRecentConsumedByProduct(ctx context.Context, productID int6
 		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
-		       i.created_at, i.updated_at
+		       i.created_at, i.updated_at, i.shelf_life_value, i.shelf_life_unit
 		FROM items i
 		JOIN products p ON p.id = i.product_id
 		LEFT JOIN variants v ON v.id = i.variant_id
@@ -104,7 +105,7 @@ func (s *Server) listItemsByLocation(ctx context.Context, locationID int64) ([]I
 		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
-		       i.created_at, i.updated_at
+		       i.created_at, i.updated_at, i.shelf_life_value, i.shelf_life_unit
 		FROM items i
 		JOIN products p ON p.id = i.product_id
 		LEFT JOIN variants v ON v.id = i.variant_id
@@ -122,7 +123,7 @@ func (s *Server) getItemByID(ctx context.Context, id int64) (*Item, error) {
 		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
-		       i.created_at, i.updated_at
+		       i.created_at, i.updated_at, i.shelf_life_value, i.shelf_life_unit
 		FROM items i
 		JOIN products p ON p.id = i.product_id
 		LEFT JOIN variants v ON v.id = i.variant_id
@@ -191,7 +192,8 @@ func (s *Server) queryItemsWith(ctx context.Context, q sqlQuerier, query string,
 	var list []Item
 	for rows.Next() {
 		var it Item
-		var lu, itemName, purch, opened, due, consumed, reason, remUpd, notes sql.NullString
+		var lu, itemName, purch, opened, due, consumed, reason, remUpd, notes, shelfUnit sql.NullString
+		var shelfValue sql.NullInt64
 		var vid, lid, sid, priceCents, remPct sql.NullInt64
 		var disableDue int
 		var volV, wtV, lenV, cntV sql.NullFloat64
@@ -201,7 +203,7 @@ func (s *Server) queryItemsWith(ctx context.Context, q sqlQuerier, query string,
 			&lid, &sid, &it.StoreName, &priceCents,
 			&purch, &opened, &due, &consumed, &reason, &remPct, &remUpd, &notes,
 			&volV, &volU, &wtV, &wtU, &lenV, &lenU, &cntV, &cntU,
-			&it.CreatedAt, &it.UpdatedAt,
+			&it.CreatedAt, &it.UpdatedAt, &shelfValue, &shelfUnit,
 		); err != nil {
 			return nil, err
 		}
@@ -225,6 +227,7 @@ func (s *Server) queryItemsWith(ctx context.Context, q sqlQuerier, query string,
 		it.PurchasedOnDate = nullStrPtr(purch)
 		it.OpenedOnDate = nullStrPtr(opened)
 		it.DueOnDate = nullStrPtr(due)
+		it.ShelfLife = buildShelfLife(shelfValue, shelfUnit)
 		it.ConsumedOnDate = nullStrPtr(consumed)
 		it.ConsumedReason = nullStrPtr(reason)
 		it.RemainingPercent = nullIntPtr(remPct)
@@ -455,7 +458,7 @@ func (s *Server) handleListItems(w http.ResponseWriter, r *http.Request) {
 		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
-		       i.created_at, i.updated_at
+		       i.created_at, i.updated_at, i.shelf_life_value, i.shelf_life_unit
 		FROM items i
 		JOIN products p ON p.id = i.product_id
 		LEFT JOIN variants v ON v.id = i.variant_id
@@ -1107,11 +1110,22 @@ func (s *Server) handleConsumeItem(w http.ResponseWriter, r *http.Request) {
 	}
 	today := todayUTC().Format(domain.DateLayout)
 	now := db.NowUTC()
-	if _, err := s.DB.ExecContext(r.Context(), `UPDATE items SET consumed_on_date = ?, consumed_reason = ?, updated_at = ? WHERE id = ?`, today, reason, now, id); err != nil {
+	result, err := s.DB.ExecContext(r.Context(), `UPDATE items SET consumed_on_date = ?, consumed_reason = ?, updated_at = ? WHERE id = ? AND consumed_on_date IS NULL`, today, reason, now, id)
+	if err != nil {
 		writeInternalError(w, "consume item update", err)
 		return
 	}
-	updated, _ := s.getItemByID(r.Context(), id)
+	updated, err := s.getItemByID(r.Context(), id)
+	if err != nil {
+		writeInternalError(w, "consume item reload", err)
+		return
+	}
+	if count, _ := result.RowsAffected(); count == 0 {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"item": updated, "previous": updated, "already_consumed": true,
+		})
+		return
+	}
 	s.publishInventoryChanged()
 	s.publishShoppingChanged("shopping_updated")
 	writeJSON(w, http.StatusOK, map[string]any{"item": updated, "previous": prev, "already_consumed": false})
@@ -1160,8 +1174,13 @@ func (s *Server) handleConsumeNextProductItem(w http.ResponseWriter, r *http.Req
 
 	today := todayUTC().Format(domain.DateLayout)
 	now := db.NowUTC()
-	if _, err := s.DB.ExecContext(r.Context(), `UPDATE items SET consumed_on_date = ?, consumed_reason = ?, updated_at = ? WHERE id = ?`, today, reason, now, nextID); err != nil {
+	result, err := s.DB.ExecContext(r.Context(), `UPDATE items SET consumed_on_date = ?, consumed_reason = ?, updated_at = ? WHERE id = ? AND consumed_on_date IS NULL`, today, reason, now, nextID)
+	if err != nil {
 		writeInternalError(w, "consume next update item", err)
+		return
+	}
+	if count, _ := result.RowsAffected(); count == 0 {
+		writeError(w, http.StatusConflict, "stock changed, try again")
 		return
 	}
 	updated, err := s.getItemByID(r.Context(), nextID)
@@ -1207,7 +1226,7 @@ func (s *Server) handleConsumeAllProductItems(w http.ResponseWriter, r *http.Req
 		       i.purchased_on_date, i.opened_on_date, i.due_on_date, i.consumed_on_date, i.consumed_reason, i.remaining_percent, i.remaining_updated_at, i.notes,
 		       i.volume_value, i.volume_unit, i.weight_value, i.weight_unit,
 		       i.length_value, i.length_unit, i.count_value, i.count_unit,
-		       i.created_at, i.updated_at
+		       i.created_at, i.updated_at, i.shelf_life_value, i.shelf_life_unit
 		FROM items i
 		JOIN products p ON p.id = i.product_id
 		LEFT JOIN variants v ON v.id = i.variant_id
@@ -1273,7 +1292,9 @@ func (s *Server) handleConsumeAllProductItems(w http.ResponseWriter, r *http.Req
 	})
 }
 
-func (s *Server) openUnopenedItem(ctx context.Context, r *http.Request, prev *Item, p *Product) (*Item, []string, []string, error) {
+var errOpenLocationStockChanged = errors.New("stock changed, refresh and try again")
+
+func (s *Server) openUnopenedItem(ctx context.Context, r *http.Request, prev *Item, p *Product, locationID *int64) (*Item, []string, []string, error) {
 	today := todayUTC()
 	nextDue := prev.DueOnDate
 	if !p.DisableDueDate {
@@ -1285,8 +1306,24 @@ func (s *Server) openUnopenedItem(ctx context.Context, r *http.Request, prev *It
 	}
 	openStr := today.Format(domain.DateLayout)
 	now := db.NowUTC()
-	if _, err := s.DB.ExecContext(ctx, `UPDATE items SET opened_on_date = ?, due_on_date = ?, updated_at = ? WHERE id = ?`, openStr, nextDue, now, prev.ID); err != nil {
+	result, err := s.DB.ExecContext(ctx, `
+		UPDATE items SET opened_on_date = ?, due_on_date = ?, updated_at = ?
+		WHERE id = ? AND (? IS NULL OR (
+			product_id = ? AND location_id = ? AND consumed_on_date IS NULL
+			AND NULLIF(opened_on_date, '') IS NULL AND due_on_date IS ?
+		))
+	`, openStr, nextDue, now, prev.ID, locationID, p.ID, locationID, prev.DueOnDate)
+	if err != nil {
 		return nil, nil, nil, err
+	}
+	if locationID != nil {
+		count, err := result.RowsAffected()
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if count == 0 {
+			return nil, nil, nil, errOpenLocationStockChanged
+		}
 	}
 	updated, err := s.getItemByID(ctx, prev.ID)
 	if err != nil {
@@ -1329,7 +1366,7 @@ func (s *Server) handleOpenItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updated, warnings, pdfURLs, err := s.openUnopenedItem(r.Context(), r, prev, p)
+	updated, warnings, pdfURLs, err := s.openUnopenedItem(r.Context(), r, prev, p, nil)
 	if err != nil {
 		writeInternalError(w, "open item update", err)
 		return
@@ -1349,6 +1386,15 @@ func (s *Server) handleOpenNextProductItem(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "invalid product id")
 		return
 	}
+	var locationID *int64
+	if raw := r.URL.Query().Get("location_id"); raw != "" {
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id <= 0 {
+			writeError(w, http.StatusBadRequest, "invalid location id")
+			return
+		}
+		locationID = &id
+	}
 	p, err := s.getProductByID(r.Context(), productID)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "product not found")
@@ -1363,9 +1409,10 @@ func (s *Server) handleOpenNextProductItem(w http.ResponseWriter, r *http.Reques
 		SELECT i.id FROM items i
 		JOIN products p ON p.id = i.product_id
 		WHERE i.product_id = ? AND i.consumed_on_date IS NULL AND (i.opened_on_date IS NULL OR i.opened_on_date = '')
+		      AND (? IS NULL OR i.location_id = ?)
 		ORDER BY CASE WHEN p.disable_due_date != 0 OR i.due_on_date IS NULL OR i.due_on_date = '' THEN 1 ELSE 0 END, CASE WHEN p.disable_due_date != 0 THEN '' ELSE COALESCE(i.due_on_date, '') END ASC, i.id ASC
 		LIMIT 1
-	`, productID).Scan(&nextID)
+	`, productID, locationID, locationID).Scan(&nextID)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusConflict, "no unopened in-stock items to open")
 		return
@@ -1376,12 +1423,20 @@ func (s *Server) handleOpenNextProductItem(w http.ResponseWriter, r *http.Reques
 	}
 
 	prev, err := s.getItemByID(r.Context(), nextID)
+	if locationID != nil && errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusConflict, errOpenLocationStockChanged.Error())
+		return
+	}
 	if err != nil {
 		writeInternalError(w, "open next load item", err)
 		return
 	}
 
-	updated, warnings, pdfURLs, err := s.openUnopenedItem(r.Context(), r, prev, p)
+	updated, warnings, pdfURLs, err := s.openUnopenedItem(r.Context(), r, prev, p, locationID)
+	if errors.Is(err, errOpenLocationStockChanged) {
+		writeError(w, http.StatusConflict, err.Error())
+		return
+	}
 	if err != nil {
 		writeInternalError(w, "open next update item", err)
 		return

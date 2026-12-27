@@ -72,7 +72,8 @@ type unitSpec struct {
 
 // unitSpecs maps every supported measurement unit (and scaled comparison unit)
 // to its dimension and multiplier into that dimension's base unit
-// (grams for weight, milliliters for volume, meters for length, each for count).
+// (grams for weight, milliliters for volume, meters for length). Count units
+// retain their own base and are handled by unitInfo.
 var unitSpecs = map[string]unitSpec{
 	// Weight (base: grams)
 	"mg":        {dimension: "weight", baseFactor: 0.001},
@@ -105,9 +106,6 @@ var unitSpecs = map[string]unitSpec{
 	"ft": {dimension: "length", baseFactor: metersPerFoot},
 	"yd": {dimension: "length", baseFactor: metersPerFoot * 3},
 	"mi": {dimension: "length", baseFactor: metersPerFoot * 5280},
-
-	// Count (base: each)
-	"ct": {dimension: "count", baseFactor: 1},
 }
 
 var scaledUnitTargets = map[string]string{
@@ -124,6 +122,9 @@ var scaledUnitTargets = map[string]string{
 }
 
 func unitInfo(unit string) (dim string, factor float64, ok bool) {
+	if ValidCountUnits[unit] {
+		return "count", 1, true
+	}
 	spec, found := unitSpecs[unit]
 	if !found {
 		return "", 0, false
@@ -139,7 +140,7 @@ func PreferredUnitPriceUnit(unit string) string {
 	if mapped, ok := scaledUnitTargets[unit]; ok {
 		return mapped
 	}
-	if _, ok := unitSpecs[unit]; ok {
+	if _, _, ok := unitInfo(unit); ok {
 		return unit
 	}
 	return ""
@@ -155,20 +156,25 @@ func UnitDimension(unit string) string {
 	return dim
 }
 
-// ConvertUnitPrice converts a normalized UnitPrice to targetUnit when both share
-// the same measurement dimension.
-// Returns (nil, false) for nil inputs or cross-dimension/unknown units.
+// comparableUnits returns base factors for two units that can represent
+// the same quantity. Count units have no built-in conversion between them.
+func comparableUnits(source, target string) (srcFactor, dstFactor float64, ok bool) {
+	srcDim, srcFactor, srcOK := unitInfo(source)
+	dstDim, dstFactor, dstOK := unitInfo(target)
+	if !srcOK || !dstOK || srcDim != dstDim || (srcDim == "count" && source != target) {
+		return 0, 0, false
+	}
+	return srcFactor, dstFactor, true
+}
+
+// ConvertUnitPrice converts a normalized price to a compatible denominator.
 func ConvertUnitPrice(up *UnitPrice, targetUnit string) (*UnitPrice, bool) {
-	if up == nil || targetUnit == "" {
+	if up == nil {
 		return nil, false
 	}
-	srcDim, srcFactor, srcOk := unitInfo(up.Unit)
-	dstDim, dstFactor, dstOk := unitInfo(targetUnit)
-	if !srcOk || !dstOk || srcDim != dstDim || srcFactor <= 0 {
+	srcFactor, dstFactor, ok := comparableUnits(up.Unit, targetUnit)
+	if !ok {
 		return nil, false
-	}
-	if up.Unit == targetUnit {
-		return &UnitPrice{Cents: up.Cents, Unit: targetUnit}, true
 	}
 	return &UnitPrice{Cents: up.Cents * (dstFactor / srcFactor), Unit: targetUnit}, true
 }
@@ -201,8 +207,9 @@ func EffectiveMeasurementValueAndUnit(itemMeas, variantMeas, productMeas Measure
 }
 
 // MeasurementToBaseUnits converts m's effective positive measurement into its
-// dimension's canonical base unit (grams, milliliters, meters, or each).
-// Returns ok=false when no positive supported measurement is set.
+// dimension's canonical base unit (grams, milliliters, or meters). Count
+// values stay in their source unit. Returns false without a positive supported
+// measurement.
 func MeasurementToBaseUnits(m Measurement) (dim string, baseValue float64, ok bool) {
 	val, unit := EffectiveMeasurementValueAndUnit(m, Measurement{}, Measurement{})
 	if val == nil || unit == nil || *val <= 0 || *unit == "" {
@@ -276,27 +283,18 @@ func CalculateUnitPrice(priceCents *int64, itemMeas, variantMeas, productMeas Me
 	if effVal == nil || effUnit == nil || *effVal <= 0 {
 		return nil
 	}
-	effDim, effFactor, ok := unitInfo(*effUnit)
-	if !ok {
-		return nil
-	}
-
 	targetUnit := PreferredUnitPriceUnit(*effUnit)
-	if prodUnit := measurementUnit(productMeas); prodUnit != "" {
-		prodTarget := PreferredUnitPriceUnit(prodUnit)
-		if prodTarget != "" && UnitDimension(prodTarget) == effDim {
+	if prodTarget := PreferredUnitPriceUnit(measurementUnit(productMeas)); prodTarget != "" {
+		if _, _, compatible := comparableUnits(*effUnit, prodTarget); compatible {
 			targetUnit = prodTarget
 		}
 	}
 
-	_, targetFactor, ok := unitInfo(targetUnit)
-	if !ok || targetFactor <= 0 {
+	effFactor, targetFactor, ok := comparableUnits(*effUnit, targetUnit)
+	if !ok {
 		return nil
 	}
-	denom := *effVal
-	if *effUnit != targetUnit {
-		denom = *effVal * (effFactor / targetFactor)
-	}
+	denom := *effVal * (effFactor / targetFactor)
 	if denom <= 0 {
 		return nil
 	}

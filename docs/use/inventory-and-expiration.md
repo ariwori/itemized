@@ -1,6 +1,6 @@
 ---
 title: Inventory and expiration tracking
-summary: Track stock quantities, Due Soon and Overdue alerts, rolling-average due dates, one-tap quick-consume, and bulk item actions.
+summary: Track stock quantities, Due Soon and Overdue alerts, rolling-average due dates, quantity-based consumption, and bulk item actions.
 audience: user
 entry_point: use
 order: 1
@@ -24,6 +24,10 @@ Itemized tracks **Items** under each **Product** so you know what expires and wh
 
 Use sidebar filters for **In Stock**, **Shopping List**, **Due Soon**, **Overdue**, and **All Items**; filter by **Location** or **Category**, or sort by **Name**, **Soonest Due**, or **Stock Count**.
 
+## Product cover photo
+
+On the product form, upload a photo, take one on your phone, or choose a saved, non-sensitive product photo. Save the form to apply the photo, replace it, or remove it. Inventory lists and the product detail header show a square thumbnail filled by the cover photo. Select the photo on the product detail page to open it at full size.
+
 ## Due-date rules
 
 Product forms group all due-date controls into a single **Due Date Tracking** card:
@@ -34,9 +38,11 @@ Product forms group all due-date controls into a single **Due Date Tracking** ca
 
 ## Managing items
 
-List rows offer one-tap **Open** (when unopened stock exists) and **Consume** with **Undo** (**Settings → Account & Preferences** → **Quick Actions** scans QR labels instead). Bulk-select products for **Consume**, **Add to List**, or **More** (**Open**, **Consume All**, **Mark Spoiled**, **Add to Cart**, **Remove from List**, **Edit**, **Merge**, **Reclassify**, **Delete Product**). Bulk **Edit** updates shared category, default location, due-date, replenishment, and label settings—check fields to apply (differing values show **Varies**).
+List rows offer one-tap **Open** (when unopened stock exists) and **Consume** with **Undo** (**Settings → Account & Preferences** → **Quick Actions** scans QR labels instead). **Consume** opens a quantity dialog. Bulk-select products for **Consume**, **Add to List**, or **More** (**Open**, **Consume All**, **Mark Spoiled**, **Add to Cart**, **Remove from List**, **Edit**, **Merge**, **Reclassify**, **Delete Product**). Bulk **Edit** updates shared category, default location, due-date, replenishment, and label settings—check fields to apply (differing values show **Varies**).
 
 Open a product for metadata, **Measurement**, variants, barcodes, **Items in Stock**, **Price History**, and collapsible **Consumed History** (**Spoiled** / **Missing** badges and **Restore**). Select items for **Consume**, **Open**, **Transfer**, **Set Due Date**, **Set Variant**, **Reprint Labels**, or **Mark Spoiled**.
+
+Select **Consume** to choose 1, 2, 3, or enter a quantity. The earliest-due units are used first. **Undo** restores the whole batch.
 
 ## Partial stock tracking
 

@@ -93,61 +93,9 @@ func (s *Server) handleMatchReceipt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxReceiptTotalBytes+receiptBodyOverhead)
-	if err := r.ParseMultipartForm(maxReceiptTotalBytes); err != nil {
-		var maxErr *http.MaxBytesError
-		if errors.As(err, &maxErr) {
-			writeError(w, http.StatusRequestEntityTooLarge, "receipt upload too large")
-			return
-		}
-		writeError(w, http.StatusBadRequest, "invalid receipt upload")
+	images := readVisionPhotos(w, r, "receipt")
+	if images == nil {
 		return
-	}
-	if r.MultipartForm != nil {
-		defer r.MultipartForm.RemoveAll()
-	}
-
-	files := r.MultipartForm.File["files"]
-	if len(files) < 1 || len(files) > maxReceiptFiles {
-		writeError(w, http.StatusBadRequest, fmt.Sprintf("upload between 1 and %d receipt images", maxReceiptFiles))
-		return
-	}
-
-	images := make([]llm.ReceiptImage, 0, len(files))
-	var total int64
-	for _, fh := range files {
-		f, err := fh.Open()
-		if err != nil {
-			writeError(w, http.StatusBadRequest, "invalid receipt upload")
-			return
-		}
-		data, err := io.ReadAll(io.LimitReader(f, maxReceiptFileBytes+1))
-		_ = f.Close()
-		if err != nil {
-			writeError(w, http.StatusBadRequest, "invalid receipt upload")
-			return
-		}
-		if len(data) == 0 {
-			writeError(w, http.StatusBadRequest, "empty receipt image")
-			return
-		}
-		if len(data) > maxReceiptFileBytes {
-			writeError(w, http.StatusUnprocessableEntity, "receipt image exceeds 5 MiB")
-			return
-		}
-		mime := receiptImageMIME(data)
-		switch mime {
-		case "image/jpeg", "image/png", "image/webp":
-		default:
-			writeError(w, http.StatusUnprocessableEntity, "unsupported receipt image type")
-			return
-		}
-		total += int64(len(data))
-		if total > maxReceiptTotalBytes {
-			writeError(w, http.StatusUnprocessableEntity, "receipt upload exceeds 12 MiB")
-			return
-		}
-		images = append(images, llm.ReceiptImage{MIMEType: mime, Data: data})
 	}
 
 	input, err := s.loadReceiptInput(r.Context())
@@ -378,4 +326,65 @@ func receiptImageMIME(data []byte) string {
 		ct = strings.TrimSpace(ct[:idx])
 	}
 	return ct
+}
+
+func readVisionPhotos(w http.ResponseWriter, r *http.Request, subject string) []llm.ReceiptImage {
+	r.Body = http.MaxBytesReader(w, r.Body, maxReceiptTotalBytes+receiptBodyOverhead)
+	if err := r.ParseMultipartForm(maxReceiptTotalBytes); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeError(w, http.StatusRequestEntityTooLarge, subject+" upload too large")
+			return nil
+		}
+		writeError(w, http.StatusBadRequest, "invalid "+subject+" upload")
+		return nil
+	}
+	if r.MultipartForm != nil {
+		defer r.MultipartForm.RemoveAll()
+	}
+
+	files := r.MultipartForm.File["files"]
+	if len(files) < 1 || len(files) > maxReceiptFiles {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("upload between 1 and %d %s images", maxReceiptFiles, subject))
+		return nil
+	}
+
+	images := make([]llm.ReceiptImage, 0, len(files))
+	var total int64
+	for _, fh := range files {
+		f, err := fh.Open()
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid "+subject+" upload")
+			return nil
+		}
+		data, err := io.ReadAll(io.LimitReader(f, maxReceiptFileBytes+1))
+		_ = f.Close()
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid "+subject+" upload")
+			return nil
+		}
+		if len(data) == 0 {
+			writeError(w, http.StatusBadRequest, "empty "+subject+" image")
+			return nil
+		}
+		if len(data) > maxReceiptFileBytes {
+			writeError(w, http.StatusUnprocessableEntity, subject+" image exceeds 5 MiB")
+			return nil
+		}
+		mime := receiptImageMIME(data)
+		switch mime {
+		case "image/jpeg", "image/png", "image/webp":
+		default:
+			writeError(w, http.StatusUnprocessableEntity, "unsupported "+subject+" image type")
+			return nil
+		}
+		total += int64(len(data))
+		if total > maxReceiptTotalBytes {
+			writeError(w, http.StatusUnprocessableEntity, subject+" upload exceeds 12 MiB")
+			return nil
+		}
+		images = append(images, llm.ReceiptImage{MIMEType: mime, Data: data})
+	}
+
+	return images
 }

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, HelpCircle, Loader2, Plus, RotateCcw, ScanBarcode, Sparkles, X } from "lucide-react";
+import { Camera, Check, HelpCircle, Loader2, Plus, RotateCcw, ScanBarcode, Sparkles, X } from "lucide-react";
 import {
   apiFetch,
+  AuthStatus,
   Category,
   fetchCategoryFields,
   invalidateInventoryQueries,
@@ -19,6 +20,8 @@ import {
   useCurrencyCode,
   useDefaultLabelPrintMode,
   usePrintersEnabled,
+  uploadProductCoverImage,
+  undoConsumptionBatch,
   Variant,
 } from "../api";
 import { BarcodeScanner, type BarcodeScannerHandle, type ScanSource } from "./BarcodeScanner";
@@ -42,6 +45,9 @@ import {
   measurementToVariantWorkflowPayload,
   resolveItemMeasurementDraft,
 } from "./MeasurementFields";
+import { ConsumeQuantity, type ConsumptionTarget } from "./products/ConsumeQuantity";
+import { ProductPhotoIntake, type ProductPhotoDraft } from "./shopping/ProductPhotoIntake";
+import { downscaleImage } from "../utils/imageResize";
 import { PurchaseDestination, PurchaseItemForm } from "./shopping/PurchaseItemForm";
 import {
   computeItemPriceMinorUnits,
@@ -65,11 +71,9 @@ interface ScannerDrawerProps {
   locations: Location[];
 }
 
-interface UndoToast {
-  message: string;
-  itemId: number;
-  patch: Record<string, unknown>;
-}
+type UndoToast = { message: string } & (
+  { itemId: number; patch: Record<string, unknown> } | { batchId: string }
+);
 
 interface InventorySummary {
   to_consume: Item[];
@@ -209,6 +213,7 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<UndoToast | null>(null);
+  const [undoBusy, setUndoBusy] = useState(false);
   const [createdCategories, setCreatedCategories] = useState<Category[]>([]);
   const [createdLocations, setCreatedLocations] = useState<Location[]>([]);
 
@@ -255,6 +260,15 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
   };
 
   // Purchase state (flattened: Confirm & Add + expandable variant/barcode section)
+  const [photoIntakeOpen, setPhotoIntakeOpen] = useState(false);
+  const [photoIntakeMounted, setPhotoIntakeMounted] = useState(false);
+  const [photoDraft, setPhotoDraft] = useState<ProductPhotoDraft>();
+  const stagedPhoto = useRef<{ file: File; id: string } | undefined>(undefined);
+  const { data: photoStatus } = useQuery({
+    queryKey: ["auth-status"],
+    queryFn: () => apiFetch<AuthStatus>("/api/auth/status"),
+    enabled: mode === "purchase",
+  });
   const [purchaseProduct, setPurchaseProduct] = useState<Product | null>(null);
   const [creatingNew, setCreatingNew] = useState(false);
   const [newProdName, setNewProdName] = useState("");
@@ -520,6 +534,8 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
   // Consume / Open / Transfer item selection state
   const [actionSearchHits, setActionSearchHits] = useState<Product[]>([]);
   const [candidateItems, setCandidateItems] = useState<Item[]>([]);
+  const [quantityTarget, setQuantityTarget] = useState<ConsumptionTarget | null>(null);
+  const [showQuantity, setShowQuantity] = useState(false);
   const [candidateHeading, setCandidateHeading] = useState<string | null>(null);
   const [selectedItemIds, setSelectedItemIds] = useState<number[]>([]);
   const [unknownBarcodeForAssoc, setUnknownBarcodeForAssoc] = useState<string | null>(null);
@@ -554,7 +570,7 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 5000);
+    const t = setTimeout(() => setToast(null), "batchId" in toast ? 8000 : 5000);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -612,7 +628,17 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
     };
   }, [mode, creatingNew, purchaseExistingQuery]);
 
+  const resetPhotoIntake = () => {
+    setPhotoIntakeOpen(false);
+    setPhotoIntakeMounted(false);
+    setPhotoDraft(undefined);
+    stagedPhoto.current = undefined;
+  };
+
   const resetSubState = () => {
+    resetPhotoIntake();
+    setQuantityTarget(null);
+    setShowQuantity(false);
     lookupSeqRef.current += 1;
     userEditedNameRef.current = false;
     userEditedCatRef.current = false;
@@ -686,21 +712,30 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
   };
 
   const handleUndo = async () => {
-    if (!toast) return;
+    if (!toast || undoBusy) return;
+    setUndoBusy(true);
     try {
-      await apiFetch(`/api/items/${toast.itemId}`, {
-        method: "PATCH",
-        body: JSON.stringify(toast.patch),
-      });
+      if ("batchId" in toast) {
+        await undoConsumptionBatch(toast.batchId);
+      } else {
+        await apiFetch(`/api/items/${toast.itemId}`, {
+          method: "PATCH",
+          body: JSON.stringify(toast.patch),
+        });
+      }
       setStatusMsg(t("scanner.actionUndone"));
-      setToast(null);
+      setToast((current) => current === toast ? null : current);
       invalidateInventory();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t("scanner.undoFailed"));
+    } finally {
+      setUndoBusy(false);
     }
   };
 
   const handleScan = async (raw: string) => {
+    if (showQuantity) return;
+    setQuantityTarget(null);
     setErrorMsg(null);
     setStatusMsg(null);
 
@@ -726,6 +761,7 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
       });
 
       if (mode === "purchase") {
+        resetPhotoIntake();
         await handlePurchaseScan(raw, resolved);
       } else if (mode === "consume" || mode === "open") {
         await handleConsumeOpenScan(raw, resolved, mode);
@@ -1131,9 +1167,34 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
     pauseCameraForPurchase();
   };
 
+  const applyPhotoDraft = (draft: ProductPhotoDraft) => {
+    if (!purchaseProduct && !creatingNew) {
+      lookupSeqRef.current += 1;
+      setLookupPhase("idle");
+      setPurchaseSearchHits([]);
+      setCreatingNew(true);
+    }
+    if (!purchaseProduct) {
+      if (draft.name) {
+        userEditedNameRef.current = true;
+        setNewProdName(draft.name);
+      }
+      if (hasPositiveMeasurement(draft.measurement)) {
+        userEditedProdMeasRef.current = true;
+        setNewProdMeasurement(draft.measurement);
+      }
+    }
+    if (draft.expirationDate || photoDraft?.expirationDate) {
+      setDueManuallyEdited(true);
+      setPurchaseDueDate(draft.expirationDate);
+    }
+    setPhotoDraft(draft);
+    setPhotoIntakeOpen(false);
+  };
+
   const submitPurchase = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submittingPurchase) return;
+    if (submittingPurchase || photoIntakeOpen) return;
     setErrorMsg(null);
     const missingCat = creatingNew && !newProdCatId;
     const effectiveNewLocId = newProdLocId || purchaseLocId;
@@ -1295,6 +1356,20 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
         };
       }
 
+      if (photoDraft?.cover && (creatingNew || !purchaseProduct?.cover_image_id)) {
+        const file = photoDraft.cover;
+        if (stagedPhoto.current?.file !== file) {
+          const resized = await downscaleImage(file, {
+            fallbackName: "product-cover",
+            reencode: file.type !== "image/png" && file.type !== "image/webp",
+          });
+          const { image } = await uploadProductCoverImage(resized);
+          stagedPhoto.current = { file, id: image.id };
+        }
+        commonPayload.cover_image_id = stagedPhoto.current.id;
+      }
+      if (photoDraft?.shelfLife) commonPayload.shelf_life = photoDraft.shelfLife;
+
       if (purchaseDestination === "cart") {
         const res = await apiFetch<{ cart_item_id: number; shopping: ShoppingState }>("/api/shopping/cart", {
           method: "POST",
@@ -1397,6 +1472,9 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
         return;
       }
       const eligibleItems = targetMode === "open" ? items.filter((it) => !it.opened_on_date) : items;
+      if (targetMode === "consume") {
+        setQuantityTarget({ productId: product.id, name: product.name, available: items.length });
+      }
       if (targetMode === "open" && eligibleItems.length === 0) {
         setCandidateItems([]);
         setCandidateHeading(null);
@@ -1507,13 +1585,15 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
     }
     if (res.kind === "product" || res.kind === "barcode" || res.kind === "location") {
       setCandidateHeading(null);
-      if (res.items.length === 0) {
+      const variantId = action === "consume" && res.kind === "barcode" ? res.variant_id : undefined;
+      const items = variantId == null ? res.items : res.items.filter((it) => it.variant_id === variantId);
+      if (items.length === 0) {
         setCandidateItems([]);
         setSelectedItemIds([]);
         setStatusMsg(t("scanner.notices.noUnconsumedItems"));
         return;
       }
-      const eligibleItems = action === "open" ? res.items.filter((it) => !it.opened_on_date) : res.items;
+      const eligibleItems = action === "open" ? items.filter((it) => !it.opened_on_date) : items;
       if (action === "open" && eligibleItems.length === 0) {
         setCandidateItems([]);
         setSelectedItemIds([]);
@@ -1530,6 +1610,12 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
           );
         }
         return;
+      }
+      if (action === "consume" && (res.kind === "product" || res.kind === "barcode")) {
+        const name = res.kind === "barcode" && res.variant_name
+          ? `${res.product.name} (${res.variant_name})`
+          : res.product.name;
+        setQuantityTarget({ productId: res.product.id, name, available: eligibleItems.length, variantId });
       }
       setCandidateItems(eligibleItems);
       setSelectedItemIds(eligibleItems.length > 0 ? [eligibleItems[0].id] : []);
@@ -1562,6 +1648,7 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
       setStatusMsg(t("scanner.notices.updatedItems", { count: selectedItemIds.length }));
       setActionSearchHits([]);
       setCandidateItems([]);
+      setQuantityTarget(null);
       setCandidateHeading(null);
       setSelectedItemIds([]);
       invalidateInventory();
@@ -1867,7 +1954,7 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
         <button
           type="submit"
           form={SCANNER_PURCHASE_FORM_ID}
-          disabled={purchaseMissingRequired}
+          disabled={purchaseMissingRequired || photoIntakeOpen}
           className="w-full rounded-lg bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-emerald-500"
         >
           {purchaseDestination === "cart"
@@ -1880,7 +1967,7 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
         </button>
       );
     }
-    if ((mode === "consume" || mode === "open") && candidateItems.length > 0) {
+    if ((mode === "consume" || mode === "open") && candidateItems.length > 0 && !showQuantity) {
       return (
         <button
           type="button"
@@ -1942,6 +2029,22 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">{t("scanner.title")}</h2>
             <div className="flex items-center gap-1.5">
+              {mode === "purchase" && !photoIntakeOpen && (
+                <button
+                  type="button"
+                  disabled={submittingPurchase}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-200 dark:hover:bg-slate-800"
+                  onClick={() => {
+                    pauseCameraForPurchase();
+                    setPhotoIntakeMounted(true);
+                    setPhotoIntakeOpen(true);
+                  }}
+                >
+                  <Camera className="size-4" aria-hidden="true" />
+                  {t("photoIntake.title")}
+                  {photoDraft && <Check className="size-4" aria-hidden="true" />}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => openHelpForScreen("dialog/scanner")}
@@ -2049,7 +2152,7 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
           {/* Persistent single-stream scanner across all modes */}
           <BarcodeScanner
             ref={scannerRef}
-            active={true}
+            active={!photoIntakeOpen && !showQuantity}
             defaultCameraEnabled={initialCameraEnabled}
             cameraEnabled={cameraEnabled}
             onCameraEnabledChange={handleCameraEnabledChange}
@@ -2071,6 +2174,7 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
               <span>{toast.message}</span>
               <button
                 type="button"
+                disabled={undoBusy}
                 onClick={handleUndo}
                 className="flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-500"
               >
@@ -2081,6 +2185,20 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
 
           {statusMsg && <div className="rounded-lg border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-500/10 px-3 py-2 text-sm text-indigo-800 dark:text-indigo-200">{statusMsg}</div>}
           {errorMsg && <div className="rounded-lg border border-rose-200 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 px-3 py-2 text-sm text-rose-800 dark:text-rose-200">{errorMsg}</div>}
+
+          {mode === "purchase" && photoIntakeMounted && (
+            <ProductPhotoIntake
+              open={photoIntakeOpen}
+              allowAI={photoStatus?.receipt_scan_enabled === true && !photoStatus?.demo_mode}
+              allowCover={photoStatus?.media_uploads_enabled !== false && !purchaseProduct?.cover_image_id}
+              productName={purchaseProduct?.name}
+              onApply={applyPhotoDraft}
+              onClose={() => {
+                setPhotoIntakeOpen(false);
+                if (!creatingNew && !purchaseProduct) restoreCameraAfterPurchase();
+              }}
+            />
+          )}
 
           {mode === "purchase" && !hasPurchaseContent && purchaseShortcuts.length > 0 && (
             <div data-testid="purchase-quick-add" className="space-y-1.5">
@@ -2619,12 +2737,49 @@ const ScannerDrawerContent: React.FC<ScannerDrawerContentProps> = ({
             </div>
           )}
 
+          {mode === "consume" && quantityTarget && showQuantity && (
+            <ConsumeQuantity
+              inline
+              target={quantityTarget}
+              reason={consumeReason}
+              onCancel={() => setShowQuantity(false)}
+              onConsumed={(batch) => {
+                setShowQuantity(false);
+                setQuantityTarget(null);
+                setCandidateItems([]);
+                setCandidateHeading(null);
+                setSelectedItemIds([]);
+                setStatusMsg(null);
+                setErrorMsg(null);
+                setToast({
+                  batchId: batch.batch_id,
+                  message: consumeReason === "spoiled"
+                    ? t("products.toasts.markedSpoiledMany", { count: batch.consumed_count })
+                    : batch.consumed_count === 1
+                      ? t("products.toasts.consumedSingle", { name: quantityTarget.name, location: "" })
+                      : t("products.toasts.consumedMany", { count: batch.consumed_count }),
+                });
+                invalidateInventory();
+                focusScannerInputIfCameraOff();
+              }}
+            />
+          )}
+
           {/* ITEM SELECTION LIST (Consume / Open / Transfer) */}
-          {candidateItems.length > 0 && mode !== "purchase" && mode !== "inventory" && (
+          {candidateItems.length > 0 && mode !== "purchase" && mode !== "inventory" && !showQuantity && (
             <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3">
               <div className="text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400">
                 {candidateHeading || t("scanner.candidates.defaultHeading")}
               </div>
+              {mode === "consume" && quantityTarget && (
+                <button
+                  type="button"
+                  onClick={() => setShowQuantity(true)}
+                  className="rounded-lg border border-amber-600 px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50 dark:text-amber-200 dark:hover:bg-amber-500/10"
+                >
+                  {t("quantityConsume.title")}
+                </button>
+              )}
               {candidateItems.map((it) => {
                 const checked = selectedItemIds.includes(it.id);
                 const alreadyStaged = mode === "transfer" && transferItems.some((t) => t.id === it.id);

@@ -30,6 +30,14 @@ func (s *Server) mediaMaxFileSize() int64 {
 }
 
 func (s *Server) handleUploadCustomFieldImage(w http.ResponseWriter, r *http.Request) {
+	s.handleUploadImage(w, r, false)
+}
+
+func (s *Server) handleUploadProductCover(w http.ResponseWriter, r *http.Request) {
+	s.handleUploadImage(w, r, true)
+}
+
+func (s *Server) handleUploadImage(w http.ResponseWriter, r *http.Request, cover bool) {
 	if s.DemoMode {
 		writeError(w, http.StatusForbidden, "disabled in demo mode")
 		return
@@ -53,23 +61,8 @@ func (s *Server) handleUploadCustomFieldImage(w http.ResponseWriter, r *http.Req
 		defer r.MultipartForm.RemoveAll()
 	}
 
-	file, _, err := r.FormFile("file")
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "file is required")
-		return
-	}
-	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxSize+1))
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid image upload")
-		return
-	}
-	if len(data) == 0 {
-		writeError(w, http.StatusUnprocessableEntity, "empty image")
-		return
-	}
-	if int64(len(data)) > maxSize {
-		writeError(w, http.StatusUnprocessableEntity, fmt.Sprintf("image exceeds maximum size of %d bytes", maxSize))
+	data := s.readImageUpload(w, r, cover, maxSize)
+	if data == nil {
 		return
 	}
 
@@ -81,24 +74,19 @@ func (s *Server) handleUploadCustomFieldImage(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	id, err := media.NewID()
-	if err != nil {
-		writeInternalError(w, "generate custom field image id", err)
-		return
+	var thumbnail []byte
+	if cover {
+		var err error
+		thumbnail, err = makeCoverThumbnail(data)
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
 	}
-	ctx := r.Context()
-	size, err := s.MediaStore.Put(ctx, id, bytes.NewReader(data))
+
+	id, size, err := s.storeImage(r.Context(), mimeType, data, thumbnail)
 	if err != nil {
-		writeInternalError(w, "store custom field image", err)
-		return
-	}
-	now := db.NowUTC()
-	if _, err := s.DB.ExecContext(ctx, `
-		INSERT INTO custom_field_images (id, mime_type, size_bytes, created_at)
-		VALUES (?, ?, ?, ?)
-	`, id, mimeType, size, now); err != nil {
-		_ = s.MediaStore.Delete(ctx, id)
-		writeInternalError(w, "record custom field image metadata", err)
+		writeInternalError(w, "store uploaded image", err)
 		return
 	}
 
@@ -110,6 +98,82 @@ func (s *Server) handleUploadCustomFieldImage(w http.ResponseWriter, r *http.Req
 		},
 	})
 }
+
+func (s *Server) readImageUpload(w http.ResponseWriter, r *http.Request, cover bool, maxSize int64) []byte {
+	if sourceID := r.PostForm.Get("source_image_id"); cover && sourceID != "" {
+		return s.readProductCoverSource(w, r, sourceID, maxSize)
+	}
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "file is required")
+		return nil
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, maxSize+1))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid image upload")
+		return nil
+	}
+	if len(data) == 0 {
+		writeError(w, http.StatusUnprocessableEntity, "empty image")
+		return nil
+	}
+	if int64(len(data)) > maxSize {
+		writeError(w, http.StatusUnprocessableEntity, fmt.Sprintf("image exceeds maximum size of %d bytes", maxSize))
+		return nil
+	}
+
+	return data
+}
+
+func (s *Server) storeImage(ctx context.Context, mimeType string, data, thumbnail []byte) (string, int64, error) {
+	id, err := media.NewID()
+	if err != nil {
+		return "", 0, err
+	}
+	var thumbID *string
+	if thumbnail != nil {
+		generatedThumbID, err := media.NewID()
+		if err != nil {
+			return "", 0, err
+		}
+		thumbID = &generatedThumbID
+	}
+
+	size, err := s.MediaStore.Put(ctx, id, bytes.NewReader(data))
+	if err != nil {
+		return "", 0, err
+	}
+	if thumbID != nil {
+		if _, err := s.MediaStore.Put(ctx, *thumbID, bytes.NewReader(thumbnail)); err != nil {
+			s.deleteImageBlobs(context.WithoutCancel(ctx), id, thumbID)
+			return "", 0, err
+		}
+	}
+	_, err = s.DB.ExecContext(ctx, `
+		INSERT INTO custom_field_images (id, mime_type, size_bytes, created_at, thumbnail_id)
+		VALUES (?, ?, ?, ?, ?)
+	`, id, mimeType, size, db.NowUTC(), thumbID)
+	if err != nil {
+		s.deleteImageBlobs(context.WithoutCancel(ctx), id, thumbID)
+		return "", 0, err
+	}
+	return id, size, nil
+}
+
+const imageSensitiveSQL = `EXISTS (
+	SELECT 1 FROM product_custom_field_values v
+	JOIN category_custom_fields f ON f.id = v.field_id
+	WHERE v.value_image_id = img.id AND f.sensitive = 1
+	UNION ALL
+	SELECT 1 FROM variant_custom_field_values v
+	JOIN category_custom_fields f ON f.id = v.field_id
+	WHERE v.value_image_id = img.id AND f.sensitive = 1
+	UNION ALL
+	SELECT 1 FROM item_custom_field_values v
+	JOIN category_custom_fields f ON f.id = v.field_id
+	WHERE v.value_image_id = img.id AND f.sensitive = 1
+)`
 
 func (s *Server) handleGetCustomFieldImage(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSpace(r.PathValue("id"))
@@ -124,9 +188,12 @@ func (s *Server) handleGetCustomFieldImage(w http.ResponseWriter, r *http.Reques
 	ctx := r.Context()
 	var mimeType string
 	var sizeBytes int64
+	var thumbnailID *string
+	var sensitive int
 	err := s.DB.QueryRowContext(ctx, `
-		SELECT mime_type, size_bytes FROM custom_field_images WHERE id = ?
-	`, id).Scan(&mimeType, &sizeBytes)
+		SELECT img.mime_type, img.size_bytes, img.thumbnail_id, `+imageSensitiveSQL+`
+		FROM custom_field_images img WHERE img.id = ?
+	`, id).Scan(&mimeType, &sizeBytes, &thumbnailID, &sensitive)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "image not found")
 		return
@@ -136,32 +203,27 @@ func (s *Server) handleGetCustomFieldImage(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	var sensitive int
-	err = s.DB.QueryRowContext(ctx, `
-		SELECT EXISTS(
-			SELECT 1 FROM product_custom_field_values v
-			JOIN category_custom_fields f ON f.id = v.field_id
-			WHERE v.value_image_id = ? AND f.sensitive = 1
-			UNION ALL
-			SELECT 1 FROM variant_custom_field_values v
-			JOIN category_custom_fields f ON f.id = v.field_id
-			WHERE v.value_image_id = ? AND f.sensitive = 1
-			UNION ALL
-			SELECT 1 FROM item_custom_field_values v
-			JOIN category_custom_fields f ON f.id = v.field_id
-			WHERE v.value_image_id = ? AND f.sensitive = 1
-		)
-	`, id, id, id).Scan(&sensitive)
-	if err != nil {
-		writeInternalError(w, "check custom field image sensitivity", err)
-		return
-	}
 	if sensitive != 0 && auth.IsAPITokenAuth(ctx) {
 		writeError(w, http.StatusForbidden, "personal api tokens cannot access sensitive images")
 		return
 	}
 
-	rc, err := s.MediaStore.Open(ctx, id)
+	if r.URL.Query().Get("thumbnail") == "1" {
+		if thumbnailID == nil {
+			writeError(w, http.StatusNotFound, "image not found")
+			return
+		}
+		id, mimeType, sizeBytes = *thumbnailID, "image/jpeg", -1
+	}
+
+	if sensitive != 0 {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
+	s.streamImage(w, r, id, mimeType, sizeBytes)
+}
+
+func (s *Server) streamImage(w http.ResponseWriter, r *http.Request, id, mimeType string, sizeBytes int64) {
+	rc, err := s.MediaStore.Open(r.Context(), id)
 	if errors.Is(err, media.ErrNotFound) {
 		log.Printf("custom field image %s metadata exists but blob is missing", id)
 		writeError(w, http.StatusNotFound, "image not found")
@@ -173,14 +235,12 @@ func (s *Server) handleGetCustomFieldImage(w http.ResponseWriter, r *http.Reques
 	}
 	defer rc.Close()
 
+	if w.Header().Get("Cache-Control") == "" {
+		w.Header().Set("Cache-Control", "private, max-age=86400, immutable")
+	}
 	w.Header().Set("Content-Type", mimeType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'")
-	if sensitive != 0 {
-		w.Header().Set("Cache-Control", "private, no-store")
-	} else {
-		w.Header().Set("Cache-Control", "private, max-age=86400, immutable")
-	}
 	if sizeBytes >= 0 {
 		w.Header().Set("Content-Length", fmt.Sprintf("%d", sizeBytes))
 	}
@@ -194,6 +254,7 @@ const imageUnreferencedSQL = `
 	NOT EXISTS (SELECT 1 FROM product_custom_field_values WHERE value_image_id = custom_field_images.id)
 	AND NOT EXISTS (SELECT 1 FROM variant_custom_field_values WHERE value_image_id = custom_field_images.id)
 	AND NOT EXISTS (SELECT 1 FROM item_custom_field_values WHERE value_image_id = custom_field_images.id)
+	AND NOT EXISTS (SELECT 1 FROM products WHERE cover_image_id = custom_field_images.id)
 `
 
 func uniqueStrings(in []string) []string {
@@ -216,18 +277,38 @@ func (s *Server) cleanupUnreferencedImageIDs(ctx context.Context, candidates []s
 		if !media.IsValidID(id) {
 			continue
 		}
-		res, err := s.DB.ExecContext(ctx, `DELETE FROM custom_field_images WHERE id = ? AND `+imageUnreferencedSQL, id)
-		if err != nil {
-			log.Printf("cleanup custom field image %s metadata: %v", id, err)
-			continue
+		if err := s.deleteUnreferencedImage(ctx, id); err != nil {
+			log.Printf("cleanup media %s metadata: %v", id, err)
 		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			continue
-		}
-		if s.MediaStore != nil {
-			if err := s.MediaStore.Delete(ctx, id); err != nil {
-				log.Printf("cleanup custom field image %s blob: %v", id, err)
-			}
+	}
+}
+
+func (s *Server) deleteUnreferencedImage(ctx context.Context, id string) error {
+	var thumbnailID *string
+	err := s.DB.QueryRowContext(ctx, `
+		DELETE FROM custom_field_images WHERE id = ? AND `+imageUnreferencedSQL+`
+		RETURNING thumbnail_id
+	`, id).Scan(&thumbnailID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	s.deleteImageBlobs(ctx, id, thumbnailID)
+	return nil
+}
+
+func (s *Server) deleteImageBlobs(ctx context.Context, id string, thumbnailID *string) {
+	if s.MediaStore == nil {
+		return
+	}
+	if err := s.MediaStore.Delete(ctx, id); err != nil {
+		log.Printf("cleanup media %s blob: %v", id, err)
+	}
+	if thumbnailID != nil {
+		if err := s.MediaStore.Delete(ctx, *thumbnailID); err != nil {
+			log.Printf("cleanup media %s thumbnail: %v", id, err)
 		}
 	}
 }
@@ -259,36 +340,34 @@ func (s *Server) CleanupOrphanMedia(ctx context.Context, grace time.Duration) er
 	rows.Close()
 
 	for _, id := range ids {
-		res, err := s.DB.ExecContext(ctx, `DELETE FROM custom_field_images WHERE id = ? AND `+imageUnreferencedSQL, id)
-		if err != nil {
+		if err := s.deleteUnreferencedImage(ctx, id); err != nil {
 			return err
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			continue
-		}
-		if s.MediaStore != nil {
-			if err := s.MediaStore.Delete(ctx, id); err != nil {
-				log.Printf("orphan cleanup custom field image %s blob: %v", id, err)
-			}
 		}
 	}
 
 	if disk, ok := s.MediaStore.(*media.DiskStore); ok {
-		known := make(map[string]bool, len(ids))
-		knownRows, err := s.DB.QueryContext(ctx, `SELECT id FROM custom_field_images`)
-		if err == nil {
-			for knownRows.Next() {
-				var id string
-				if knownRows.Scan(&id) == nil {
-					known[id] = true
-				}
-			}
-			rowErr := knownRows.Err()
-			knownRows.Close()
-			if rowErr != nil {
-				log.Printf("orphan cleanup list known media: %v", rowErr)
-			}
+		known := make(map[string]bool)
+		knownRows, err := s.DB.QueryContext(ctx, `
+			SELECT id FROM custom_field_images
+			UNION ALL
+			SELECT thumbnail_id FROM custom_field_images WHERE thumbnail_id IS NOT NULL
+		`)
+		if err != nil {
+			return err
 		}
+		for knownRows.Next() {
+			var id string
+			if err := knownRows.Scan(&id); err != nil {
+				knownRows.Close()
+				return err
+			}
+			known[id] = true
+		}
+		knownRows.Close()
+		if err := knownRows.Err(); err != nil {
+			return err
+		}
+
 		if _, err := disk.SweepUnknown(known, grace); err != nil {
 			log.Printf("orphan cleanup unknown media files: %v", err)
 		}

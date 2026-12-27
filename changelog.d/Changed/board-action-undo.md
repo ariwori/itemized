@@ -1,0 +1,1 @@
+- **Board action undo.** Opening or consuming stock on a signed-in board can now be undone like the inventory list. The undo notice closes after eight seconds and only the latest action can be undone.

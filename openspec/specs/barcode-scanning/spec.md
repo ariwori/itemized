@@ -586,3 +586,40 @@ In `Scan` modal `Purchase` mode, the UI SHALL fetch `GET /api/workflows/purchase
 #### Scenario: Tapping a use_item_names shortcut switches to Put Away Immediately and focuses Item Name
 - **WHEN** a user in `Purchase` mode with `Add to Cart` selected taps a shortcut chip for a product with `use_item_names = true` (such as `"Leftovers"`)
 - **THEN** the Purchase destination switches to `Put Away Immediately`, `PurchaseItemForm` opens pre-selected to `"Leftovers"`, the optional `Item Name` input is displayed and focused for immediate typing, and submitting persists `name` via `POST /api/workflows/purchase` and refreshes `["purchase-shortcuts"]`
+
+### Requirement: Photo-assisted product intake
+Scan Purchase SHALL allow users to select up to four packaging photos and optionally mark one as the product cover. The purchase SHALL use the existing barcode resolution workflow and save the selected cover with the purchase.
+
+#### Scenario: Review recognition suggestions
+- **WHEN** a user recognizes their photos using local OCR or selects AI vision
+- **THEN** the user can edit the resulting suggestions before applying them
+- **AND** the user can retry, switch recognition methods or continue manually
+
+#### Scenario: Run recognition privately
+- **WHEN** a user chooses local OCR
+- **THEN** the browser runs recognition using resources served by itemized without submitting the photos
+- **AND** AI vision sends photos to the configured model only after the user selects the AI action
+
+#### Scenario: Apply an expiration date
+- **WHEN** the packaging supplies an unambiguous expiration date, or a production date and shelf life
+- **THEN** the form offers an expiration date for review
+- **AND** saving the purchase stores only the resulting expiration date and optional shelf life
+
+### Requirement: Consume a quantity from a scanned product
+
+Scan Consume SHALL provide a quantity action when a product or barcode resolves to in-stock items. When scanning a variant barcode, only that variant SHALL be eligible. Product identification without a variant MAY consume across the product's variants.
+
+#### Scenario: Packaging barcodes map to stock units
+- **WHEN** a box barcode is configured for 10 units and a case barcode is configured for 60 units
+- **THEN** purchase suggests 10 or 60 stock units respectively
+- **AND** entering 3 in Scan Consume consumes three stock units from the selected scope
+
+### Requirement: Recognized package count measurements
+
+Photo intake SHALL offer a supported package count as a product measurement when local OCR or AI vision yields an unambiguous value and unit. The user SHALL be able to review the measurement before applying it.
+
+#### Scenario: Apply a printed count in bottles
+
+- **WHEN** a packaging photo yields a measurement of twelve bottles
+- **THEN** applying the suggestion to a new product fills a measurement of twelve bottles
+- **AND** barcode-based stock quantities continue to be controlled by the barcode and the purchase form

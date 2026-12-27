@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Pencil, Plus, Printer, Search, SlidersHorizontal, Snowflake, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, ExternalLink, Link2, Loader2, Pencil, Plus, Printer, Search, SlidersHorizontal, Snowflake, Sparkles, Trash2, X } from "lucide-react";
 import { resolveActiveLocale } from "../utils/numberFormat";
 import {
   apiFetch,
@@ -344,7 +344,25 @@ export const CategoriesPage: React.FC = () => {
   );
 };
 
-export const LocationsPage: React.FC = () => {
+function LocationBoardLink({ location }: { location: Location }) {
+  const { t } = useTranslation();
+  const label = `${t("locationBoard.openBoard")} · ${location.hierarchy_name || location.name}`;
+  return (
+    <Link
+      to={`/locations/${location.id}?view=board`}
+      target="_blank"
+      rel="noopener"
+      title={label}
+      aria-label={label}
+      className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
+    >
+      {t("locationBoard.title")}
+      <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+    </Link>
+  );
+}
+
+export const LocationsPage: React.FC<{ canManageShares?: boolean }> = ({ canManageShares }) => {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const printersEnabled = usePrintersEnabled();
@@ -417,8 +435,8 @@ export const LocationsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div className="flex flex-nowrap items-center gap-2">
-        <div className="relative min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+        <div className="relative min-w-0 flex-1 basis-full sm:basis-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 dark:text-slate-400" />
           <input
             type="text"
@@ -440,6 +458,15 @@ export const LocationsPage: React.FC = () => {
           )}
         </div>
 
+        {canManageShares && (
+          <Link
+            to="/boards"
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 px-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <Link2 className="size-4" aria-hidden="true" />
+            {t("locationBoard.manage")}
+          </Link>
+        )}
         <button
           type="button"
           onClick={() =>
@@ -518,14 +545,14 @@ export const LocationsPage: React.FC = () => {
           renderRow={({ item: l, depth, matched }, handle) => (
             <div
               key={l.id}
-              className="flex items-center justify-between gap-2 py-3 pr-4 text-sm"
+              className="flex flex-wrap items-center justify-between gap-2 py-3 pr-3 text-sm"
               style={{ paddingLeft: `${depth * 18 + 16}px` }}
             >
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 {handle}
                 <Link
                   to={`/locations/${l.id}`}
-                  className={`flex items-center gap-2 hover:text-indigo-800 dark:hover:text-indigo-300 ${
+                  className={`flex min-w-0 items-center gap-2 [overflow-wrap:anywhere] hover:text-indigo-800 dark:hover:text-indigo-300 ${
                     matched
                       ? "text-slate-900 dark:text-slate-100"
                       : "text-slate-400 dark:text-slate-500"
@@ -546,7 +573,8 @@ export const LocationsPage: React.FC = () => {
                   </span>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                <LocationBoardLink location={l} />
                 <button
                   type="button"
                   onClick={() =>
@@ -671,6 +699,11 @@ export const LocationsPage: React.FC = () => {
   );
 };
 
+interface LocationViewData {
+  location: Location;
+  items?: Item[];
+}
+
 export const LocationDetailPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const activeLocale = resolveActiveLocale(i18n.resolvedLanguage || i18n.language);
@@ -690,9 +723,9 @@ export const LocationDetailPage: React.FC = () => {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery<LocationViewData>({
     queryKey: ["location", id],
-    queryFn: () => apiFetch<{ location: Location; items: Item[] }>(`/api/locations/${id}`),
+    queryFn: () => apiFetch<LocationViewData>(`/api/locations/${id}`),
   });
   const { data: allLocationsData } = useQuery({
     queryKey: ["locations"],
@@ -706,6 +739,16 @@ export const LocationDetailPage: React.FC = () => {
   }, [data, currentLocationUrl]);
 
   if (!data) {
+    if (isError) {
+      return (
+        <div className="space-y-3 py-12 text-center text-sm text-slate-700 dark:text-slate-300">
+          <p role="alert">{t("locationBoard.loadError")}</p>
+          <button type="button" onClick={() => void refetch()} className="rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700">
+            {t("locationBoard.retry")}
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="py-12 text-center text-sm text-slate-600 dark:text-slate-400">
         {t("taxonomy.locationDetail.loading")}
@@ -714,6 +757,7 @@ export const LocationDetailPage: React.FC = () => {
   }
 
   const allLocations = allLocationsData?.locations || [];
+  const items = data.items ?? [];
   const parentBreadcrumb = parentPathBreadcrumb(data.location);
   const subLocations = allLocations
     .filter((l) => l.parent_id === data.location.id)
@@ -914,16 +958,19 @@ export const LocationDetailPage: React.FC = () => {
       </div>
 
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60">
-        <h3 className="font-semibold text-slate-900 dark:text-white">
-          {t("taxonomy.locationDetail.itemsStoredHeading", { count: data.items.length })}
-        </h3>
-        {data.items.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-slate-900 dark:text-white">
+            {t("taxonomy.locationDetail.itemsStoredHeading", { count: items.length })}
+          </h3>
+          <LocationBoardLink location={data.location} />
+        </div>
+        {items.length === 0 ? (
           <div className="py-4 text-center text-xs text-slate-600 dark:text-slate-400">
             {t("taxonomy.locationDetail.noItemsStored")}
           </div>
         ) : (
           <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-            {data.items.map((it) => (
+            {items.map((it) => (
               <Link
                 key={it.id}
                 to={`/products/${it.product_id}`}

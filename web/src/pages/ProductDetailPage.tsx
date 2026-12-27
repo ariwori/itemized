@@ -25,6 +25,7 @@ import { ActionMenu, ActionMenuGroup } from "../components/ActionMenu";
 import { BarcodeScanModal } from "../components/BarcodeScanModal";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { formatCustomFieldValue, SensitiveValueDisplay } from "../components/CustomFieldsInputs";
+import { ProductCover } from "../components/products/ProductCover";
 import { CustomFieldImageValue } from "../components/CustomFieldImageDisplay";
 import { HierarchyCreateInput } from "../components/HierarchySelect";
 import { ItemBulkBusyAction, ItemsBulkBar } from "../components/ItemsBulkBar";
@@ -819,6 +820,7 @@ export const ProductDetailPage: React.FC = () => {
           <Link to={backTo} aria-label={backLabel} className="mt-0.5 shrink-0 rounded-lg border border-slate-200 dark:border-slate-800 p-2 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
             <ArrowLeft className="h-4 w-4" />
           </Link>
+          {product.cover_image_id && <ProductCover key={product.cover_image_id} imageId={product.cover_image_id} />}
           <div className="min-w-0">
             <h2 className="break-words text-lg font-bold text-slate-900 dark:text-white sm:text-xl">{product.name}</h2>
             {product.category_name && (

@@ -41,7 +41,7 @@ The system SHALL support nested `Category` and `Location` trees via optional `pa
 - **THEN** the system rejects the request with HTTP 422 Unprocessable Entity and leaves the hierarchy unchanged
 
 ### Requirement: Products, variants, and retail barcodes
-The system SHALL store `Product` records with a category, default location, optional single measurement type (volume, weight, length, or count—using nullable `count_value` and `count_unit` with `"ct"` as the valid unit), `use_item_measurements` (boolean defaulting to `false`), `disable_due_date` (boolean defaulting to `false`), due-date defaults (`default_due_days`, `default_due_days_on_open`, `default_due_days_on_freeze`, `default_due_days_on_thaw`, `use_average_for_due_date`), `label_print_mode` (`none`, `single`, `per_item`), `minimum_value`, and `manually_added_to_shopping_list`. Updating `disable_due_date` SHALL be non-destructive: setting `disable_due_date` to `true` SHALL preserve any stored `default_due_days`, `default_due_days_on_open`, `default_due_days_on_freeze`, `default_due_days_on_thaw`, and `use_average_for_due_date` values on the product (as well as existing `items.due_on_date` values) so re-enabling due dates restores prior settings. Omitting `disable_due_date` on create or update requests SHALL default it to `false` for backwards compatibility. When `use_item_measurements` is `true`, a `Product` MAY store a unit-only default measurement (`unit` set with `value = null`) in addition to a valued measurement or no measurement; when `use_item_measurements` is `false`, a `Product` measurement MUST provide both a positive `value` and a valid `unit`. Toggling `use_item_measurements` from `false` to `true` on an existing product with a fixed product measurement SHALL preserve the product's `unit`, clear its product `value` to `null`, and atomically backfill that prior product measurement onto existing `items` of that product that have neither an item measurement nor a variant measurement. Creating a new product or renaming an existing product to a name that matches another existing product case-insensitively (after trimming whitespace) SHALL be rejected with HTTP 409 Conflict including the conflicting product's `id` and `name`. Editing non-name fields of an existing product without changing its normalized name SHALL be permitted even if a pre-existing legacy duplicate exists in the database. Each `Product` MAY have multiple `Variant` records (with optional measurement overrides, including `count_value` and `count_unit`), and each `Variant` MAY have multiple globally unique `Barcode` records with a `default_quantity`. Purchase workflow (`POST /api/workflows/purchase`) and shopping cart (`POST /api/shopping/cart`, `PATCH /api/shopping/cart/{cartItemId}`) endpoints SHALL also accept optional `variant_count_value` and `variant_count_unit` alongside existing variant measurement fields. Creating a variant via `POST /api/products/:id/variants` SHALL accept an optional `barcodes` array (`[{ barcode, default_quantity }]`) persisted atomically in the same transaction, rejecting blank barcodes with HTTP 422 Unprocessable Entity and duplicate barcodes with HTTP 409 Conflict while rolling back the variant creation. API responses that serialize `Variant` records (including `GET /api/products/:id` and variant creation/update responses) SHALL always include the `barcodes` field as a JSON array (`[]` when the variant has no barcodes) rather than omitting it.
+The system SHALL store `Product` records with a category, default location, optional single measurement type (volume, weight, length, or count, stored using nullable `count_value` and `count_unit` with a supported count unit), `use_item_measurements` (boolean defaulting to `false`), `disable_due_date` (boolean defaulting to `false`), due-date defaults (`default_due_days`, `default_due_days_on_open`, `default_due_days_on_freeze`, `default_due_days_on_thaw`, `use_average_for_due_date`), `label_print_mode` (`none`, `single`, `per_item`), `minimum_value`, and `manually_added_to_shopping_list`. Updating `disable_due_date` SHALL be non-destructive: setting `disable_due_date` to `true` SHALL preserve any stored `default_due_days`, `default_due_days_on_open`, `default_due_days_on_freeze`, `default_due_days_on_thaw`, and `use_average_for_due_date` values on the product (as well as existing `items.due_on_date` values) so re-enabling due dates restores prior settings. Omitting `disable_due_date` on create or update requests SHALL default it to `false` for backwards compatibility. When `use_item_measurements` is `true`, a `Product` MAY store a unit-only default measurement (`unit` set with `value = null`) in addition to a valued measurement or no measurement; when `use_item_measurements` is `false`, a `Product` measurement MUST provide both a positive `value` and a valid `unit`. Toggling `use_item_measurements` from `false` to `true` on an existing product with a fixed product measurement SHALL preserve the product's `unit`, clear its product `value` to `null`, and atomically backfill that prior product measurement onto existing `items` of that product that have neither an item measurement nor a variant measurement. Creating a new product or renaming an existing product to a name that matches another existing product case-insensitively (after trimming whitespace) SHALL be rejected with HTTP 409 Conflict including the conflicting product's `id` and `name`. Editing non-name fields of an existing product without changing its normalized name SHALL be permitted even if a pre-existing legacy duplicate exists in the database. Each `Product` MAY have multiple `Variant` records (with optional measurement overrides, including `count_value` and `count_unit`), and each `Variant` MAY have multiple globally unique `Barcode` records with a `default_quantity`. Purchase workflow (`POST /api/workflows/purchase`) and shopping cart (`POST /api/shopping/cart`, `PATCH /api/shopping/cart/{cartItemId}`) endpoints SHALL also accept optional `variant_count_value` and `variant_count_unit` alongside existing variant measurement fields. Creating a variant via `POST /api/products/:id/variants` SHALL accept an optional `barcodes` array (`[{ barcode, default_quantity }]`) persisted atomically in the same transaction, rejecting blank barcodes with HTTP 422 Unprocessable Entity and duplicate barcodes with HTTP 409 Conflict while rolling back the variant creation. API responses that serialize `Variant` records (including `GET /api/products/:id` and variant creation/update responses) SHALL always include the `barcodes` field as a JSON array (`[]` when the variant has no barcodes) rather than omitting it.
 
 #### Scenario: Enforce unique retail barcode
 - **WHEN** a user attempts to associate a retail barcode that already exists on another variant
@@ -1055,3 +1055,54 @@ Mirroring `POST /api/items/bulk`, `POST /api/products/bulk` (`action: "update"`)
 #### Scenario: Atomic HTTP 422 rejection on invalid keys, references, or numeric bounds
 - **WHEN** a client sends `POST /api/products/bulk` (`action: "update"`) containing an unsupported key (such as `name`, `weight_value`, or `custom_fields`), an unknown `category_id` or `default_location_id`, an invalid `label_print_mode`, a non-positive due-day or `replenish_lead_days` value, a negative `minimum_value`, an empty `fields` object, or an empty `product_ids` array
 - **THEN** the system rejects the request with HTTP 422 Unprocessable Entity and leaves all products unchanged
+
+### Requirement: Optional product cover
+The system SHALL let users choose one cover image per product regardless of category. The product form SHALL support uploading, replacing, and removing the cover. It SHALL allow a saved, non-sensitive product image to be copied to the cover.
+
+#### Scenario: Save a new cover
+- **WHEN** a user uploads a photo on the new product form and saves
+- **THEN** the product stores the image reference and both Inventory layouts display its thumbnail beside the name
+- **AND** the user can open the full image from product detail
+
+#### Scenario: Replace or remove a cover
+- **WHEN** a user replaces or removes a cover and saves
+- **THEN** the product uses the new cover or has no cover
+- **AND** images and their thumbnails with no remaining references are reclaimed
+
+#### Scenario: Edit an existing product with an older client
+- **WHEN** a product update omits the cover
+- **THEN** the cover is preserved
+
+### Requirement: Authenticated product cover media
+The system SHALL generate a thumbnail with a longest edge of no more than 160 pixels at upload time and SHALL serve both sizes only to authenticated requests. The inventory list SHALL request only the thumbnail of each displayed cover. Staged uploads that remain unreferenced SHALL be eligible for existing orphan media cleanup.
+
+#### Scenario: Keep sensitive photos out of covers
+- **WHEN** the user attempts to use a sensitive photo field as a cover
+- **THEN** the system rejects the source without publishing it as a cover
+
+### Requirement: Consume a quantity of a product
+
+Inventory SHALL let a user select 1, 2, or 3 units or enter a custom quantity. The server SHALL consume the requested stock units in one transaction in earliest due date order. Undated stock SHALL be used last, with item creation time and ID breaking ties. Products with date tracking disabled SHALL use creation order.
+
+#### Scenario: Consume part of a package
+- **WHEN** ten individual eggs are in stock and the user consumes three
+- **THEN** the three earliest-due eggs are consumed and seven remain in stock
+
+#### Scenario: Insufficient stock
+- **WHEN** the requested quantity exceeds available stock in the selected scope
+- **THEN** the server reports the current available count and leaves all items unchanged
+
+#### Scenario: Undo the entire operation
+- **WHEN** the user undoes a quantity consumption
+- **THEN** the entire batch is restored in one transaction
+- **AND** if any member has changed consumption state or is missing, undo fails without restoring a subset
+
+### Requirement: Specific units for count measurements
+
+Product, variant, and item measurement editors SHALL support common count units for individual pieces and packaged units. Saved count measurements SHALL keep their units and the interface SHALL display their localized labels. Existing `ct` values SHALL remain valid.
+
+#### Scenario: Save a package measured in bottles
+
+- **WHEN** a user saves a count measurement of six bottles
+- **THEN** the system persists `count_value: 6` and `count_unit: "bottle"`
+- **AND** the measurement remains six bottles when the user reopens the editor

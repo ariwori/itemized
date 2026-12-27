@@ -748,7 +748,7 @@ func (s *Server) prepareCustomFieldOps(
 			if !media.IsValidID(strVal) {
 				return nil, fmt.Errorf("custom field %q image %q not found", k, strVal)
 			}
-			rows, err := q.QueryContext(ctx, `SELECT 1 FROM custom_field_images WHERE id = ?`, strVal)
+			rows, err := q.QueryContext(ctx, `SELECT 1 FROM custom_field_images WHERE id = ? AND thumbnail_id IS NULL`, strVal)
 			if err != nil {
 				return nil, err
 			}

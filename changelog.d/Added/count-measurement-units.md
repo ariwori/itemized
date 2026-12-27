@@ -1,0 +1,1 @@
+- **More count units.** Measure products and variants in pieces, bottles, bags, boxes, and other common units. Photo intake can suggest the count and unit printed on the package.

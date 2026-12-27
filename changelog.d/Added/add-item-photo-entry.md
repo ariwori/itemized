@@ -1,0 +1,1 @@
+- **Photos in Add Item.** Read packaging with local OCR or optional AI vision from product detail, confirm a matching flavor and size, and apply the result to the item form.

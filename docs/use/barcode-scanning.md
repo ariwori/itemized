@@ -38,6 +38,14 @@ Open **Scan** from the sidebar or bottom dock and pick a mode (**Purchase** in e
 - **Transfer**: Pick or scan a destination **Location** QR, then scan items (with item names displayed) to move and apply freeze/thaw rules.
 - **Audit**: Scan a **Location** QR, then scan physical items to reconcile missing (**Missing**) or unexpected stock and update last-audited freshness. Locations also offer an **Audit** button pre-selecting that location.
 
+In **Consume**, select **Consume by quantity** after finding a product. Scanning a barcode limits the available stock to that variant. Choose 1, 2, 3, or enter a quantity. The earliest-due units are consumed first, and **Undo** restores the entire batch.
+
+## Photo intake in Purchase
+
+Scan the barcode or choose an existing product, then open **Photo intake** in **Purchase**. You can also open it first to create a product without a barcode. Pick up to four photos, such as the front of the package and a close-up of the date. Mark one as the cover if you want to keep it.
+
+**Local OCR** reads the photos on your device. **AI vision** sends the selected photos to the vision model configured under **Settings → UPC & AI**. You can use either option and edit its suggestions before selecting **Apply**. An explicitly labeled expiration date takes priority. If the package gives a production date and shelf life, check the estimated date against the package. Save the purchase to keep the confirmed expiration date, optional shelf life, and selected cover.
+
 ## Using a USB or Bluetooth scanner
 
 With **Scan** open, focus the manual barcode field and scan. Most HID scanners type the barcode followed by `Enter`, which resolves immediately without touching the camera.

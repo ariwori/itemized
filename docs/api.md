@@ -194,6 +194,14 @@ Every `Location` object (`GET /api/locations`, `GET /api/locations/{id}`, and cr
 - `last_audited_at` is `null` until the location has been audited, otherwise the RFC3339 UTC timestamp of its most recent completed Inventory Audit (stamped by `POST /api/workflows/inventory/apply`, including zero-change clean audits).
 - `item_count` is the number of unconsumed items whose `location_id` is exactly this location (child locations are counted separately).
 
+`GET /api/locations/{id}/board` returns `location` and `cards`. Cards group stock by product and actual location and contain the full path in `location_name`, `quantity`, `unopened_count`, the closest tracked `next_due_on_date`, and an expiration `status` of `overdue`, `due_soon` (today through seven days from today), or `stock`. Use `?scope=direct` to exclude sublocations. Board pages display the path relative to the board location.
+
+`GET /api/board-shares` lists active shares for a signed-in administrator. `POST /api/board-shares` accepts `location_id`, `include_children`, `source_network` (IP address or CIDR), and an explicit `expires_in_days` of 1–30 days or 0 for no expiration. A permanent share has `expires_at: null`. The creation response returns the token, share `url`, and `qr_png` (a base64-encoded PNG for that URL) once. `DELETE /api/board-shares/{id}` revokes a share.
+
+`GET /api/shared-board` accepts the share token in the `Authorization: Bearer` header and returns `name` and summary `cards` for the fixed share scope. It permits HTTP for verified private source addresses and requires HTTPS for other sources. The endpoint works without a session and rejects missing, expired, or revoked tokens and requests from outside the allowed network. Shared cards include the full `location_name` path and optional `cover_image_id`; the shared board page displays paths relative to the shared location. The [reverse proxy settings](self-hosting/configuration.md#read-only-board-links) determine which proxies can forward the client IP.
+
+`GET /api/shared-board/thumbnails/{id}` takes a card's `cover_image_id` and the same bearer header. Each request rechecks share access and returns only the generated JPEG thumbnail of a current, non-sensitive product cover with stock in scope. Invalid shares return 403. Unavailable or out-of-scope covers return 404. The response uses `Cache-Control: private, no-store`. The share token grants no access to the original image.
+
 ### Products, variants, and barcodes
 
 When creating a new product via `POST /api/products`, `POST /api/workflows/purchase` (`new_product`), `POST /api/shopping/cart` (`new_product`), or `POST /api/shopping-list` (creating by `name`), `default_location_id` may be omitted (or `0`/`null`) when the chosen `category_id` has an `effective_default_location_id`. An explicit `default_location_id` always takes precedence; if neither the request nor the category ancestry supplies a location, the server returns HTTP `422`.
@@ -202,7 +210,7 @@ Products support optional boolean flags `use_item_names`, `use_item_measurements
 
 Products also support opt-in partial stock tracking via `track_partial_stock` (boolean, default `false`) and optional positive integer `replenish_lead_days` (default `null`). Setting a non-null `replenish_lead_days` on `POST /api/products`, `PATCH /api/products/{id}`, or inline `new_product` payloads requires `track_partial_stock: true`, `minimum_value >= 1`, and `replenish_lead_days >= 1`, otherwise the API returns HTTP `422`. Tracked product responses include a nullable `depletion_forecast` object (`estimated_remaining_percent`, `estimated_depletion_date`, `days_until_depletion`) summarizing the soonest-depleting opened unit.
 
-Products and variants accept an optional single package measurement: `volume_value`/`volume_unit`, `weight_value`/`weight_unit`, `length_value`/`length_unit`, or `count_value`/`count_unit` (count accepts only the unit `"ct"`). Provide both a positive value and a valid unit for at most one dimension; incomplete pairs, non-positive values, and multiple simultaneous dimensions return HTTP `422`. Unit-only measurements (`unit` with `value: null`) are accepted on products only when `use_item_measurements` is `true`. Purchase (`POST /api/workflows/purchase`) and shopping cart (`POST /api/shopping/cart`, `PATCH /api/shopping/cart/{cartItemId}`) payloads accept the variant equivalent, including `variant_count_value` and `variant_count_unit`. Items, purchases, and cart entries also accept per-item measurements (`volume_value`/`volume_unit`, `weight_value`/`weight_unit`, `length_value`/`length_unit`, `count_value`/`count_unit`) requiring a positive value and valid unit in at most one dimension; purchase `quantity > 1` replicates that measurement to every created item, and cart checkout commits each entry's measurement onto every created item.
+Products and variants accept an optional single package measurement: `volume_value`/`volume_unit`, `weight_value`/`weight_unit`, `length_value`/`length_unit`, or `count_value`/`count_unit` (count accepts `ct`, `piece`, `sheet`, `slice`, `grain`, `stick`, `bar`, `block`, `tube`, `bottle`, `can`, `bag`, `pack`, `box`, `case`, `bucket`, `roll`, `pair`, or `set`). Provide both a positive value and a valid unit for at most one dimension; incomplete pairs, non-positive values, and multiple simultaneous dimensions return HTTP `422`. Unit-only measurements (`unit` with `value: null`) are accepted on products only when `use_item_measurements` is `true`. Purchase (`POST /api/workflows/purchase`) and shopping cart (`POST /api/shopping/cart`, `PATCH /api/shopping/cart/{cartItemId}`) payloads accept the variant equivalent, including `variant_count_value` and `variant_count_unit`. Items, purchases, and cart entries also accept per-item measurements (`volume_value`/`volume_unit`, `weight_value`/`weight_unit`, `length_value`/`length_unit`, `count_value`/`count_unit`) requiring a positive value and valid unit in at most one dimension; purchase `quantity > 1` replicates that measurement to every created item, and cart checkout commits each entry's measurement onto every created item.
 
 ```http run
 POST /api/products
@@ -247,6 +255,24 @@ Content-Type: application/json
 # expect-status: 201
 # expect-keys: barcode
 ```
+
+### Product cover photos
+
+`POST /api/product-cover-images` stages a JPEG, PNG, or WebP cover and generates a JPEG thumbnail with a maximum edge of 160 pixels. Send `multipart/form-data` with a `file` or use `source_image_id` to copy a saved, non-sensitive product photo. The endpoint returns HTTP `201` with an `image` object containing `id`, `mime_type`, and `size_bytes`. The instance media size limit and Demo Mode upload restriction apply.
+
+Set `cover_image_id` to the returned ID on `POST /api/products` or `PATCH /api/products/{id}`. Omit it on updates to preserve the current cover, or pass `null` to remove the cover. Product responses include `cover_image_id` when a cover is set. Fetch the cover with `GET /api/custom-field-images/{id}` or its thumbnail with `GET /api/custom-field-images/{id}?thumbnail=1`. Both sizes require authentication.
+
+### Product photo intake
+
+`POST /api/workflows/purchase/recognize-photos` accepts one to four JPEG, PNG, or WebP files in multipart field `files`. The configured vision model receives the files and returns product and date suggestions for review. This request creates no inventory records.
+
+`POST /api/workflows/purchase` and `POST /api/shopping/cart` accept an optional staged `cover_image_id` and an optional `shelf_life` object such as `{"value": 6, "unit": "months"}`. Supported units are `days`, `weeks`, `months`, and `years`. The shelf life accompanies each unit created by the purchase or by checkout. Send the confirmed expiration date separately as `due_on_date`.
+
+### Consumption by quantity
+
+`POST /api/products/{id}/consume-quantity` accepts a positive integer `quantity`, optional `variant_id`, optional exact `location_id`, and optional `reason` (`used` or `spoiled`). The operation consumes the earliest-due units in the selected scope. Undated units follow dated units. Units with the same due date are ordered by creation time and ID.
+
+A successful response includes `batch_id`, `consumed_count`, and the remaining `available_count`. When stock is insufficient, the response is HTTP `409` with the current `available_count` and no units are changed. `POST /api/items/consumption-batches/{batchID}/undo` restores the entire batch and returns `restored_count`. If a member has changed consumption state or is missing, undo returns HTTP `409` without restoring a subset.
 
 ### Product name resolution
 
@@ -389,7 +415,7 @@ Content-Type: application/json
 # expect-keys: item, previous
 ```
 
-`POST /api/products/{id}/open-next` opens the soonest-due unopened, unconsumed item (`consumed_on_date IS NULL` and `opened_on_date` unset) for the specified product using the same FEFO order (FIFO by lowest `id` when `disable_due_date` is `true` or due dates are unset). It sets `opened_on_date` to today's UTC date, recalculates `due_on_date` from `default_due_days_on_open` when applicable, triggers due-date-change label reprints, and returns HTTP `200` with `item`, `previous`, `print_warnings`, and `pdf_urls` (or HTTP `400` for an invalid ID, HTTP `401` when unauthenticated outside demo mode, HTTP `404` when the product does not exist, and HTTP `409` when no unopened in-stock items remain). Product objects returned by `GET /api/products` and `GET /api/products/{id}` include `unopened_count` alongside `in_stock_count`.
+`POST /api/products/{id}/open-next` opens the soonest-due unopened, unconsumed item (`consumed_on_date IS NULL` and `opened_on_date` unset) for the specified product using the same FEFO order (FIFO by lowest `id` when `disable_due_date` is `true` or due dates are unset). Use `?location_id={id}` to select stock from one exact location. It sets `opened_on_date` to today's UTC date, recalculates `due_on_date` from `default_due_days_on_open` when applicable, triggers due-date-change label reprints, and returns HTTP `200` with `item`, `previous`, `print_warnings`, and `pdf_urls` (or HTTP `400` for an invalid ID, HTTP `401` when unauthenticated outside demo mode, HTTP `404` when the product does not exist, and HTTP `409` when no unopened in-stock items remain). Product objects returned by `GET /api/products` and `GET /api/products/{id}` include `unopened_count` alongside `in_stock_count`.
 
 ```http run
 POST /api/products/{{product_id}}/open-next

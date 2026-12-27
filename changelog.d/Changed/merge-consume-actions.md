@@ -1,0 +1,1 @@
+- **Combined consume action.** Inventory rows now use one Consume action that opens the quantity dialog, defaulting to one unit. The separate quantity button is gone.

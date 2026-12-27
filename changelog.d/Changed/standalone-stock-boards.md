@@ -1,0 +1,1 @@
+- **Standalone stock boards.** Open a board in a new tab from Locations and switch locations directly. Read-only boards now show product thumbnails, full location paths, and a refresh button, including on existing links.

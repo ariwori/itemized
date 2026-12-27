@@ -1,0 +1,1 @@
+- **Stock board access.** Signed-in members can use stock boards without permission to manage read-only links.

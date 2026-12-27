@@ -254,3 +254,26 @@ func TestProjectedStockAndShortage(t *testing.T) {
 		t.Fatalf("soonest = %+v, want 2026-12-31", soonest)
 	}
 }
+
+func TestCountForecastUsesMatchingUnitsForAbsoluteRates(t *testing.T) {
+	today := mustDate(t, "2026-12-26")
+	bottles := Measurement{CountValue: floatPtr(6), CountUnit: strPtr("bottle")}
+	forecast := CalculateItemDepletionForecast(OpenedItemInput{
+		OpenedOn:    mustDate(t, "2026-12-23"),
+		Measurement: bottles,
+	}, []ConsumptionSample{
+		{
+			OpenedOn:    mustDate(t, "2026-11-01"),
+			ConsumedOn:  mustDate(t, "2026-11-07"),
+			Measurement: bottles,
+		},
+		{
+			OpenedOn:    mustDate(t, "2026-11-01"),
+			ConsumedOn:  mustDate(t, "2026-11-02"),
+			Measurement: Measurement{CountValue: floatPtr(6), CountUnit: strPtr("box")},
+		},
+	}, today)
+	if forecast.EstimatedRemainingPercent != 50 {
+		t.Fatalf("expected a three-day-old six-bottle pack to be half full, got %+v", forecast)
+	}
+}

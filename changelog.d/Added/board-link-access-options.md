@@ -1,0 +1,1 @@
+- **Permanent board links and QR codes.** Create read-only board links without an expiration date and save a QR code for the same link. Viewers within an allowed private network can use HTTP.

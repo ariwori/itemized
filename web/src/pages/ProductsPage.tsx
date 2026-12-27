@@ -3,12 +3,14 @@ import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowUpDown, Check, CheckCircle2, Clock, GitMerge, HelpCircle, Loader2, PackageOpen, Plus, RotateCcw, ScanBarcode, Search, ShieldAlert, ShoppingCart, Sparkles, X } from "lucide-react";
-import { apiFetch, AppSettings, AuthStatus, Category, ConsumeAllItemsResponse, invalidateInventoryQueries, Item, Location, OpenItemResponse, openPDFForPrint, Product, ShoppingListDeleteResponse, ShoppingListMutationResponse, usePrintersEnabled } from "../api";
+import { apiFetch, AppSettings, AuthStatus, Category, ConsumeAllItemsResponse, invalidateInventoryQueries, Item, Location, OpenItemResponse, openPDFForPrint, Product, ShoppingListDeleteResponse, ShoppingListMutationResponse, undoConsumptionBatch, usePrintersEnabled } from "../api";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { useHelp } from "../components/HelpContext";
 import { HierarchyCreateInput } from "../components/HierarchySelect";
 import { useScannerControl } from "../components/Layout";
 import { ModalBackdrop } from "../components/ModalBackdrop";
+import { ConsumeQuantity, type ConsumptionTarget } from "../components/products/ConsumeQuantity";
+import { ProductCoverThumbnail } from "../components/products/ProductCover";
 import { ProductBulkEditModal } from "../components/products/ProductBulkEditModal";
 import { BulkBusyAction, ProductsBulkBar } from "../components/ProductsBulkBar";
 import { clearListSelection, consumeListSelection, restoreMainScrollPosition, saveListSelection, saveMainScrollPosition } from "../scrollRestore";
@@ -37,6 +39,10 @@ type ProductsBulkConfirm =
   | { kind: "consume_all"; targets: Product[]; totalUnits: number }
   | null;
 
+type ProductUndo = { message: string; undoing?: boolean } & (
+  { items: Array<{ id: number; patch: Record<string, unknown> }> } | { batchId: string }
+);
+
 const RECLASSIFY_CHUNK_SIZE = 5;
 
 const SORT_OPTIONS = [
@@ -60,10 +66,10 @@ export const ProductsPage: React.FC = () => {
   const [seedingStarter, setSeedingStarter] = useState(false);
   const [savingLocale, setSavingLocale] = useState(false);
   const [starterError, setStarterError] = useState<string | null>(null);
-  const [consumingIds, setConsumingIds] = useState<number[]>([]);
   const [openingIds, setOpeningIds] = useState<number[]>([]);
   const [quickConsumeError, setQuickConsumeError] = useState<string | null>(null);
-  const [undoToast, setUndoToast] = useState<{ items: Array<{ id: number; patch: Record<string, unknown> }>; message: string; undoing?: boolean } | null>(null);
+  const [undoToast, setUndoToast] = useState<ProductUndo | null>(null);
+  const [quantityTarget, setQuantityTarget] = useState<ConsumptionTarget | null>(null);
   const undoTimerRef = useRef<number | null>(null);
   const [statusToast, setStatusToast] = useState<{ message: string; linkTo?: string; linkLabel?: string } | null>(null);
   const statusTimerRef = useRef<number | null>(null);
@@ -232,16 +238,20 @@ export const ProductsPage: React.FC = () => {
     setStatusToast(null);
   };
 
-  const showUndoToast = (items: Array<{ id: number; patch: Record<string, unknown> }>, message: string) => {
+  const presentUndoToast = (toast: ProductUndo) => {
     dismissStatusToast();
     if (undoTimerRef.current) {
       window.clearTimeout(undoTimerRef.current);
     }
-    setUndoToast({ items, message });
+    setUndoToast(toast);
     undoTimerRef.current = window.setTimeout(() => {
       setUndoToast(null);
       undoTimerRef.current = null;
     }, 8000);
+  };
+
+  const showUndoToast = (items: Array<{ id: number; patch: Record<string, unknown> }>, message: string) => {
+    presentUndoToast({ items, message });
   };
 
   const showConsumeUndoToast = (itemIds: number[], message: string) => {
@@ -264,7 +274,7 @@ export const ProductsPage: React.FC = () => {
   };
 
   const handleQuickOpen = async (product: Product) => {
-    if (openingIds.includes(product.id) || consumingIds.includes(product.id)) return;
+    if (openingIds.includes(product.id)) return;
     setOpeningIds((prev) => [...prev, product.id]);
     setQuickConsumeError(null);
     try {
@@ -302,36 +312,20 @@ export const ProductsPage: React.FC = () => {
     }
   };
 
-  const handleQuickConsume = async (product: Product) => {
-    if (consumingIds.includes(product.id) || openingIds.includes(product.id)) return;
-    setConsumingIds((prev) => [...prev, product.id]);
-    setQuickConsumeError(null);
-    try {
-      const res = await apiFetch<{ item: Item; previous: Item }>(`/api/products/${product.id}/consume-next`, {
-        method: "POST",
-      });
-      void invalidateInventoryQueries(qc);
-      void qc.invalidateQueries({ queryKey: ["product", String(product.id)] });
-      const label = res.item?.product_name || product.name;
-      const locSuffix = res.item?.location_name
-        ? t("products.toasts.fromLocation", { location: res.item.location_name })
-        : "";
-      showConsumeUndoToast([res.item.id], t("products.toasts.consumedSingle", { name: label, location: locSuffix }));
-    } catch (err) {
-      setQuickConsumeError(err instanceof Error ? err.message : t("products.toasts.consumeError"));
-    } finally {
-      setConsumingIds((prev) => prev.filter((id) => id !== product.id));
-    }
-  };
-
   const handleUndoConsume = async () => {
     if (!undoToast || undoToast.undoing) return;
-    const undoItems = undoToast.items;
+    const pending = undoToast;
     setUndoToast((prev) => (prev ? { ...prev, undoing: true } : null));
     setQuickConsumeError(null);
     try {
+      if ("batchId" in pending) {
+        await undoConsumptionBatch(pending.batchId);
+        invalidateInventoryQueries(qc);
+        dismissUndoToast();
+        return;
+      }
       const results = await Promise.allSettled(
-        undoItems.map((entry) =>
+        pending.items.map((entry) =>
           apiFetch(`/api/items/${entry.id}`, {
             method: "PATCH",
             body: JSON.stringify(entry.patch),
@@ -1782,9 +1776,10 @@ export const ProductsPage: React.FC = () => {
                           saveMainScrollPosition(currentListUrl);
                           saveListSelection(currentListUrl, activeSelectedIds);
                         }}
-                        className="font-semibold text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-300"
+                        className="inline-flex min-w-0 items-center gap-2 font-semibold text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-300"
                       >
-                        {p.name}
+                        <ProductCoverThumbnail imageId={p.cover_image_id} />
+                        <span className="min-w-0 break-words">{p.name}</span>
                       </Link>
                       <label
                         onClick={(e) => e.stopPropagation()}
@@ -1862,7 +1857,7 @@ export const ProductsPage: React.FC = () => {
                         {(p.unopened_count ?? 0) > 0 && (
                           <button
                             type="button"
-                            disabled={openingIds.includes(p.id) || consumingIds.includes(p.id)}
+                            disabled={openingIds.includes(p.id)}
                             aria-label={t("products.quickOpenAria", { name: p.name })}
                             onClick={() => void handleQuickOpen(p)}
                             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500/60 dark:hover:bg-amber-500/20 dark:hover:text-amber-200"
@@ -1873,9 +1868,10 @@ export const ProductsPage: React.FC = () => {
                         )}
                         <button
                           type="button"
-                          disabled={consumingIds.includes(p.id) || openingIds.includes(p.id)}
-                          aria-label={t("products.quickConsumeAria", { name: p.name })}
-                          onClick={() => void handleQuickConsume(p)}
+                          disabled={openingIds.includes(p.id)}
+                          aria-label={t("quantityConsume.forProduct", { name: p.name })}
+                          title={t("quantityConsume.title")}
+                          onClick={() => setQuantityTarget({ productId: p.id, name: p.name, available: p.in_stock_count })}
                           className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500/60 dark:hover:bg-amber-500/20 dark:hover:text-amber-200"
                         >
                           <Check className="h-3 w-3" />
@@ -2028,9 +2024,10 @@ export const ProductsPage: React.FC = () => {
                             saveMainScrollPosition(currentListUrl);
                             saveListSelection(currentListUrl, activeSelectedIds);
                           }}
-                          className="text-slate-900 dark:text-white transition group-hover:text-indigo-700 dark:group-hover:text-indigo-300"
+                          className="inline-flex items-center gap-2 text-slate-900 dark:text-white transition group-hover:text-indigo-700 dark:group-hover:text-indigo-300"
                         >
-                          {p.name}
+                          <ProductCoverThumbnail imageId={p.cover_image_id} />
+                          <span>{p.name}</span>
                         </Link>
                       </td>
                       <td className="py-2.5 pr-3 text-slate-700 dark:text-slate-300">{p.category_name}</td>
@@ -2102,7 +2099,7 @@ export const ProductsPage: React.FC = () => {
                               {(p.unopened_count ?? 0) > 0 && (
                                 <button
                                   type="button"
-                                  disabled={openingIds.includes(p.id) || consumingIds.includes(p.id)}
+                                  disabled={openingIds.includes(p.id)}
                                   aria-label={t("products.quickOpenAria", { name: p.name })}
                                   onClick={() => void handleQuickOpen(p)}
                                   className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500/60 dark:hover:bg-amber-500/20 dark:hover:text-amber-200"
@@ -2113,9 +2110,10 @@ export const ProductsPage: React.FC = () => {
                               )}
                               <button
                                 type="button"
-                                disabled={consumingIds.includes(p.id) || openingIds.includes(p.id)}
-                                aria-label={t("products.quickConsumeAria", { name: p.name })}
-                                onClick={() => void handleQuickConsume(p)}
+                                disabled={openingIds.includes(p.id)}
+                                aria-label={t("quantityConsume.forProduct", { name: p.name })}
+                                title={t("quantityConsume.title")}
+                                onClick={() => setQuantityTarget({ productId: p.id, name: p.name, available: p.in_stock_count })}
                                 className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500/60 dark:hover:bg-amber-500/20 dark:hover:text-amber-200"
                               >
                                 <Check className="h-3 w-3" />
@@ -2506,6 +2504,23 @@ export const ProductsPage: React.FC = () => {
             </div>
           </div>
         </ModalBackdrop>
+      )}
+
+      {quantityTarget && (
+        <ConsumeQuantity
+          target={quantityTarget}
+          onCancel={() => setQuantityTarget(null)}
+          onConsumed={(batch) => {
+            setQuantityTarget(null);
+            invalidateInventoryQueries(qc);
+            presentUndoToast({
+              batchId: batch.batch_id,
+              message: batch.consumed_count === 1
+                ? t("products.toasts.consumedSingle", { name: quantityTarget.name, location: "" })
+                : t("products.toasts.consumedMany", { count: batch.consumed_count }),
+            });
+          }}
+        />
       )}
 
       {bulkConfirm?.kind === "delete" && (

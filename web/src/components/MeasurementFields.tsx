@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { OptionalNumberInput } from "./NumberInput";
+import { formatUnitLabel } from "../utils/currency";
 import {
   formatCanonicalNumericStringForLocale,
   formatDecimalNumber,
@@ -29,11 +30,16 @@ export interface HasMeasurement {
 
 export const EMPTY_MEASUREMENT: MeasurementDraft = { type: "", value: "", unit: "" };
 
+export const COUNT_MEASUREMENT_UNITS = [
+  "ct", "piece", "sheet", "slice", "grain", "stick", "bar", "block", "tube",
+  "bottle", "can", "bag", "pack", "box", "case", "bucket", "roll", "pair", "set",
+] as const;
+
 export const MEASUREMENT_UNITS: Record<Exclude<MeasurementType, "">, string[]> = {
   volume: ["ml", "l", "tsp", "tbsp", "fl_oz", "cup", "pt", "qt", "gal"],
   weight: ["mg", "g", "kg", "oz", "lb", "t", "short_ton"],
   length: ["mm", "cm", "m", "km", "in", "ft", "yd", "mi"],
-  count: ["ct"],
+  count: [...COUNT_MEASUREMENT_UNITS],
 };
 
 export function measurementFromEntity(entity: HasMeasurement): MeasurementDraft {
@@ -142,7 +148,8 @@ export function formatMeasurement(
       parsed !== null
         ? formatDecimalNumber(parsed, { locale, maximumFractionDigits: 4 })
         : formatCanonicalNumericStringForLocale(trimmed, locale);
-    return `${formatted} ${entity.unit}`;
+    const unit = entity.type === "count" ? formatUnitLabel(entity.unit, locale) : entity.unit;
+    return `${formatted} ${unit}`;
   }
   if (entity.volume_value != null && entity.volume_unit) {
     return `${formatDecimalNumber(entity.volume_value, { locale, maximumFractionDigits: 4 })} ${entity.volume_unit}`;
@@ -154,7 +161,7 @@ export function formatMeasurement(
     return `${formatDecimalNumber(entity.length_value, { locale, maximumFractionDigits: 4 })} ${entity.length_unit}`;
   }
   if (entity.count_value != null && entity.count_unit) {
-    return `${formatDecimalNumber(entity.count_value, { locale, maximumFractionDigits: 4 })} ${entity.count_unit}`;
+    return `${formatDecimalNumber(entity.count_value, { locale, maximumFractionDigits: 4 })} ${formatUnitLabel(entity.count_unit, locale)}`;
   }
   return null;
 }
@@ -184,7 +191,7 @@ export const MeasurementFields: React.FC<MeasurementFieldsProps> = ({
     ? value.type && value.unit
       ? value.value.trim() !== ""
         ? formatMeasurement(value)
-        : value.unit
+        : value.type === "count" ? formatUnitLabel(value.unit) : value.unit
       : null
     : formatMeasurement(value);
 
@@ -254,7 +261,7 @@ export const MeasurementFields: React.FC<MeasurementFieldsProps> = ({
             {value.type &&
               MEASUREMENT_UNITS[value.type].map((u) => (
                 <option key={u} value={u}>
-                  {u}
+                  {value.type === "count" ? formatUnitLabel(u) : u}
                 </option>
               ))}
           </select>

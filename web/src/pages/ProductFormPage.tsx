@@ -21,9 +21,15 @@ import {
   measurementToPayload,
 } from "../components/MeasurementFields";
 
+import { ProductCoverInput } from "../components/products/ProductCoverInput";
+
 export const ProductFormPage: React.FC = () => {
-  const { t } = useTranslation();
   const { id } = useParams();
+  return <ProductForm key={id ?? "new"} id={id} />;
+};
+
+function ProductForm({ id }: { id?: string }) {
+  const { t } = useTranslation();
   const isEdit = Boolean(id);
   const location = useLocation();
   const navigate = useNavigate();
@@ -41,11 +47,20 @@ export const ProductFormPage: React.FC = () => {
   });
   const { data: existing } = useQuery({
     queryKey: ["product", id],
-    queryFn: () => apiFetch<{ product: Product }>(`/api/products/${id}`),
+    queryFn: () => apiFetch<ProductDetailResponse>(`/api/products/${id}`),
     enabled: isEdit,
   });
 
   const [name, setName] = useState("");
+  const [coverDraft, setCoverDraft] = useState<string | null>();
+  const [coverUploading, setCoverUploading] = useState(false);
+  const savedPhotos = new Map<string, string>();
+  for (const field of existing?.category_custom_fields ?? []) {
+    const imageId = existing?.product.custom_fields?.[field.key];
+    if (field.scope === "product" && field.field_type === "image" && !field.sensitive && typeof imageId === "string" && imageId) {
+      savedPhotos.set(imageId, field.name);
+    }
+  }
   const [categoryId, setCategoryId] = useState<number>(0);
   const [locationId, setLocationId] = useState<number>(0);
   const [dueDays, setDueDays] = useState("");
@@ -249,6 +264,7 @@ export const ProductFormPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (coverUploading) return;
     setError(null);
     setConflictProduct(null);
     const reqErr = validateRequiredCustomFieldsDraft(productFields, cfDraft, {
@@ -275,6 +291,7 @@ export const ProductFormPage: React.FC = () => {
         );
     const body = {
       name,
+      cover_image_id: coverDraft,
       category_id: categoryId,
       default_location_id: locationId,
       default_due_days: dueMode === "fixed" && dueDays ? Number(dueDays) : null,
@@ -336,6 +353,14 @@ export const ProductFormPage: React.FC = () => {
           )}
         </div>
       )}
+
+      <ProductCoverInput
+        imageId={coverDraft === undefined ? existing?.product.cover_image_id : coverDraft}
+        savedPhotos={Array.from(savedPhotos, ([id, label]) => ({ id, label }))}
+        uploading={coverUploading}
+        onUploadingChange={setCoverUploading}
+        onChange={setCoverDraft}
+      />
 
       <div className="space-y-1.5">
         <label className="block text-xs text-slate-600 dark:text-slate-400">
@@ -702,8 +727,8 @@ export const ProductFormPage: React.FC = () => {
 
       <div className="flex justify-end gap-2">
         <button type="button" onClick={() => navigate(-1)} className="rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">{t("common.cancel")}</button>
-        <button type="submit" className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 dark:hover:bg-indigo-500">{t("common.save")}</button>
+        <button type="submit" disabled={coverUploading} className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:hover:bg-indigo-500">{t("common.save")}</button>
       </div>
     </form>
   );
-};
+}

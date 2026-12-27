@@ -10,6 +10,8 @@ capabilities:
 screens:
   - locations
   - location-detail
+  - board-management
+  - shared-board
   - categories
 ---
 
@@ -27,7 +29,7 @@ Click **Edit** on any row to rename or move it under another parent (or **Top-le
 
 ## Reordering locations and categories
 
-On either management page, drag the grip on the left of a row to change its order among siblings. You can also focus the grip and press ↑ or ↓. Moving a parent keeps all its descendants attached; to change the parent, use **Edit** instead. Clear any filter before reordering. The order is saved automatically and also used in sidebar navigation and hierarchy selectors. Groups that have never been reordered remain alphabetical; newly added or moved nodes appear after manually ordered siblings.
+Clear any filters, then drag a row by its grip or focus the grip and press ↑ or ↓. Moving a parent keeps its descendants attached. Use **Edit** to change parents. The sidebar and selectors reflect the saved order. Groups start in alphabetical order. New or moved nodes follow manually ordered siblings.
 
 ## Marking freezer locations
 
@@ -46,6 +48,14 @@ When you create a new product—on **New Product**, in the **Scanner** (includin
 ## Filtering by location or category
 
 Switch between **Locations** and **Categories** in the sidebar and click an entry to filter inventory. Click it again to clear.
+
+## Location stock boards
+
+In **Locations**, select **Stock Board** on a row or location detail page to open a new tab. Select the location name to switch locations. **Include sublocations** stays set until you change it. **Back to Locations** returns to the list.
+
+Cards show cover thumbnails, quantities and the nearest due date, with small overdue or due-soon reminders. Location paths are relative to the board location, so cards show only the sublocation; stock directly at the board location shows its name. **Open** opens one item. **Consume** supports quantities. Both act only at the location shown, and the notice after either action offers undo for eight seconds; a newer action replaces the previous undo.
+
+Administrators use **Board Management** for read-only sharing. Choose a location, scope, allowed IP or network, and duration or **Never expires**. Copy the link or save its QR code. Guests see the same card details without signing in and cannot switch locations or change stock. Select **Refresh** for an immediate update between automatic one-minute refreshes. Private addresses can use HTTP. Other sources require HTTPS. **Revoke** disables both the link and QR code. See [sharing configuration](../self-hosting/configuration.md#read-only-board-links).
 
 ## Printing location QR labels
 

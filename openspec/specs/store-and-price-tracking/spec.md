@@ -48,7 +48,7 @@ The system SHALL store prices as nullable non-negative integers in currency mino
 - **THEN** the system clears both `store_id` and `price_cents` to `null` and returns HTTP 200 with the updated item
 
 ### Requirement: Normalized unit-price calculation from measurements
-When a priced purchase has a positive measurement (item first, falling back to variant, then falling back to product), the system SHALL normalize the unit price into the product's default measurement mapped unit (including a unit-only product default where `value = null` and `unit` is set) when the product defines a same-dimension measurement, or otherwise into the entry's mapped unit. Tiny units (`mg`/`g` → `100g`, `ml` → `100ml`, `tsp`/`tbsp` → `fl_oz`, `mm`/`cm` → `m`, `in` → `ft`) SHALL scale while human-scale units stay as-is. The system SHALL convert between any same-dimension units and reject cross-dimension or missing-measurement conversions.
+For priced purchases, the system SHALL use the first positive measurement on the item, variant, or product, in that order. The unit price SHALL use the mapped product unit when it is compatible, including a unit-only default, or the entry's mapped unit otherwise. Weight, volume, and length units SHALL convert within their dimension. Count prices SHALL compare only within the same count unit.
 
 #### Scenario: Comparing different package sizes in weight units
 - **WHEN** a product with default `16 oz` has a `16 oz` variant bought for `$4.00` (`400` minor units) and a `2 lb` (`32 oz`) variant bought for `$6.40` (`640` minor units)
@@ -97,6 +97,12 @@ When a priced purchase has a positive measurement (item first, falling back to v
 #### Scenario: Missing or zero measurement omits unit price
 - **WHEN** neither the item, its variant, nor its product defines a positive measurement (including a unit-only product default with no item or variant value)
 - **THEN** the price history entry exposes `unit_price_cents: null` and `unit_price_unit: null` without error
+
+#### Scenario: A price per bottle stays separate from a price per box
+
+- **WHEN** a product has a default count unit of box and a purchase measures six bottles
+- **THEN** its normalized price is expressed per bottle
+- **AND** the price per bottle cannot be converted to a price per box
 
 ### Requirement: Persistent per-product price history across active and consumed items
 `GET /api/products/{id}` SHALL include `price_history` computed across all `items` for that product (including consumed items) where `price_cents IS NOT NULL OR store_id IS NOT NULL`. It SHALL return `last_purchase`, `lowest_price` (aligned to the Unified Comparison Basis: lowest comparable unit price when available, else lowest `price_cents`), and up to 50 grouped `entries` ordered newest first (grouped by purchase date, store, variant, price, and effective measurement value/unit) with `quantity` and effective measurement metadata.

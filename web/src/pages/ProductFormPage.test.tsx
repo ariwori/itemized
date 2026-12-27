@@ -5,6 +5,55 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProductFormPage } from "./ProductFormPage";
 import { ProductDetailPage } from "./ProductDetailPage";
 
+it("replaces the cover with a saved product photo and submits its new reference", async () => {
+  let savedBody: Record<string, unknown> | undefined;
+  const product = {
+    id: 7, name: "Milk", category_id: 1, default_location_id: 1, label_print_mode: "none",
+    cover_image_id: "old-cover", custom_fields: { package_photo: "package", secret_photo: "secret" },
+  };
+  const json = (body: unknown) => new Response(JSON.stringify(body));
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/products/7" && init?.method === "PATCH") {
+      savedBody = JSON.parse(String(init.body));
+      return json({ product: { ...product, ...savedBody } });
+    }
+    if (url === "/api/products/7") return json({
+      product,
+      category_custom_fields: [
+        { key: "package_photo", name: "Package photo", scope: "product", field_type: "image", sensitive: false },
+        { key: "secret_photo", name: "Secret", scope: "product", field_type: "image", sensitive: true },
+      ],
+    });
+    if (url === "/api/product-cover-images") {
+      expect((init?.body as FormData).get("source_image_id")).toBe("package");
+      return json({ image: { id: "new-cover" } });
+    }
+    return json({});
+  }));
+
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={["/products/7/edit"]}>
+        <Routes>
+          <Route path="/products/:id/edit" element={<ProductFormPage />} />
+          <Route path="/products/:id" element={<div>Product Detail</div>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  const picker = await screen.findByRole("combobox", { name: "Use saved photo" });
+  expect(within(picker).getByRole("option", { name: "Package photo" })).toBeInTheDocument();
+  expect(within(picker).queryByRole("option", { name: "Secret" })).not.toBeInTheDocument();
+  const preview = screen.getByRole("img", { name: "Product cover photo preview" });
+  expect(preview).toHaveAttribute("src", "/api/custom-field-images/old-cover?thumbnail=1");
+  fireEvent.change(picker, { target: { value: "package" } });
+  await waitFor(() => expect(preview).toHaveAttribute("src", "/api/custom-field-images/new-cover?thumbnail=1"));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(savedBody).toMatchObject({ cover_image_id: "new-cover" }));
+});
+
 describe("ProductFormPage Due Date Tracking card", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -661,7 +710,7 @@ describe("ProductFormPage Due Date Tracking card", () => {
 });
 
 describe("ProductFormPage count measurement editing", () => {
-  it("loads a product count measurement and submits count_value and count_unit", async () => {
+  it("loads a legacy count and saves a specific count unit", async () => {
     vi.restoreAllMocks();
     const savedBodies: Array<Record<string, unknown>> = [];
     vi.stubGlobal(
@@ -740,10 +789,12 @@ describe("ProductFormPage count measurement editing", () => {
     expect(screen.getByText("12 ct")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Product measurement value"), { target: { value: "18" } });
+    fireEvent.change(screen.getByLabelText("Product measurement unit"), { target: { value: "piece" } });
+    expect(screen.getByText("18 piece")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Product Updated")).toBeInTheDocument();
-    expect(savedBodies[0]).toMatchObject({ name: "Eggs", count_value: 18, count_unit: "ct" });
+    expect(savedBodies[0]).toMatchObject({ name: "Eggs", count_value: 18, count_unit: "piece" });
   });
 
   it("renders only product-scoped custom fields and submits custom_fields payload", async () => {
