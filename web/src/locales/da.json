@@ -1849,6 +1849,7 @@
     "title": "Lageroversigt",
     "manage": "Administrer oversigter",
     "includeChildren": "Medtag underlokationer",
+    "groupByLocation": "Gruppér efter underlokation",
     "shareDetails": "Gæster kan se produktnavne, miniaturebilleder, placeringsstien, antal og udløbsdatoer.",
     "settingsTitle": "Boardindstillinger",
     "baseUrlLabel": "Basis-URL for det skrivebeskyttede board",

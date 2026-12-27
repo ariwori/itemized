@@ -1821,6 +1821,7 @@
     "title": "看板",
     "manage": "看板管理",
     "includeChildren": "包含子位置",
+    "groupByLocation": "按子位置分组",
     "shareDetails": "访客可查看商品名称、主图缩略图、位置路径、库存数量和到期日。",
     "settingsTitle": "看板设置",
     "baseUrlLabel": "只读看板基础 URL",

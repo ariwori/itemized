@@ -1849,6 +1849,7 @@
     "title": "Stok panosu",
     "manage": "Pano yönetimi",
     "includeChildren": "Alt konumları dahil et",
+    "groupByLocation": "Alt konuma göre grupla",
     "shareDetails": "Ziyaretçiler ürün adlarını, küçük kapak görsellerini, konum yollarını, miktarları ve son kullanma tarihlerini görebilir.",
     "settingsTitle": "Pano ayarları",
     "baseUrlLabel": "Salt okunur pano temel URL'si",

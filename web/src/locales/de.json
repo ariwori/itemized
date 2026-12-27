@@ -1849,6 +1849,7 @@
     "title": "Bestandsübersicht",
     "manage": "Übersichten verwalten",
     "includeChildren": "Untergeordnete Lagerorte einbeziehen",
+    "groupByLocation": "Nach Unterlagerort gruppieren",
     "shareDetails": "Gäste sehen Produktnamen, Vorschaubilder, Lagerortpfade, Mengen und Ablaufdaten.",
     "settingsTitle": "Board-Einstellungen",
     "baseUrlLabel": "Basis-URL des schreibgeschützten Boards",

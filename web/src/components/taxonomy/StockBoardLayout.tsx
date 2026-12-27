@@ -1,6 +1,32 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, LayoutGrid, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+export const BOARD_GROUP_BY_LOCATION_STORAGE_KEY = "itemized.boardGroupByLocation";
+
+export const BoardGroupedContext = createContext(false);
+
+export function useBoardGrouped(): boolean {
+  return useContext(BoardGroupedContext);
+}
+
+export function readSavedBoardGrouping(): boolean {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return false;
+    return window.localStorage.getItem(BOARD_GROUP_BY_LOCATION_STORAGE_KEY) === "grouped";
+  } catch {
+    return false;
+  }
+}
+
+function writeSavedBoardGrouping(grouped: boolean): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(BOARD_GROUP_BY_LOCATION_STORAGE_KEY, grouped ? "grouped" : "flat");
+  } catch {
+    // Ignore local storage failures; the toggle still works for the current view.
+  }
+}
 
 interface StockBoardLayoutProps {
   name?: string;
@@ -135,6 +161,13 @@ export function BoardRefreshButton({ refreshing, onRefresh }: { refreshing: bool
 }
 
 export function StockBoardLayout({ name, footerText, switcher, actions, children }: StockBoardLayoutProps) {
+  const { t } = useTranslation();
+  const [grouped, setGrouped] = useState(readSavedBoardGrouping);
+
+  useEffect(() => {
+    writeSavedBoardGrouping(grouped);
+  }, [grouped]);
+
   useEffect(() => {
     if (!name) return;
     const previous = document.title;
@@ -143,38 +176,52 @@ export function StockBoardLayout({ name, footerText, switcher, actions, children
   }, [name]);
 
   return (
-    <main id="main-content" className="h-dvh overflow-y-auto bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-white">
-      {name && (
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                <LayoutGrid className="size-5" aria-hidden="true" />
-              </span>
-              <div className="flex min-h-10 min-w-0 flex-1 items-center gap-1.5">
-                <h1 className="min-w-0 text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">{name}</h1>
-                {switcher}
+    <BoardGroupedContext.Provider value={grouped}>
+      <main id="main-content" className="h-dvh overflow-y-auto bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-white">
+        {name && (
+          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <button
+                  type="button"
+                  data-testid="board-group-toggle"
+                  aria-label={t("locationBoard.groupByLocation")}
+                  aria-pressed={grouped}
+                  title={t("locationBoard.groupByLocation")}
+                  onClick={() => setGrouped((value) => !value)}
+                  className={`grid size-9 shrink-0 place-items-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 ${
+                    grouped
+                      ? "bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-400"
+                      : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
+                  }`}
+                >
+                  <LayoutGrid className="size-5" aria-hidden="true" />
+                </button>
+                <div className="flex min-h-10 min-w-0 flex-1 items-center gap-1.5">
+                  <h1 className="min-w-0 text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">{name}</h1>
+                  {switcher}
+                </div>
               </div>
+              {actions}
             </div>
-            {actions}
-          </div>
-        </header>
-      )}
-      <div
-        className={`mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6 ${
-          footerText
-            ? "pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-28"
-            : "pb-24 sm:pb-28"
-        }`}
-      >
-        {children}
-      </div>
-      <footer
-        data-testid="board-clock-container"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center border-t border-slate-200 bg-white/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-1px_4px_rgba(15,23,42,0.04)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
-      >
-        <BoardClock footerText={footerText} />
-      </footer>
-    </main>
+          </header>
+        )}
+        <div
+          className={`mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6 ${
+            footerText
+              ? "pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-28"
+              : "pb-24 sm:pb-28"
+          }`}
+        >
+          {children}
+        </div>
+        <footer
+          data-testid="board-clock-container"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center border-t border-slate-200 bg-white/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-1px_4px_rgba(15,23,42,0.04)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
+        >
+          <BoardClock footerText={footerText} />
+        </footer>
+      </main>
+    </BoardGroupedContext.Provider>
   );
 }

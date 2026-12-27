@@ -1,0 +1,1 @@
+- **Sublocation grouping.** The large header button on stock boards now switches between the flat card grid and sections grouped by sublocation. The choice is remembered on the device.

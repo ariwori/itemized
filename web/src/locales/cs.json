@@ -1905,6 +1905,7 @@
     "title": "Přehled zásob",
     "manage": "Správa přehledů",
     "includeChildren": "Zahrnout podřízená umístění",
+    "groupByLocation": "Seskupit podle podřízeného umístění",
     "shareDetails": "Hosté vidí názvy produktů, náhledy hlavních fotek, cesty k umístěním, množství a data spotřeby.",
     "settingsTitle": "Nastavení tabule",
     "baseUrlLabel": "Základní URL tabule jen pro čtení",

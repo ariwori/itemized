@@ -1877,6 +1877,7 @@
     "title": "Tableau de stock",
     "manage": "Gestion des tableaux",
     "includeChildren": "Inclure les sous-emplacements",
+    "groupByLocation": "Grouper par sous-emplacement",
     "shareDetails": "Les visiteurs voient les noms des produits, les miniatures, les chemins des emplacements, les quantités et les dates de péremption.",
     "settingsTitle": "Paramètres du tableau",
     "baseUrlLabel": "URL de base du tableau en lecture seule",

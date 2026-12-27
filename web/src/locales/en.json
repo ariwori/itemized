@@ -1849,6 +1849,7 @@
     "title": "Stock Board",
     "manage": "Board Management",
     "includeChildren": "Include sublocations",
+    "groupByLocation": "Group by sublocation",
     "shareDetails": "Guests can see product names, cover thumbnails, location paths, quantities and due dates.",
     "settingsTitle": "Board settings",
     "baseUrlLabel": "Board base URL",

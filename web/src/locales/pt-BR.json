@@ -1877,6 +1877,7 @@
     "title": "Painel de estoque",
     "manage": "Gerenciar painéis",
     "includeChildren": "Incluir locais subordinados",
+    "groupByLocation": "Agrupar por local subordinado",
     "shareDetails": "Os visitantes podem ver nomes dos produtos, miniaturas, caminhos dos locais, quantidades e datas de validade.",
     "settingsTitle": "Configurações do painel",
     "baseUrlLabel": "URL base do painel somente leitura",

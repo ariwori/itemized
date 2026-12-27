@@ -1821,6 +1821,7 @@
     "title": "재고 보드",
     "manage": "보드 관리",
     "includeChildren": "하위 위치 포함",
+    "groupByLocation": "하위 위치별로 그룹화",
     "shareDetails": "방문자는 상품명, 대표 이미지 미리보기, 위치 경로, 재고 수량 및 유통기한을 볼 수 있습니다.",
     "settingsTitle": "보드 설정",
     "baseUrlLabel": "읽기 전용 보드 기본 URL",

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, CalendarDays, MapPin, Package, PackageOpen, RotateCcw, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import { apiFetch, invalidateInventoryQueries, openNextProductItem, openPDFForPr
 import { saveMainScrollPosition } from "../../scrollRestore";
 import { ConsumeQuantity } from "../products/ConsumeQuantity";
 import { BoardCover } from "./BoardCover";
+import { useBoardGrouped } from "./StockBoardLayout";
 
 export interface LocationBoardCard {
   product_id: number;
@@ -30,6 +31,12 @@ type BoardProps = { cards: LocationBoardCard[]; baseLocationName?: string } & (
   | { from?: never; shareToken: string }
 );
 
+interface BoardCardGroup {
+  id: number;
+  label: string;
+  cards: LocationBoardCard[];
+}
+
 function relativeLocationName(locationName: string, baseLocationName?: string): string {
   if (!baseLocationName) return locationName;
   if (locationName === baseLocationName) {
@@ -43,12 +50,32 @@ const stockActionClass = "inline-flex min-h-10 flex-1 items-center justify-cente
 
 export function LocationStockBoard({ cards, baseLocationName, from, shareToken }: BoardProps) {
   const { t } = useTranslation();
+  const grouped = useBoardGrouped();
   const qc = useQueryClient();
   const [target, setTarget] = useState<LocationBoardCard | null>(null);
   const [undoToast, setUndoToast] = useState<BoardUndo | null>(null);
   const [error, setError] = useState("");
   const undoTimerRef = useRef<number | null>(null);
   const undoing = Boolean(undoToast?.undoing);
+
+  const groups = useMemo(() => {
+    const result: BoardCardGroup[] = [];
+    const byLocation = new Map<number, BoardCardGroup>();
+    for (const card of cards) {
+      let group = byLocation.get(card.location_id);
+      if (!group) {
+        group = {
+          id: card.location_id,
+          label: relativeLocationName(card.location_name, baseLocationName),
+          cards: [],
+        };
+        byLocation.set(card.location_id, group);
+        result.push(group);
+      }
+      group.cards.push(card);
+    }
+    return result;
+  }, [cards, baseLocationName]);
 
   useEffect(() => {
     return () => {
@@ -148,80 +175,97 @@ export function LocationStockBoard({ cards, baseLocationName, from, shareToken }
     }
   };
 
+  const renderCard = (card: LocationBoardCard, Heading: "h2" | "h3") => (
+    <article
+      key={`${card.product_id}-${card.location_id}`}
+      className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div className="flex flex-1 items-start gap-3">
+        <BoardCover key={card.cover_image_id} imageId={card.cover_image_id} shareToken={shareToken} />
+        <div className="min-w-0 flex-1 space-y-1.5 [overflow-wrap:anywhere]">
+          <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+            <Heading className="min-w-0 flex-1 basis-16 font-semibold leading-snug">
+              {from ? (
+                <Link
+                  to={`/products/${card.product_id}`}
+                  state={{ from }}
+                  onClick={() => saveMainScrollPosition(from)}
+                  className="hover:text-indigo-700 hover:underline dark:hover:text-indigo-300"
+                >
+                  {card.product_name}
+                </Link>
+              ) : card.product_name}
+            </Heading>
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              {t("products.inStockCount", { count: card.quantity })}
+            </span>
+          </div>
+          <p className="flex items-start gap-1 text-xs text-slate-600 dark:text-slate-400">
+            <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span>{relativeLocationName(card.location_name, baseLocationName)}</span>
+          </p>
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 dark:text-slate-400">
+            <CalendarDays className="size-3.5" aria-hidden="true" />
+            {card.next_due_on_date ? (
+              <time dateTime={card.next_due_on_date}>
+                {card.status === "stock" ? t("taxonomy.locationDetail.dueDate", { date: card.next_due_on_date }) : card.next_due_on_date}
+              </time>
+            ) : t("taxonomy.locationDetail.noDueDate")}
+            {card.status === "overdue" && <span className="text-rose-700 dark:text-rose-300">{t("products.statusTabs.overdue")}</span>}
+            {card.status === "due_soon" && <span className="text-amber-800 dark:text-amber-300">{t("products.statusTabs.dueSoon")}</span>}
+          </p>
+        </div>
+      </div>
+      {from && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className={`${stockActionClass} bg-slate-100 text-slate-700 enabled:hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:enabled:hover:bg-slate-700`}
+            disabled={card.unopened_count === 0 || open.isPending || undoing}
+            onClick={() => open.mutate(card)}
+          >
+            <PackageOpen className="size-4" aria-hidden="true" />
+            {t("products.open")}
+          </button>
+          <button
+            type="button"
+            className={`${stockActionClass} bg-indigo-50 text-indigo-700 enabled:hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:enabled:hover:bg-indigo-500/25`}
+            disabled={undoing || open.isPending}
+            onClick={() => setTarget(card)}
+          >
+            <Box className="size-4" aria-hidden="true" />
+            {t("products.consume")}
+          </button>
+        </div>
+      )}
+    </article>
+  );
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {cards.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-sm text-slate-600 dark:text-slate-400">
           <Package className="size-9 text-slate-400" aria-hidden="true" />
           {t("taxonomy.locationDetail.noItemsStored")}
         </div>
+      ) : grouped ? (
+        groups.map((group) => (
+          <section key={group.id} aria-label={group.label} className="space-y-2">
+            <div className="flex items-center gap-2">
+              <MapPin className="size-4 shrink-0 text-indigo-600 dark:text-indigo-300" aria-hidden="true" />
+              <h2 className="min-w-0 text-sm font-semibold text-slate-800 [overflow-wrap:anywhere] sm:text-base dark:text-slate-100">
+                {group.label}
+              </h2>
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" aria-hidden="true" />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {group.cards.map((card) => renderCard(card, "h3"))}
+            </div>
+          </section>
+        ))
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {cards.map((card) => (
-            <article
-              key={`${card.product_id}-${card.location_id}`}
-              className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="flex flex-1 items-start gap-3">
-                <BoardCover key={card.cover_image_id} imageId={card.cover_image_id} shareToken={shareToken} />
-                <div className="min-w-0 flex-1 space-y-1.5 [overflow-wrap:anywhere]">
-                  <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
-                    <h2 className="min-w-0 flex-1 basis-16 font-semibold leading-snug">
-                      {from ? (
-                        <Link
-                          to={`/products/${card.product_id}`}
-                          state={{ from }}
-                          onClick={() => saveMainScrollPosition(from)}
-                          className="hover:text-indigo-700 hover:underline dark:hover:text-indigo-300"
-                        >
-                          {card.product_name}
-                        </Link>
-                      ) : card.product_name}
-                    </h2>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                      {t("products.inStockCount", { count: card.quantity })}
-                    </span>
-                  </div>
-                  <p className="flex items-start gap-1 text-xs text-slate-600 dark:text-slate-400">
-                    <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                    <span>{relativeLocationName(card.location_name, baseLocationName)}</span>
-                  </p>
-                  <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 dark:text-slate-400">
-                    <CalendarDays className="size-3.5" aria-hidden="true" />
-                    {card.next_due_on_date ? (
-                      <time dateTime={card.next_due_on_date}>
-                        {card.status === "stock" ? t("taxonomy.locationDetail.dueDate", { date: card.next_due_on_date }) : card.next_due_on_date}
-                      </time>
-                    ) : t("taxonomy.locationDetail.noDueDate")}
-                    {card.status === "overdue" && <span className="text-rose-700 dark:text-rose-300">{t("products.statusTabs.overdue")}</span>}
-                    {card.status === "due_soon" && <span className="text-amber-800 dark:text-amber-300">{t("products.statusTabs.dueSoon")}</span>}
-                  </p>
-                </div>
-              </div>
-              {from && (
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className={`${stockActionClass} bg-slate-100 text-slate-700 enabled:hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:enabled:hover:bg-slate-700`}
-                    disabled={card.unopened_count === 0 || open.isPending || undoing}
-                    onClick={() => open.mutate(card)}
-                  >
-                    <PackageOpen className="size-4" aria-hidden="true" />
-                    {t("products.open")}
-                  </button>
-                  <button
-                    type="button"
-                    className={`${stockActionClass} bg-indigo-50 text-indigo-700 enabled:hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:enabled:hover:bg-indigo-500/25`}
-                    disabled={undoing || open.isPending}
-                    onClick={() => setTarget(card)}
-                  >
-                    <Box className="size-4" aria-hidden="true" />
-                    {t("products.consume")}
-                  </button>
-                </div>
-              )}
-            </article>
-          ))}
+          {cards.map((card) => renderCard(card, "h2"))}
         </div>
       )}
       {(error || undoToast) && (

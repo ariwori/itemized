@@ -3,6 +3,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocationStockBoard, type LocationBoardCard } from "./LocationStockBoard";
+import {
+  BOARD_GROUP_BY_LOCATION_STORAGE_KEY,
+  BoardGroupedContext,
+  StockBoardLayout,
+} from "./StockBoardLayout";
 
 const card: LocationBoardCard = {
   product_id: 91,
@@ -15,12 +20,14 @@ const card: LocationBoardCard = {
   status: "overdue",
 };
 
-function renderBoard(cards: LocationBoardCard[] = [card], baseLocationName?: string) {
+function renderBoard(cards: LocationBoardCard[] = [card], baseLocationName?: string, grouped = false) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={["/locations/2?view=board"]}>
-        <LocationStockBoard cards={cards} baseLocationName={baseLocationName} from="/locations/2?view=board" />
+        <BoardGroupedContext.Provider value={grouped}>
+          <LocationStockBoard cards={cards} baseLocationName={baseLocationName} from="/locations/2?view=board" />
+        </BoardGroupedContext.Provider>
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -28,6 +35,7 @@ function renderBoard(cards: LocationBoardCard[] = [card], baseLocationName?: str
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.localStorage.removeItem(BOARD_GROUP_BY_LOCATION_STORAGE_KEY);
 });
 
 describe("LocationStockBoard undo", () => {
@@ -44,6 +52,53 @@ describe("LocationStockBoard undo", () => {
     expect(within(drawer!).getByText("Drawer")).toBeInTheDocument();
     expect(within(fridge!).getByText("Fridge")).toBeInTheDocument();
     expect(screen.queryByText("Kitchen > Fridge > Drawer")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Eggs" })).toBeInTheDocument();
+  });
+
+  it("groups cards by sublocation while retaining group and card order", () => {
+    renderBoard([
+      { ...card, location_name: "Kitchen > Fridge > Drawer" },
+      { ...card, product_id: 92, product_name: "Milk", location_id: 2, location_name: "Kitchen > Fridge" },
+      { ...card, product_id: 93, product_name: "Cheese", location_name: "Kitchen > Fridge > Drawer" },
+      { ...card, product_id: 94, product_name: "Butter", location_id: 4, location_name: "Kitchen > Fridge > Door" },
+    ], "Kitchen > Fridge", true);
+
+    expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual([
+      "Drawer",
+      "Fridge",
+      "Door",
+    ]);
+    const drawer = screen.getByRole("region", { name: "Drawer" });
+    expect(within(drawer).getByRole("heading", { level: 2, name: "Drawer" })).toBeInTheDocument();
+    expect(within(drawer).getAllByRole("article")).toHaveLength(2);
+    expect(within(drawer).getAllByRole("heading", { level: 3 })).toHaveLength(2);
+    expect(within(drawer).getByRole("link", { name: "Eggs" })).toBeInTheDocument();
+    expect(within(drawer).getByRole("link", { name: "Cheese" })).toBeInTheDocument();
+    expect(within(drawer).queryByRole("link", { name: "Milk" })).not.toBeInTheDocument();
+  });
+
+  it("switches sublocation grouping from the shared board header", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const cards = [
+      { ...card, location_name: "Kitchen > Fridge > Drawer" },
+      { ...card, product_id: 92, product_name: "Milk", location_id: 2, location_name: "Kitchen > Fridge" },
+    ];
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/locations/2?view=board"]}>
+          <StockBoardLayout name="Kitchen > Fridge">
+            <LocationStockBoard cards={cards} baseLocationName="Kitchen > Fridge" from="/locations/2?view=board" />
+          </StockBoardLayout>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(screen.queryByRole("region", { name: "Drawer" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Group by sublocation" }));
+    expect(screen.getByRole("region", { name: "Drawer" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Fridge" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Group by sublocation" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("restores the previous open and due dates after opening an item", async () => {

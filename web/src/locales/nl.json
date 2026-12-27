@@ -1849,6 +1849,7 @@
     "title": "Voorraadbord",
     "manage": "Borden beheren",
     "includeChildren": "Sublocaties opnemen",
+    "groupByLocation": "Groeperen per sublocatie",
     "shareDetails": "Gasten zien productnamen, miniaturen, locatiepaden, aantallen en vervaldatums.",
     "settingsTitle": "Bordinstellingen",
     "baseUrlLabel": "Basis-URL van het alleen-lezen bord",

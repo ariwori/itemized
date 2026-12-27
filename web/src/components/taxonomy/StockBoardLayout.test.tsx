@@ -1,10 +1,15 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { StockBoardLayout } from "./StockBoardLayout";
+import {
+  BOARD_GROUP_BY_LOCATION_STORAGE_KEY,
+  StockBoardLayout,
+  useBoardGrouped,
+} from "./StockBoardLayout";
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  window.localStorage.removeItem(BOARD_GROUP_BY_LOCATION_STORAGE_KEY);
 });
 
 function rect(left: number, top: number, right: number, bottom: number): DOMRect {
@@ -100,5 +105,36 @@ describe("StockBoardLayout", () => {
     );
 
     expect(screen.queryByTestId("board-clock-separator")).not.toBeInTheDocument();
+  });
+
+  it("toggles sublocation grouping from the large header icon and remembers the choice", () => {
+    function GroupingProbe() {
+      return <span>{useBoardGrouped() ? "Grouped" : "Flat"}</span>;
+    }
+
+    const { unmount } = render(
+      <StockBoardLayout name="Kitchen">
+        <GroupingProbe />
+      </StockBoardLayout>
+    );
+    const toggle = screen.getByTestId("board-group-toggle");
+    expect(toggle).toHaveAttribute("aria-label", "Group by sublocation");
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Flat")).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(toggle).toHaveClass("bg-indigo-600");
+    expect(screen.getByText("Grouped")).toBeInTheDocument();
+    expect(window.localStorage.getItem(BOARD_GROUP_BY_LOCATION_STORAGE_KEY)).toBe("grouped");
+
+    unmount();
+    render(
+      <StockBoardLayout name="Kitchen">
+        <GroupingProbe />
+      </StockBoardLayout>
+    );
+    expect(screen.getByTestId("board-group-toggle")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Grouped")).toBeInTheDocument();
   });
 });

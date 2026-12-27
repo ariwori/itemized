@@ -1849,6 +1849,7 @@
     "title": "Lageroversikt",
     "manage": "Administrer oversikter",
     "includeChildren": "Inkluder underplasseringer",
+    "groupByLocation": "Grupper etter underplassering",
     "shareDetails": "Gjester kan se produktnavn, miniatyrbilder, plasseringsstier, antall og utløpsdatoer.",
     "settingsTitle": "Brettinnstillinger",
     "baseUrlLabel": "Basis-URL for det skrivebeskyttede brettet",

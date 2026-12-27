@@ -1905,6 +1905,7 @@
     "title": "Tablica zapasów",
     "manage": "Zarządzanie tablicami",
     "includeChildren": "Uwzględnij lokalizacje podrzędne",
+    "groupByLocation": "Grupuj według lokalizacji podrzędnej",
     "shareDetails": "Goście widzą nazwy produktów, miniatury zdjęć, ścieżki lokalizacji, ilości i daty ważności.",
     "settingsTitle": "Ustawienia tablicy",
     "baseUrlLabel": "Bazowy URL tablicy tylko do odczytu",

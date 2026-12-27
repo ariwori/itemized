@@ -42,7 +42,10 @@ it("loads guest covers with the share token only, handles missing photos and rel
     expect(eggs.querySelector("img")).toBeNull();
     expect(cheese.querySelector("img")).toBeNull();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button")).toEqual([screen.getByRole("button", { name: "Refresh" })]);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") || button.textContent?.trim())).toEqual([
+      "Group by sublocation",
+      "Refresh",
+    ]);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(3);
     for (const path of ["", "/thumbnails/milk", "/thumbnails/missing"]) {

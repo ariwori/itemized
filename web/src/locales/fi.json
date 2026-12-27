@@ -1849,6 +1849,7 @@
     "title": "Varastotaulu",
     "manage": "Hallitse tauluja",
     "includeChildren": "Sisällytä alisijainnit",
+    "groupByLocation": "Ryhmittele alisijainnin mukaan",
     "shareDetails": "Vieraat näkevät tuotteiden nimet, pienoiskuvat, sijaintipolut, määrät ja vanhenemispäivät.",
     "settingsTitle": "Taulun asetukset",
     "baseUrlLabel": "Vain luku -näkymän perus-URL",

@@ -1877,6 +1877,7 @@
     "title": "Bacheca delle scorte",
     "manage": "Gestione bacheche",
     "includeChildren": "Includi le posizioni secondarie",
+    "groupByLocation": "Raggruppa per posizione secondaria",
     "shareDetails": "Gli ospiti vedono nomi dei prodotti, miniature, percorsi delle posizioni, quantità e date di scadenza.",
     "settingsTitle": "Impostazioni bacheca",
     "baseUrlLabel": "URL di base della bacheca in sola lettura",

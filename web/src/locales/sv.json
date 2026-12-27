@@ -1849,6 +1849,7 @@
     "title": "Lageröversikt",
     "manage": "Hantera översikter",
     "includeChildren": "Inkludera underplatser",
+    "groupByLocation": "Gruppera efter underplats",
     "shareDetails": "Gäster ser produktnamn, miniatyrbilder, sökvägar till platser, antal och utgångsdatum.",
     "settingsTitle": "Tavelinställningar",
     "baseUrlLabel": "Bas-URL för den skrivskyddade tavlan",
