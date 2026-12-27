@@ -7,6 +7,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Unreleased changes live as fragments in [`changelog.d/`](changelog.d/). Do not add entries here by hand; `make release-prepare` assembles this section on release.
 
+## [1.24.0] - 2026-12-26
+
+1.24.0 adds bulk product editing, opt-in partial stock tracking with depletion forecasting, and independent per-digest notification schedules. Households can now update shared product settings in one action, forecast when staples will run out and add them to the shopping list automatically, and choose separate send times and weekdays for the Expiring & Overdue Items and Shopping List push digests.
+
+### Upgrade notes
+
+- Adds SQLite migration `029_partial_stock_tracking.sql` with defaulted/nullable partial-stock columns on `products` and `items`; partial stock tracking is opt-in and disabled by default.
+- Applies SQLite migration `028_per_digest_schedules.sql`, preserving each user's existing `digest_time` for both digests with all 7 days enabled; `/api/notifications/preferences` replaces `digest_time` with `expiration_digest_time`, `shopping_list_digest_time`, `expiration_days`, and `shopping_list_days`.
+- **No manual migration steps or new required environment variables.** Pull the new image or replace the binary and restart.
+- **No Home Assistant App contract changes.** No changes to `AUTH_MODE`, `HA_APP_SLUG`, `HA_TRUSTED_PROXIES`, `TRUST_INGRESS_HEADER`, `TRUST_PROXY`, `BASE_URL`, `/up`, Ingress behavior, or `/data/itemized.db`; no wrapper action is required.
+
+### Added
+
+- **Bulk product editing.** Select one or more products in Inventory and choose **Edit** from the bulk bar's **More** menu to update shared category, default location, due-date rules, replenishment settings, and label print mode in a single action.
+- **Partial stock tracking and depletion forecasting.** Products can now opt in to track remaining percentage (`1–100%`) on opened items, forecast depletion from `used` consumption history (with cross-size normalization, cold-start estimates, and Option A recalibration), and automatically add staples to the shopping list `replenish_lead_days` before running out when `minimum_value` is `1` or higher.
+- **Per-digest notification schedules.** Configure independent send times and day-of-week selectors for Expiring & Overdue Items and Shopping List push digests under Settings → Notifications.
+
 ## [1.23.0] - 2026-12-25
 
 1.23.0 expands itemized's international support to 18 languages, adds five new household currencies (`PLN`, `CZK`, `CNY`, `TWD`, and `TRY`), and polishes locale-aware number, currency, sorting, and timestamp formatting across the app. It also streamlines daily workflows by automatically hiding fulfilled in-cart items from the Shopping **List** tab and routing printed QR code scans directly to the corresponding Product or Location page.
@@ -752,7 +769,8 @@ This is a maintenance release to update our release process.
 
 * trigger Cloudflare Pages rebuild on release and pass secrets to workflow ([f4bd8a6](https://github.com/itemizedapp/itemized/commit/f4bd8a63fe16019ecdfb965b5bf7b31c31c2ec13))
 
-[Unreleased]: https://github.com/itemizedapp/itemized/compare/v1.23.0...HEAD
+[Unreleased]: https://github.com/itemizedapp/itemized/compare/v1.24.0...HEAD
+[1.24.0]: https://github.com/itemizedapp/itemized/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/itemizedapp/itemized/compare/v1.22.0...v1.23.0
 [1.22.0]: https://github.com/itemizedapp/itemized/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/itemizedapp/itemized/compare/v1.20.2...v1.21.0
