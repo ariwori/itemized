@@ -55,7 +55,7 @@ In **Locations**, select **Stock Board** on a row or location detail page to ope
 
 Cards show cover thumbnails, quantities and the nearest due date, with small overdue or due-soon reminders. Location paths are relative to the board location, so cards show only the sublocation; stock directly at the board location shows its name. **Open** opens one item. **Consume** supports quantities. Both act only at the location shown, and the notice after either action offers undo for eight seconds; a newer action replaces the previous undo.
 
-Administrators use **Board Management** for read-only sharing. Choose a location, scope, allowed IP or network, and duration or **Never expires**. Copy the link or save its QR code. Guests see the same card details without signing in and cannot switch locations or change stock. Select **Refresh** for an immediate update between automatic one-minute refreshes. Private addresses can use HTTP. Other sources require HTTPS. **Revoke** disables both the link and QR code. See [sharing configuration](../self-hosting/configuration.md#read-only-board-links).
+Administrators use **Board Management** for read-only sharing. Choose a location, scope, allowed IP or network, and duration or **Never expires**. Copy the link or save its QR code. Each active link also offers **View** to show its link and QR code again. Guests see the same card details without signing in and cannot switch locations or change stock. Select **Refresh** for an immediate update between automatic one-minute refreshes. Private addresses can use HTTP. Other sources require HTTPS. **Revoke** disables both the link and QR code. See [sharing configuration](../self-hosting/configuration.md#read-only-board-links).
 
 ## Printing location QR labels
 

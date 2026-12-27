@@ -153,6 +153,46 @@ func (s *Server) handleListBoardShares(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"shares": shares})
 }
 
+func (s *Server) boardShareURLForRequest(r *http.Request, token string) string {
+	_, secure := s.boardRequestSource(r)
+	if r.TLS != nil {
+		secure = true
+	}
+	return boardShareURL(r, secure, token)
+}
+
+func (s *Server) handleGetBoardShare(w http.ResponseWriter, r *http.Request) {
+	id, err := parseIDParam(r, "id")
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid share id")
+		return
+	}
+	var share locationBoardShare
+	var token string
+	err = s.DB.QueryRowContext(r.Context(), `
+		SELECT id, location_id, include_children, source_network, NULLIF(expires_at, 0), token
+		FROM location_board_shares
+		WHERE id = ? AND (expires_at = 0 OR expires_at > ?)
+	`, id, time.Now().Unix()).Scan(
+		&share.ID, &share.LocationID, &share.IncludeChildren, &share.SourceNetwork, &share.ExpiresAt, &token,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "board share not found")
+		return
+	}
+	if err != nil {
+		writeInternalError(w, "load board share", err)
+		return
+	}
+	link := s.boardShareURLForRequest(r, token)
+	qrPNG, err := qrcode.Encode(link, qrcode.Medium, 256)
+	if err != nil {
+		writeInternalError(w, "encode board share QR code", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"share": share, "url": link, "qr_png": qrPNG})
+}
+
 func (s *Server) handleCreateBoardShare(w http.ResponseWriter, r *http.Request) {
 	sourceAddr, secure := s.boardRequestSource(r)
 	if !boardTransportAllowed(sourceAddr, secure) {
@@ -206,10 +246,10 @@ func (s *Server) handleCreateBoardShare(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	err = s.DB.QueryRowContext(r.Context(), `
-		INSERT INTO location_board_shares (location_id, include_children, source_network, token_hash, expires_at)
+		INSERT INTO location_board_shares (location_id, include_children, source_network, token, expires_at)
 		SELECT id, ?, ?, ?, ? FROM locations WHERE id = ?
 		RETURNING id
-	`, share.IncludeChildren, share.SourceNetwork, auth.HashToken(token), expiresAt, share.LocationID).Scan(&share.ID)
+	`, share.IncludeChildren, share.SourceNetwork, token, expiresAt, share.LocationID).Scan(&share.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "location not found")
 		return
@@ -264,8 +304,8 @@ func (s *Server) authorizeSharedBoard(w http.ResponseWriter, r *http.Request, li
 	err := s.DB.QueryRowContext(r.Context(), `
 		SELECT b.location_id, b.include_children, b.source_network
 		FROM location_board_shares b
-		WHERE b.token_hash = ? AND (b.expires_at = 0 OR b.expires_at > ?)
-	`, auth.HashToken(token), time.Now().Unix()).Scan(&board.locationID, &board.includeChildren, &network)
+		WHERE b.token = ? AND (b.expires_at = 0 OR b.expires_at > ?)
+	`, token, time.Now().Unix()).Scan(&board.locationID, &board.includeChildren, &network)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusForbidden, "board is unavailable")
 		return nil

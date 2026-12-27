@@ -52,6 +52,42 @@ it("shows a LAN share URL and its QR code when a permanent link is created", asy
   expect(screen.queryByRole("link", { name: "Fridge" })).not.toBeInTheDocument();
 });
 
+it("shows the link and QR code again for an existing share", async () => {
+  const url = "https://itemized.test/shared-board#board_existing";
+  const share = { id: 1, location_id: 2, include_children: true, source_network: "192.168.50.0/24", expires_at: null };
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === "/api/locations") {
+      return Response.json({ locations: [{ id: 2, name: "Fridge", hierarchy_name: "Fridge" }] });
+    }
+    if (path === "/api/board-shares") {
+      return Response.json({ shares: [share] });
+    }
+    if (path === "/api/board-shares/1") {
+      return Response.json({ share, url, qr_png: "ZXhpc3Rpbmc=" });
+    }
+    return Response.json({});
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/boards"]}>
+        <BoardManagementPage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  fireEvent.click(await screen.findByRole("button", { name: "View" }));
+  expect(await screen.findByDisplayValue(url)).toBeInTheDocument();
+  const qr = screen.getByRole("link", { name: "QR Code" });
+  expect(qr).toHaveAttribute("download", "itemized-board-qr.png");
+  expect(within(qr).getByRole("img")).toHaveAttribute("src", "data:image/png;base64,ZXhpc3Rpbmc=");
+  expect(fetchMock).toHaveBeenCalledWith("/api/board-shares/1", expect.anything());
+
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByDisplayValue(url)).not.toBeInTheDocument();
+});
+
 it("takes members to Locations with a new-tab board link and never requests share links", async () => {
   const fetchMock = vi.fn(async (path: string) => {
     if (path === "/api/auth/status") return Response.json({ user: { id: 1, email: "test@example.org", role: "member" } });

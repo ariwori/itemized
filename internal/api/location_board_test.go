@@ -143,6 +143,23 @@ func TestLocationBoardShareAccessAndRevocation(t *testing.T) {
 	if _, err := png.Decode(bytes.NewReader(result.QR)); err != nil {
 		t.Fatalf("decode share QR PNG: %v", err)
 	}
+	viewPath := fmt.Sprintf("%s/%d", createPath, result.Share.ID)
+	viewed := call(http.MethodGet, viewPath, admin, "192.168.50.2", "", "", nil)
+	var viewResult struct {
+		Share locationBoardShare
+		URL   string
+		QR    []byte `json:"qr_png"`
+	}
+	if viewed.Code != http.StatusOK || json.Unmarshal(viewed.Body.Bytes(), &viewResult) != nil ||
+		viewResult.URL != result.URL {
+		t.Fatalf("view existing share: %d %s", viewed.Code, viewed.Body)
+	}
+	if _, err := png.Decode(bytes.NewReader(viewResult.QR)); err != nil {
+		t.Fatalf("decode returned share QR PNG: %v", err)
+	}
+	if rec := call(http.MethodGet, viewPath, personalToken, "192.168.50.2", "", "", nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("personal API token viewed a share: %d %s", rec.Code, rec.Body)
+	}
 	if rec := doReq(t, h, http.MethodGet, "/api/board-shares", nil, admin); rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "token") {
 		t.Fatalf("list shares exposed token data: %d %s", rec.Code, rec.Body)
 	}
@@ -188,6 +205,9 @@ func TestLocationBoardShareAccessAndRevocation(t *testing.T) {
 	if rec := call(http.MethodGet, readPath, result.Token, "192.168.50.9", "", "", nil); rec.Code != http.StatusForbidden {
 		t.Fatalf("revoked share still accessible: %d", rec.Code)
 	}
+	if rec := call(http.MethodGet, viewPath, admin, "192.168.50.2", "", "", nil); rec.Code != http.StatusNotFound {
+		t.Fatalf("revoked share still viewable: %d %s", rec.Code, rec.Body)
+	}
 
 	body = []byte(fmt.Sprintf(`{"location_id":%d,"source_network":"203.0.113.4"}`, fridge))
 	if rec := call(http.MethodPost, createPath, admin, "192.168.50.2", "", "", body); rec.Code != http.StatusUnprocessableEntity {
@@ -214,6 +234,9 @@ func TestLocationBoardShareAccessAndRevocation(t *testing.T) {
 	}
 	if rec := call(http.MethodGet, readPath, result.Token, "203.0.113.4", "", "", nil); rec.Code != http.StatusForbidden {
 		t.Fatalf("revoked permanent share still accessible: %d", rec.Code)
+	}
+	if rec := call(http.MethodGet, fmt.Sprintf("%s/%d", createPath, result.Share.ID), admin, "192.168.50.2", "", "", nil); rec.Code != http.StatusNotFound {
+		t.Fatalf("revoked permanent share still viewable: %d %s", rec.Code, rec.Body)
 	}
 }
 

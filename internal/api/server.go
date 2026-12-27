@@ -230,6 +230,7 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("GET /api/locations/{id}", s.handleGetLocation)
 	authed.HandleFunc("GET /api/locations/{id}/board", s.handleGetLocationBoard)
 	authed.Handle("GET /api/board-shares", s.boardShareAdmin(s.handleListBoardShares))
+	authed.Handle("GET /api/board-shares/{id}", s.boardShareAdmin(s.handleGetBoardShare))
 	authed.Handle("POST /api/board-shares", s.boardShareAdmin(s.handleCreateBoardShare))
 	authed.Handle("DELETE /api/board-shares/{id}", s.boardShareAdmin(s.handleRevokeBoardShare))
 	authed.HandleFunc("PATCH /api/locations/{id}", s.handleUpdateLocation)

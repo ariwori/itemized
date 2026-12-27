@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy, Link2 } from "lucide-react";
+import { ArrowLeft, Copy, Link2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiFetch, type Location } from "../api";
@@ -16,6 +16,65 @@ interface BoardShare {
 const fieldClass = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
 const panelClass = "space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900";
 
+type BoardLink = { id: number; url: string; qrUrl: string };
+
+function BoardLinkPanel({ url, qrUrl, onClose }: { url: string; qrUrl: string; onClose?: () => void }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const linkInput = useRef<HTMLInputElement>(null);
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      linkInput.current?.focus();
+      linkInput.current?.select();
+    }
+  };
+
+  return (
+    <div className="relative flex flex-wrap items-start gap-3 rounded-lg bg-indigo-50 p-3 pr-10 dark:bg-indigo-500/10">
+      <div className="min-w-0 flex-1 space-y-2 max-sm:basis-full">
+        <label className="block text-sm">
+          {t("locationBoard.linkLabel")}
+          <input
+            ref={linkInput}
+            readOnly
+            value={url}
+            onFocus={(event) => event.currentTarget.select()}
+            className={fieldClass}
+          />
+        </label>
+        <button
+          type="button"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-indigo-300 px-3 text-sm font-semibold text-indigo-800 dark:border-indigo-700 dark:text-indigo-200"
+          onClick={() => void copyLink()}
+        >
+          <Copy className="size-4" aria-hidden="true" />
+          <span aria-live="polite">{t(copied ? "settings.apiTokens.copied" : "settings.apiTokens.copy")}</span>
+        </button>
+      </div>
+      <a
+        href={qrUrl}
+        download="itemized-board-qr.png"
+        className="inline-flex rounded-lg bg-white"
+      >
+        <img src={qrUrl} alt={t("settings.printing.qrCode")} width={160} height={160} className="rounded-lg" />
+      </a>
+      {onClose && (
+        <button
+          type="button"
+          aria-label={t("common.close")}
+          onClick={onClose}
+          className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg text-slate-600 hover:bg-indigo-100 dark:text-slate-300 dark:hover:bg-indigo-500/20"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function BoardManagementPage() {
   const { t, i18n } = useTranslation();
   const [params] = useSearchParams();
@@ -24,9 +83,8 @@ export function BoardManagementPage() {
   const [includeChildren, setIncludeChildren] = useState(params.get("scope") !== "direct");
   const [source, setSource] = useState("");
   const [days, setDays] = useState("7");
-  const [issued, setIssued] = useState<{ id: number; url: string; qrUrl: string } | null>(null);
-  const [copied, setCopied] = useState(false);
-  const linkInput = useRef<HTMLInputElement>(null);
+  const [issued, setIssued] = useState<BoardLink | null>(null);
+  const [viewed, setViewed] = useState<BoardLink | null>(null);
   const locations = useQuery({
     queryKey: ["locations"],
     queryFn: () => apiFetch<{ locations: Location[] }>("/api/locations"),
@@ -48,32 +106,29 @@ export function BoardManagementPage() {
       }),
     }),
     onSuccess: ({ share, url, qr_png }) => {
-      setCopied(false);
+      setViewed(null);
       setIssued({ id: share.id, url, qrUrl: `data:image/png;base64,${qr_png}` });
       create.reset();
       void refreshShares();
+    },
+  });
+  const view = useMutation({
+    mutationFn: (id: number) => apiFetch<{ share: BoardShare; url: string; qr_png: string }>(`/api/board-shares/${id}`),
+    onSuccess: ({ share, url, qr_png }) => {
+      setIssued(null);
+      setViewed({ id: share.id, url, qrUrl: `data:image/png;base64,${qr_png}` });
     },
   });
   const revoke = useMutation({
     mutationFn: (id: number) => apiFetch(`/api/board-shares/${id}`, { method: "DELETE" }),
     onSuccess: (_, id) => {
       setIssued((previous) => previous?.id === id ? null : previous);
+      setViewed((previous) => previous?.id === id ? null : previous);
       void refreshShares();
     },
   });
   const locationOptions = locations.data?.locations ?? [];
   const selectedLocation = locationOptions.find((option) => option.id === Number(location));
-
-  const copyLink = async () => {
-    if (!issued) return;
-    try {
-      await navigator.clipboard.writeText(issued.url);
-      setCopied(true);
-    } catch {
-      linkInput.current?.focus();
-      linkInput.current?.select();
-    }
-  };
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -132,35 +187,12 @@ export function BoardManagementPage() {
           {t("locationBoard.createLink")}
         </button>
         {issued && (
-          <div className="flex flex-wrap items-start gap-3 rounded-lg bg-indigo-50 p-3 dark:bg-indigo-500/10">
-            <div className="min-w-0 flex-1 space-y-2 max-sm:basis-full">
-              <label className="block text-sm">
-                {t("locationBoard.copyNow")}
-                <input
-                  ref={linkInput}
-                  readOnly
-                  value={issued.url}
-                  onFocus={(event) => event.currentTarget.select()}
-                  className={fieldClass}
-                />
-              </label>
-              <button
-                type="button"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-indigo-300 px-3 text-sm font-semibold text-indigo-800 dark:border-indigo-700 dark:text-indigo-200"
-                onClick={() => void copyLink()}
-              >
-                <Copy className="size-4" aria-hidden="true" />
-                <span aria-live="polite">{t(copied ? "settings.apiTokens.copied" : "settings.apiTokens.copy")}</span>
-              </button>
-            </div>
-            <a
-              href={issued.qrUrl}
-              download="itemized-board-qr.png"
-              className="inline-flex rounded-lg bg-white"
-            >
-              <img src={issued.qrUrl} alt={t("settings.printing.qrCode")} width={160} height={160} className="rounded-lg" />
-            </a>
-          </div>
+          <BoardLinkPanel
+            key={issued.url}
+            url={issued.url}
+            qrUrl={issued.qrUrl}
+            onClose={() => setIssued(null)}
+          />
         )}
       </form>
       <section className={panelClass}>
@@ -168,32 +200,62 @@ export function BoardManagementPage() {
         {shares.isPending && <p role="status" className="text-sm">{t("common.loading")}</p>}
         {shares.isError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{shares.error.message}</p>}
         {revoke.error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{revoke.error.message}</p>}
+        {view.error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{view.error.message}</p>}
         {shares.data?.shares.length === 0 && <p className="text-sm text-slate-600 dark:text-slate-400">{t("locationBoard.noLinks")}</p>}
         <ul className="divide-y divide-slate-200 dark:divide-slate-800">
           {shares.data?.shares.map((share) => {
             const selected = locationOptions.find((option) => option.id === share.location_id);
             return (
-              <li key={share.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
-                <div className="min-w-0 space-y-1">
-                  <span className="font-semibold text-slate-900 dark:text-white">{selected?.hierarchy_name || selected?.name || share.location_id}</span>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
-                    <span>{share.source_network}</span>
-                    <span>{t(share.include_children ? "locationBoard.includeChildren" : "locationBoard.directOnly")}</span>
-                    <span>{share.expires_at === null
-                      ? t("settings.apiTokens.neverExpires")
-                      : t("settings.apiTokens.expiresOn", {
-                          date: new Date(share.expires_at * 1000).toLocaleString(i18n.resolvedLanguage, { dateStyle: "medium", timeStyle: "short" }),
-                        })}</span>
+              <li key={share.id} className="py-2.5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <span className="font-semibold text-slate-900 dark:text-white">{selected?.hierarchy_name || selected?.name || share.location_id}</span>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+                      <span>{share.source_network}</span>
+                      <span>{t(share.include_children ? "locationBoard.includeChildren" : "locationBoard.directOnly")}</span>
+                      <span>{share.expires_at === null
+                        ? t("settings.apiTokens.neverExpires")
+                        : t("settings.apiTokens.expiresOn", {
+                            date: new Date(share.expires_at * 1000).toLocaleString(i18n.resolvedLanguage, { dateStyle: "medium", timeStyle: "short" }),
+                          })}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      aria-expanded={viewed?.id === share.id}
+                      disabled={view.isPending || revoke.isPending}
+                      onClick={() => {
+                        if (viewed?.id === share.id) {
+                          setViewed(null);
+                        } else {
+                          view.mutate(share.id);
+                        }
+                      }}
+                      className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      {t("locationBoard.view")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={revoke.isPending}
+                      onClick={() => revoke.mutate(share.id)}
+                      className="min-h-9 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-500/10"
+                    >
+                      {t("settings.apiTokens.revoke")}
+                    </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  disabled={revoke.isPending}
-                  onClick={() => revoke.mutate(share.id)}
-                  className="min-h-9 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-500/10"
-                >
-                  {t("settings.apiTokens.revoke")}
-                </button>
+                {viewed?.id === share.id && (
+                  <div className="mt-2">
+                    <BoardLinkPanel
+                      key={viewed.url}
+                      url={viewed.url}
+                      qrUrl={viewed.qrUrl}
+                      onClose={() => setViewed(null)}
+                    />
+                  </div>
+                )}
               </li>
             );
           })}

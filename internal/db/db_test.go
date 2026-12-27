@@ -2125,3 +2125,115 @@ func TestMigration029PartialStockTracking(t *testing.T) {
 		}
 	}
 }
+
+func TestMigration035BoardShareTokens(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "board-share-tokens.db")
+	rawDB, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatalf("sql.Open: %v", err)
+	}
+	defer rawDB.Close()
+
+	if _, err := rawDB.Exec(`CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`); err != nil {
+		t.Fatalf("create schema_migrations: %v", err)
+	}
+	entries, err := fs.ReadDir(migrationsFS, "migrations")
+	if err != nil {
+		t.Fatalf("read migrations dir: %v", err)
+	}
+	var previous []string
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".sql") && e.Name() < "035_" {
+			previous = append(previous, e.Name())
+		}
+	}
+	sort.Strings(previous)
+	now := NowUTC()
+	for _, m := range previous {
+		body, err := migrationsFS.ReadFile("migrations/" + m)
+		if err != nil {
+			t.Fatalf("read %s: %v", m, err)
+		}
+		if _, err := rawDB.Exec(string(body)); err != nil {
+			t.Fatalf("exec %s: %v", m, err)
+		}
+		if _, err := rawDB.Exec(`INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)`, m, now); err != nil {
+			t.Fatalf("record %s: %v", m, err)
+		}
+	}
+
+	locationResult, err := rawDB.Exec(`INSERT INTO locations (name, is_freezer, created_at, updated_at) VALUES ('Fridge', 0, ?, ?)`, now, now)
+	if err != nil {
+		t.Fatalf("insert location: %v", err)
+	}
+	locationID, _ := locationResult.LastInsertId()
+	shareResult, err := rawDB.Exec(`
+		INSERT INTO location_board_shares (location_id, include_children, source_network, token_hash, expires_at)
+		VALUES (?, 1, '192.168.50.0/24', 'legacy-hash', 0)
+	`, locationID)
+	if err != nil {
+		t.Fatalf("insert legacy share: %v", err)
+	}
+	shareID, _ := shareResult.LastInsertId()
+
+	if err := Migrate(rawDB); err != nil {
+		t.Fatalf("Migrate 035 failed: %v", err)
+	}
+	var migratedLocationID int64
+	var includeChildren int
+	var network, token string
+	var expiresAt int64
+	if err := rawDB.QueryRow(`
+		SELECT location_id, include_children, source_network, token, expires_at
+		FROM location_board_shares WHERE id = ?
+	`, shareID).Scan(&migratedLocationID, &includeChildren, &network, &token, &expiresAt); err != nil {
+		t.Fatalf("query migrated share: %v", err)
+	}
+	if migratedLocationID != locationID || includeChildren != 1 || network != "192.168.50.0/24" || expiresAt != 0 {
+		t.Fatalf("migration changed share settings: location=%d include=%d network=%q expires=%d",
+			migratedLocationID, includeChildren, network, expiresAt)
+	}
+	if len(token) != len("board_")+43 || !strings.HasPrefix(token, "board_") {
+		t.Fatalf("unexpected migrated token shape: %q", token)
+	}
+	for _, ch := range token[len("board_"):] {
+		if !strings.ContainsRune("0123456789abcdef", ch) {
+			t.Fatalf("migrated token is not base64url-compatible hex: %q", token)
+		}
+	}
+
+	rows, err := rawDB.Query(`PRAGMA table_info(location_board_shares)`)
+	if err != nil {
+		t.Fatalf("table_info: %v", err)
+	}
+	columns := map[string]bool{}
+	for rows.Next() {
+		var id, notNull, pk int
+		var name, fieldType string
+		var defaultValue sql.NullString
+		if err := rows.Scan(&id, &name, &fieldType, &notNull, &defaultValue, &pk); err != nil {
+			rows.Close()
+			t.Fatalf("scan table_info: %v", err)
+		}
+		columns[name] = true
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		t.Fatalf("iterate table_info: %v", err)
+	}
+	rows.Close()
+	if !columns["token"] || columns["token_hash"] {
+		t.Fatalf("unexpected columns after migration: %+v", columns)
+	}
+
+	if err := Migrate(rawDB); err != nil {
+		t.Fatalf("second Migrate failed: %v", err)
+	}
+	var tokenAgain string
+	if err := rawDB.QueryRow(`SELECT token FROM location_board_shares WHERE id = ?`, shareID).Scan(&tokenAgain); err != nil {
+		t.Fatalf("query token after second migrate: %v", err)
+	}
+	if tokenAgain != token {
+		t.Fatalf("second migration changed the token")
+	}
+}

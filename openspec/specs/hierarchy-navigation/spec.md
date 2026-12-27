@@ -110,7 +110,7 @@ The location list and location detail page SHALL offer a standalone board whose 
 - **AND** the board refreshes and offers undo for both opening an item and quantity consumption
 
 ### Requirement: Read-only location board links
-The system SHALL let a signed-in administrator create and revoke a read-only board link in board management. Each link SHALL require a random token and restrict access to one configured IP address or network. Administrators SHALL be able to set an expiration of up to 30 days or explicitly choose no expiration. The system SHALL store only a hash of the link token. The system SHALL allow HTTP from private source addresses and require HTTPS for other sources.
+The system SHALL let a signed-in administrator create, view, and revoke a read-only board link in board management. Each link SHALL use a random token restricted to one configured IP address or network. Administrators SHALL be able to choose an expiration of up to 30 days or no expiration and to view an active link and QR code again. The system SHALL retain the link token for display. The system SHALL allow HTTP from private sources and require HTTPS for others.
 
 #### Scenario: View a shared location board without a login
 - **WHEN** a visitor presents an active share token over HTTPS from the configured network
@@ -136,6 +136,11 @@ The system SHALL let a signed-in administrator create and revoke a read-only boa
 - **WHEN** an administrator creates a read-only board link
 - **THEN** board management shows a QR code for the same URL offered for copying
 - **AND** manually opening and scanning the link use the same authorization and revocation rules
+
+#### Scenario: View an existing board link
+- **WHEN** an administrator selects **View** for an active share in board management
+- **THEN** board management displays its link and QR code again
+- **AND** the same link continues to authorize the shared board until the share expires or is revoked
 
 ### Requirement: Stock board selection in board management
 Board Management SHALL be restricted to administrators eligible to manage read-only links and SHALL only provide sharing controls. Signed-in users SHALL be able to open a location stock board from Locations independently of sharing permissions.

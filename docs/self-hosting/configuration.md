@@ -56,6 +56,8 @@ Settings marked **Editable in UI** can be changed anytime under the **Admin** pa
 
 Every read-only link has an allowed client IP address or CIDR. Board sharing permits HTTP for verified private client addresses (IPv4 private ranges and IPv6 unique local addresses) and requires HTTPS for other addresses. HTTP transmits the share token and stock data without encryption.
 
+Board share tokens are stored in the database so administrators can view an existing link and its QR code again. Protect database backups accordingly.
+
 Behind a reverse proxy, set `BOARD_TRUSTED_PROXIES` to the proxy peer IP addresses or CIDRs, separated by commas. For a proxy on the same host connecting over IPv4 loopback, use `127.0.0.1/32`. Use the proxy's address here and the viewers' network in Board Management.
 
 Configure the proxy to set `X-Forwarded-Proto` to the viewer's protocol (`https` or `http`) and append the connecting client's address to `X-Forwarded-For`. itemized selects the first untrusted address from the right of that chain. Restrict direct access to the backend port to the proxy network. [MDN on forwarded addresses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For)
