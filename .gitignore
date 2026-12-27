@@ -30,8 +30,8 @@ go.work.sum
 
 # Frontend (Node / Vite / TypeScript)
 node_modules/
-web/dist/
-dist/docs/
+/web/dist/
+/dist/
 *.tsbuildinfo
 .vite/
 .wrangler/
@@ -45,6 +45,13 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+/certs/
+/.aws/
+/.codex/
+
+# Local build/upgrade helpers (formerly outside the repository)
+/itemized-zh-localization.patch
+/rebuild-itemized-zh.sh
 
 # Editor & OS files
 .DS_Store
