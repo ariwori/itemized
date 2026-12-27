@@ -204,11 +204,12 @@ Signed-in stock boards SHALL offer undo for their most recent opening or consump
 - **AND** the notice dismisses after eight seconds or when a newer action replaces it
 
 ### Requirement: Stock board date, time, and manual refresh
-Signed-in and read-only stock boards SHALL show the current local date and time in the header, updating at the next minute. Signed-in boards SHALL provide a manual refresh control that reloads current stock without clearing the cards while loading.
+Signed-in and read-only stock boards SHALL show the current local date and time in a fixed, centered footer at the bottom of the board, updating at the next minute. Signed-in boards SHALL provide a manual refresh control that reloads current stock without clearing the cards while loading.
 
 #### Scenario: Read the current date and time on a board
 - **WHEN** a stock board is open
-- **THEN** its header shows the current local date and time formatted for the active interface language
+- **THEN** its footer shows the current local date and time formatted for the active interface language
+- **AND** the footer remains fixed at the bottom center while the content scrolls
 - **AND** the displayed time advances when the next minute begins
 
 #### Scenario: Refresh a signed-in board manually
@@ -217,12 +218,12 @@ Signed-in and read-only stock boards SHALL show the current local date and time 
 - **AND** the refresh control is disabled while the request is in progress
 
 ### Requirement: Persistent stock board header
-Signed-in and read-only stock boards SHALL keep their header visible at the top while the board content scrolls. The header SHALL retain the current date and time and its available controls.
+Signed-in and read-only stock boards SHALL keep their header visible at the top while the board content scrolls. The header SHALL retain the location and its available controls.
 
 #### Scenario: Scroll a stock board
 - **WHEN** a user scrolls through a stock board's stock cards
 - **THEN** the board header remains visible at the top
-- **AND** the current date and time and refresh or navigation controls remain available
+- **AND** the location and refresh or navigation controls remain available
 
 ### Requirement: Ordered board location selectors
 Signed-in stock board headers and the Board Management location field SHALL use a searchable hierarchical location selector whose siblings are ordered by saved sort order. The selector SHALL show top-level locations first and let users drill into child locations or search across the hierarchy.
@@ -236,3 +237,20 @@ Signed-in stock board headers and the Board Management location field SHALL use 
 #### Scenario: Choose a Board Management location
 - **WHEN** an administrator opens the location field for a new read-only link
 - **THEN** the same hierarchical selector is used
+
+### Requirement: Stock board footer text
+Signed-in and read-only stock boards SHALL show an optional administrator-defined footer text before the current date and time in the fixed bottom clock. Administrators SHALL be able to set, edit, or clear this text in Board Management, with a maximum of 60 characters. The text SHALL wrap within the clock on narrow screens without causing horizontal overflow.
+
+#### Scenario: Display configured footer text
+- **WHEN** an administrator has saved a footer text
+- **THEN** signed-in and read-only stock boards show it before the date and time
+- **AND** the footer text is whitespace-normalized
+
+#### Scenario: Clear footer text
+- **WHEN** an administrator saves an empty footer text
+- **THEN** stock boards show only the date and time
+
+#### Scenario: Read a long footer text on a phone
+- **WHEN** a stock board loads a footer text that does not fit on one line at a narrow viewport
+- **THEN** the text wraps inside the centered bottom clock
+- **AND** the date and time remain visible and the board does not scroll horizontally

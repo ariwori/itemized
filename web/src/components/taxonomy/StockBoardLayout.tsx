@@ -1,17 +1,22 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, LayoutGrid, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface StockBoardLayoutProps {
   name?: string;
+  footerText?: string;
   switcher?: React.ReactNode;
   actions?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export function BoardClock() {
+export function BoardClock({ footerText = "" }: { footerText?: string }) {
   const { i18n } = useTranslation();
   const [now, setNow] = useState(() => new Date());
+  const contentRef = useRef<HTMLDivElement>(null);
+  const footerTextRef = useRef<HTMLSpanElement>(null);
+  const clockRef = useRef<HTMLSpanElement>(null);
+  const [sameLine, setSameLine] = useState(false);
 
   useEffect(() => {
     let timer: number;
@@ -25,7 +30,6 @@ export function BoardClock() {
 
   const locale = i18n.resolvedLanguage || i18n.language || undefined;
   const dateLabel = new Intl.DateTimeFormat(locale, {
-    weekday: "short",
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -35,18 +39,80 @@ export function BoardClock() {
     minute: "2-digit",
   }).format(now);
 
+  // A separator only makes sense while the optional text and clock share a line.
+  useLayoutEffect(() => {
+    if (!footerText) {
+      setSameLine(false);
+      return;
+    }
+    const content = contentRef.current;
+    const text = footerTextRef.current;
+    const clock = clockRef.current;
+    if (!content || !text || !clock) {
+      setSameLine(false);
+      return;
+    }
+    const measure = () => {
+      const textRect = text.getBoundingClientRect();
+      const clockRect = clock.getBoundingClientRect();
+      const textCenter = (textRect.top + textRect.bottom) / 2;
+      const clockCenter = (clockRect.top + clockRect.bottom) / 2;
+      setSameLine(
+        Math.abs(textCenter - clockCenter) < 2 &&
+          clockRect.left - textRect.right >= 4
+      );
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(content);
+    observer?.observe(text);
+    observer?.observe(clock);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [footerText]);
+
   return (
-    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 dark:text-slate-400">
-      <CalendarDays className="size-3.5 shrink-0 text-indigo-600 dark:text-indigo-300" aria-hidden="true" />
-      <time
-        dateTime={now.toISOString()}
-        data-testid="board-clock"
-        className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+    <div
+      ref={contentRef}
+      className="flex w-full max-w-xl flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-300"
+    >
+      {footerText && (
+        <span
+          ref={footerTextRef}
+          data-testid="board-footer-text"
+          className="min-w-0 max-w-full text-center font-semibold [overflow-wrap:anywhere] text-slate-800 dark:text-slate-100"
+        >
+          {footerText}
+        </span>
+      )}
+      <span
+        ref={clockRef}
+        data-testid="board-clock-group"
+        className="relative inline-flex items-center gap-1.5 whitespace-nowrap"
       >
-        <span>{dateLabel}</span>
-        <span aria-hidden="true">·</span>
-        <span className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">{timeLabel}</span>
-      </time>
+        {footerText && sameLine && (
+          <span
+            aria-hidden="true"
+            data-testid="board-clock-separator"
+            className="pointer-events-none absolute right-full top-1/2 mr-0.5 flex w-1 -translate-y-1/2 justify-center"
+          >
+            ·
+          </span>
+        )}
+        <CalendarDays className="size-3.5 shrink-0 text-indigo-600 dark:text-indigo-300" aria-hidden="true" />
+        <time
+          dateTime={now.toISOString()}
+          data-testid="board-clock"
+          className="inline-flex items-center gap-1.5"
+        >
+          <span>{dateLabel}</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">{timeLabel}</span>
+        </time>
+      </span>
     </div>
   );
 }
@@ -68,7 +134,7 @@ export function BoardRefreshButton({ refreshing, onRefresh }: { refreshing: bool
   );
 }
 
-export function StockBoardLayout({ name, switcher, actions, children }: StockBoardLayoutProps) {
+export function StockBoardLayout({ name, footerText, switcher, actions, children }: StockBoardLayoutProps) {
   useEffect(() => {
     if (!name) return;
     const previous = document.title;
@@ -85,19 +151,30 @@ export function StockBoardLayout({ name, switcher, actions, children }: StockBoa
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                 <LayoutGrid className="size-5" aria-hidden="true" />
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex min-h-10 min-w-0 items-center gap-1.5">
-                  <h1 className="min-w-0 text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">{name}</h1>
-                  {switcher}
-                </div>
-                <BoardClock />
+              <div className="flex min-h-10 min-w-0 flex-1 items-center gap-1.5">
+                <h1 className="min-w-0 text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">{name}</h1>
+                {switcher}
               </div>
             </div>
             {actions}
           </div>
         </header>
       )}
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6">{children}</div>
+      <div
+        className={`mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6 ${
+          footerText
+            ? "pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-28"
+            : "pb-24 sm:pb-28"
+        }`}
+      >
+        {children}
+      </div>
+      <footer
+        data-testid="board-clock-container"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center border-t border-slate-200 bg-white/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-1px_4px_rgba(15,23,42,0.04)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
+      >
+        <BoardClock footerText={footerText} />
+      </footer>
     </main>
   );
 }

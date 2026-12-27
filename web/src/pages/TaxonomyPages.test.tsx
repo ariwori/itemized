@@ -1121,6 +1121,7 @@ describe("Location audit freshness", () => {
         boardCalls++;
         return Response.json({
           location,
+          footer_text: "Fridge board",
           cards: [{
             product_id: 91, product_name: "Eggs", location_id: 2, location_name: "Fridge",
             quantity, unopened_count: quantity, next_due_on_date: null, status: "stock",
@@ -1134,6 +1135,7 @@ describe("Location audit freshness", () => {
 
     expect(await screen.findByText("4 in stock")).toBeInTheDocument();
     expect(screen.getByTestId("board-clock")).toBeInTheDocument();
+    expect(screen.getByText("Fridge board")).toBeInTheDocument();
     quantity = 7;
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(await screen.findByText("7 in stock")).toBeInTheDocument();

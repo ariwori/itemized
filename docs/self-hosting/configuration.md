@@ -58,7 +58,7 @@ Every read-only link has an allowed client IP address or CIDR. Board sharing per
 
 Board share tokens are stored in the database so administrators can view an existing link and its QR code again. Protect database backups accordingly.
 
-Board Management also provides a **Board base URL** setting for generated read-only links and QR codes. It is separate from `BASE_URL`; when empty, share links use the address derived from the request. Include the itemized subpath when the public URL uses one.
+Board Management also provides a **Board base URL** setting for generated read-only links and QR codes. It is separate from `BASE_URL`; when empty, share links use the address derived from the request. Include the itemized subpath when the public URL uses one. The same page provides an optional **Footer text** that appears before the date and time on signed-in and read-only stock boards.
 
 Behind a reverse proxy, set `BOARD_TRUSTED_PROXIES` to the proxy peer IP addresses or CIDRs, separated by commas. For a proxy on the same host connecting over IPv4 loopback, use `127.0.0.1/32`. Use the proxy's address here and the viewers' network in Board Management.
 

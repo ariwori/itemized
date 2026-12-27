@@ -7,6 +7,7 @@ import { LocationStockBoard, type LocationBoardCard } from "../components/taxono
 
 interface SharedBoard {
   name: string;
+  footer_text?: string;
   cards: LocationBoardCard[];
 }
 
@@ -63,7 +64,7 @@ export function SharedBoardPage() {
   );
 
   return (
-    <StockBoardLayout name={board?.name} actions={refreshButton}>
+    <StockBoardLayout name={board?.name} footerText={board?.footer_text} actions={refreshButton}>
       {!validToken || unavailable ? (
         <div className="flex items-center justify-between gap-3">
           <p role="alert" className="text-sm text-slate-700 dark:text-slate-300">

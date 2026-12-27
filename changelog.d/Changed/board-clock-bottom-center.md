@@ -1,0 +1,1 @@
+- **Full-width bottom board clock.** The current date and time now sit in a fixed, full-width bar at the bottom of both stock boards, with padding around the centered clock. Board content and toasts clear the bar.

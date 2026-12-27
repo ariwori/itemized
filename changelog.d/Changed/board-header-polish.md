@@ -1,0 +1,1 @@
+- **Polished board header.** The stock board location switcher is now a subtle icon control, and the date display no longer repeats the weekday.

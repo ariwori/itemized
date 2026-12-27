@@ -19,7 +19,7 @@ it("shows a LAN share URL and its QR code when a permanent link is created", asy
       return Response.json({ share, url, qr_png: "aXRlbWl6ZWQ=" }, { status: 201 });
     }
     if (path === "/api/board-shares/settings") {
-      return Response.json({ base_url: "" });
+      return Response.json({ base_url: "", footer_text: "" });
     }
     return Response.json({ shares });
   });
@@ -69,7 +69,7 @@ it("shows the link and QR code again for an existing share", async () => {
       return Response.json({ shares: [share] });
     }
     if (path === "/api/board-shares/settings") {
-      return Response.json({ base_url: "" });
+      return Response.json({ base_url: "", footer_text: "" });
     }
     if (path === "/api/board-shares/1") {
       return Response.json({ share, url, qr_png: "ZXhpc3Rpbmc=" });
@@ -97,8 +97,9 @@ it("shows the link and QR code again for an existing share", async () => {
   expect(screen.queryByDisplayValue(url)).not.toBeInTheDocument();
 });
 
-it("saves a read-only board base URL", async () => {
+it("saves board settings, including footer text", async () => {
   let baseUrl = "";
+  let footerText = "";
   const fetchMock = vi.fn(async (path: string, options?: RequestInit) => {
     if (path === "/api/locations") {
       return Response.json({ locations: [{ id: 2, name: "Fridge", hierarchy_name: "Fridge" }] });
@@ -107,11 +108,13 @@ it("saves a read-only board base URL", async () => {
       return Response.json({ shares: [] });
     }
     if (path === "/api/board-shares/settings" && options?.method === "PATCH") {
-      baseUrl = JSON.parse(String(options.body)).base_url;
-      return Response.json({ base_url: baseUrl });
+      const body = JSON.parse(String(options.body));
+      baseUrl = body.base_url;
+      footerText = body.footer_text;
+      return Response.json({ base_url: baseUrl, footer_text: footerText });
     }
     if (path === "/api/board-shares/settings") {
-      return Response.json({ base_url: baseUrl });
+      return Response.json({ base_url: baseUrl, footer_text: footerText });
     }
     return Response.json({});
   });
@@ -126,16 +129,21 @@ it("saves a read-only board base URL", async () => {
   );
 
   const input = await screen.findByRole("textbox", { name: "Board base URL" });
+  const footerInput = screen.getByRole("textbox", { name: "Footer text" });
   expect(input).toHaveValue("");
+  expect(footerInput).toHaveValue("");
+  expect(footerInput).toHaveAttribute("maxlength", "60");
   fireEvent.change(input, { target: { value: "https://board.example.com/itemized" } });
+  fireEvent.change(footerInput, { target: { value: "Kitchen board" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-  expect(await screen.findByText("Board base URL saved.")).toBeInTheDocument();
+  expect(await screen.findByText("Board settings saved.")).toBeInTheDocument();
   expect(fetchMock).toHaveBeenCalledWith("/api/board-shares/settings", expect.objectContaining({
     method: "PATCH",
-    body: JSON.stringify({ base_url: "https://board.example.com/itemized" }),
+    body: JSON.stringify({ base_url: "https://board.example.com/itemized", footer_text: "Kitchen board" }),
   }));
   expect(input).toHaveValue("https://board.example.com/itemized");
+  expect(footerInput).toHaveValue("Kitchen board");
 });
 
 it("takes members to Locations with a new-tab board link in More and never requests share links", async () => {

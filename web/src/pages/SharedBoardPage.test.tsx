@@ -12,7 +12,7 @@ it("loads guest covers with the share token only, handles missing photos and rel
     next_due_on_date: "2026-12-28", status: "due_soon",
   };
   const fetchMock = vi.fn(async (url: string) => {
-    if (url === "/api/shared-board") return Response.json({ name: "Kitchen > Fridge", cards: [
+    if (url === "/api/shared-board") return Response.json({ name: "Kitchen > Fridge", footer_text: "Kitchen board", cards: [
       card, { ...card, product_id: 2, product_name: "Eggs", cover_image_id: "missing" },
       { ...card, product_id: 3, product_name: "Cheese", cover_image_id: null, location_name: "Kitchen > Fridge" },
     ] });
@@ -35,6 +35,7 @@ it("loads guest covers with the share token only, handles missing photos and rel
     await waitFor(() => expect(milk.querySelector("img")).toHaveAttribute("src", "blob:milk"));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Kitchen > Fridge");
     expect(screen.getByTestId("board-clock")).toBeInTheDocument();
+    expect(screen.getByText("Kitchen board")).toBeInTheDocument();
     expect(within(milk).getByText("Door")).toBeInTheDocument();
     expect(within(cheese).getByText("Fridge")).toBeInTheDocument();
     expect(screen.queryByText("Kitchen > Fridge > Door")).not.toBeInTheDocument();

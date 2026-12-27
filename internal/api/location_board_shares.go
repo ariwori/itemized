@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/skip2/go-qrcode"
 
@@ -134,6 +135,14 @@ func normalizeBoardBaseURL(raw string) (string, error) {
 	return normalized, nil
 }
 
+func normalizeBoardFooterText(raw string) (string, error) {
+	normalized := strings.Join(strings.Fields(raw), " ")
+	if utf8.RuneCountInString(normalized) > 60 {
+		return "", errors.New("footer text must be at most 60 characters")
+	}
+	return normalized, nil
+}
+
 func joinBoardShareURL(base, token string) string {
 	return normalizeBaseURL(base) + "/shared-board#" + token
 }
@@ -147,36 +156,69 @@ func (s *Server) boardShareLink(r *http.Request, secure bool, token string) stri
 
 func (s *Server) handleGetBoardShareSettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"base_url": s.getSetting(r.Context(), "board_base_url", "", ""),
+		"base_url":    s.getSetting(r.Context(), "board_base_url", "", ""),
+		"footer_text": s.getSetting(r.Context(), "board_footer_text", "", ""),
 	})
 }
 
 func (s *Server) handleUpdateBoardShareSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		BaseURL *string `json:"base_url"`
+		BaseURL    *string `json:"base_url"`
+		FooterText *string `json:"footer_text"`
 	}
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	if req.BaseURL == nil {
-		writeError(w, http.StatusUnprocessableEntity, "base_url is required")
+	if req.BaseURL == nil && req.FooterText == nil {
+		writeError(w, http.StatusUnprocessableEntity, "base_url or footer_text is required")
 		return
 	}
-	normalized, err := normalizeBoardBaseURL(*req.BaseURL)
-	if err != nil {
-		writeError(w, http.StatusUnprocessableEntity, err.Error())
-		return
+	var baseURL, footerText string
+	if req.BaseURL != nil {
+		normalized, err := normalizeBoardBaseURL(*req.BaseURL)
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		baseURL = normalized
 	}
-	if normalized == "" {
-		err = s.deleteSetting(r.Context(), "board_base_url")
-	} else {
-		err = s.setSetting(r.Context(), "board_base_url", normalized)
+	if req.FooterText != nil {
+		normalized, err := normalizeBoardFooterText(*req.FooterText)
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		footerText = normalized
 	}
-	if err != nil {
-		writeInternalError(w, "save board share settings", err)
-		return
+	ctx := r.Context()
+	if req.BaseURL != nil {
+		var err error
+		if baseURL == "" {
+			err = s.deleteSetting(ctx, "board_base_url")
+		} else {
+			err = s.setSetting(ctx, "board_base_url", baseURL)
+		}
+		if err != nil {
+			writeInternalError(w, "save board base URL", err)
+			return
+		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"base_url": normalized})
+	if req.FooterText != nil {
+		var err error
+		if footerText == "" {
+			err = s.deleteSetting(ctx, "board_footer_text")
+		} else {
+			err = s.setSetting(ctx, "board_footer_text", footerText)
+		}
+		if err != nil {
+			writeInternalError(w, "save board footer text", err)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"base_url":    s.getSetting(ctx, "board_base_url", "", ""),
+		"footer_text": s.getSetting(ctx, "board_footer_text", "", ""),
+	})
 }
 
 func (s *Server) boardShareAdmin(next http.HandlerFunc) http.Handler {
@@ -408,7 +450,11 @@ func (s *Server) handleReadSharedBoard(w http.ResponseWriter, r *http.Request) {
 	for i := range cards {
 		cards[i].LocationName = paths[cards[i].LocationID]
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"name": paths[board.locationID], "cards": cards})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"name":        paths[board.locationID],
+		"cards":       cards,
+		"footer_text": s.getSetting(r.Context(), "board_footer_text", "", ""),
+	})
 }
 
 func (s *Server) handleSharedBoardThumbnail(w http.ResponseWriter, r *http.Request) {

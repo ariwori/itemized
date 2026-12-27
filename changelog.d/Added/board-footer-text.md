@@ -1,0 +1,1 @@
+- **Custom board footer text.** Administrators can set an optional **Footer text** in Board Management. It appears before the date and time on signed-in and read-only stock boards, with a separator when they share a line, and wraps on narrow screens.

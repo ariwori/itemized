@@ -22,7 +22,7 @@ export function LocationBoardPage() {
   });
   const board = useQuery({
     queryKey: ["location", id, "board", includeChildren],
-    queryFn: ({ signal }) => apiFetch<{ location: Location; cards: LocationBoardCard[] }>(
+    queryFn: ({ signal }) => apiFetch<{ location: Location; cards: LocationBoardCard[]; footer_text?: string }>(
       `/api/locations/${id}/board${includeChildren ? "" : "?scope=direct"}`, { signal }
     ),
     refetchInterval: 60_000,
@@ -48,6 +48,7 @@ export function LocationBoardPage() {
   return (
     <StockBoardLayout
       name={name}
+      footerText={board.data?.footer_text}
       switcher={options.length > 0 ? (
         <HierarchySelect
           items={options}
@@ -58,6 +59,7 @@ export function LocationBoardPage() {
           }}
           ariaLabel={t("products.sort.location")}
           showLabel={false}
+          variant="ghost"
           className="shrink-0"
         />
       ) : undefined}

@@ -50,7 +50,11 @@ func (s *Server) handleGetLocationBoard(w http.ResponseWriter, r *http.Request) 
 	for i := range cards {
 		cards[i].LocationName = locations[cards[i].LocationID].HierarchyName
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"location": location, "cards": cards})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"location":    location,
+		"cards":       cards,
+		"footer_text": s.getSetting(ctx, "board_footer_text", "", ""),
+	})
 }
 
 const locationBoardScopeSQL = `WITH RECURSIVE selected_locations(id) AS (

@@ -325,7 +325,7 @@ func TestSharedBoardThumbnailAccess(t *testing.T) {
 	thumbnail(token, http.StatusForbidden)
 }
 
-func TestBoardShareBaseURLSetting(t *testing.T) {
+func TestBoardShareSettings(t *testing.T) {
 	s, h, admin, personalToken := setupImageTestServer(t)
 	_, fridge := createTestCategoryAndLocation(t, h, admin, "Food", "Fridge")
 	s.BoardTrustedProxies = []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}
@@ -342,19 +342,23 @@ func TestBoardShareBaseURLSetting(t *testing.T) {
 		return rec
 	}
 	settingsPath := "https://itemized.test/api/board-shares/settings"
-	readSettings := func() string {
+	readSettings := func() struct {
+		BaseURL    string `json:"base_url"`
+		FooterText string `json:"footer_text"`
+	} {
 		t.Helper()
 		rec := call(http.MethodGet, settingsPath, admin, "")
 		var result struct {
-			BaseURL string `json:"base_url"`
+			BaseURL    string `json:"base_url"`
+			FooterText string `json:"footer_text"`
 		}
 		if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &result) != nil {
 			t.Fatalf("read board settings: %d %s", rec.Code, rec.Body)
 		}
-		return result.BaseURL
+		return result
 	}
-	if got := readSettings(); got != "" {
-		t.Fatalf("initial board base URL = %q, want empty", got)
+	if initial := readSettings(); initial.BaseURL != "" || initial.FooterText != "" {
+		t.Fatalf("initial board settings = %+v, want empty", initial)
 	}
 
 	for _, invalid := range []string{
@@ -371,11 +375,11 @@ func TestBoardShareBaseURLSetting(t *testing.T) {
 			t.Fatalf("invalid board base URL %q: %d %s", invalid, rec.Code, rec.Body)
 		}
 	}
-	if got := readSettings(); got != "" {
-		t.Fatalf("invalid updates changed board base URL to %q", got)
+	if invalid := readSettings(); invalid.BaseURL != "" || invalid.FooterText != "" {
+		t.Fatalf("invalid updates changed board settings to %+v", invalid)
 	}
 	if rec := call(http.MethodPatch, settingsPath, admin, `{}`); rec.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("missing base_url: %d %s", rec.Code, rec.Body)
+		t.Fatalf("missing settings fields: %d %s", rec.Code, rec.Body)
 	}
 
 	setPayload, _ := json.Marshal(map[string]string{"base_url": "https://board.example.com/itemized/"})
@@ -387,8 +391,40 @@ func TestBoardShareBaseURLSetting(t *testing.T) {
 		setResult.BaseURL != "https://board.example.com/itemized" {
 		t.Fatalf("set board base URL: %d %s", set.Code, set.Body)
 	}
-	if got := readSettings(); got != "https://board.example.com/itemized" {
-		t.Fatalf("board base URL = %q, want normalized value", got)
+	if got := readSettings(); got.BaseURL != "https://board.example.com/itemized" || got.FooterText != "" {
+		t.Fatalf("board settings after base URL update = %+v", got)
+	}
+
+	footerPayload, _ := json.Marshal(map[string]string{"footer_text": "  Kitchen   board  "})
+	footerSet := call(http.MethodPatch, settingsPath, admin, string(footerPayload))
+	var footerSetResult struct {
+		BaseURL    string `json:"base_url"`
+		FooterText string `json:"footer_text"`
+	}
+	if footerSet.Code != http.StatusOK || json.Unmarshal(footerSet.Body.Bytes(), &footerSetResult) != nil ||
+		footerSetResult.BaseURL != "https://board.example.com/itemized" || footerSetResult.FooterText != "Kitchen board" {
+		t.Fatalf("set board footer text: %d %s", footerSet.Code, footerSet.Body)
+	}
+
+	tooLongPayload, _ := json.Marshal(map[string]string{
+		"base_url":    "",
+		"footer_text": strings.Repeat("x", 61),
+	})
+	if rec := call(http.MethodPatch, settingsPath, admin, string(tooLongPayload)); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("too-long board footer text: %d %s", rec.Code, rec.Body)
+	}
+	if got := readSettings(); got.BaseURL != "https://board.example.com/itemized" || got.FooterText != "Kitchen board" {
+		t.Fatalf("invalid footer text changed board settings to %+v", got)
+	}
+
+	boardPath := fmt.Sprintf("https://itemized.test/api/locations/%d/board", fridge)
+	boardRec := call(http.MethodGet, boardPath, admin, "")
+	var boardResult struct {
+		FooterText string `json:"footer_text"`
+	}
+	if boardRec.Code != http.StatusOK || json.Unmarshal(boardRec.Body.Bytes(), &boardResult) != nil ||
+		boardResult.FooterText != "Kitchen board" {
+		t.Fatalf("signed-in board footer text: %d %s", boardRec.Code, boardRec.Body)
 	}
 
 	createPayload := fmt.Sprintf(`{"location_id":%d,"include_children":true,"source_network":"192.168.50.0/24","expires_in_days":0}`, fridge)
@@ -410,6 +446,14 @@ func TestBoardShareBaseURLSetting(t *testing.T) {
 	if _, err := png.Decode(bytes.NewReader(createdResult.QR)); err != nil {
 		t.Fatalf("decode configured share QR PNG: %v", err)
 	}
+	sharedRec := call(http.MethodGet, "https://itemized.test/api/shared-board", createdResult.Token, "")
+	var sharedResult struct {
+		FooterText string `json:"footer_text"`
+	}
+	if sharedRec.Code != http.StatusOK || json.Unmarshal(sharedRec.Body.Bytes(), &sharedResult) != nil ||
+		sharedResult.FooterText != "Kitchen board" {
+		t.Fatalf("shared board footer text: %d %s", sharedRec.Code, sharedRec.Body)
+	}
 
 	viewPath := fmt.Sprintf("https://itemized.test/api/board-shares/%d", createdResult.Share.ID)
 	view := call(http.MethodGet, viewPath, admin, "")
@@ -429,8 +473,8 @@ func TestBoardShareBaseURLSetting(t *testing.T) {
 	if rec := call(http.MethodPatch, settingsPath, admin, string(invalidPayload)); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("invalid board base URL update: %d %s", rec.Code, rec.Body)
 	}
-	if got := readSettings(); got != "https://board.example.com/itemized" {
-		t.Fatalf("invalid update changed board base URL to %q", got)
+	if got := readSettings(); got.BaseURL != "https://board.example.com/itemized" || got.FooterText != "Kitchen board" {
+		t.Fatalf("invalid base URL update changed board settings to %+v", got)
 	}
 	if rec := call(http.MethodGet, settingsPath, personalToken, ""); rec.Code != http.StatusForbidden {
 		t.Fatalf("personal API token read board settings: %d %s", rec.Code, rec.Body)
@@ -440,7 +484,8 @@ func TestBoardShareBaseURLSetting(t *testing.T) {
 	}
 
 	clear := call(http.MethodPatch, settingsPath, admin, `{"base_url":""}`)
-	if clear.Code != http.StatusOK || readSettings() != "" {
+	cleared := readSettings()
+	if clear.Code != http.StatusOK || cleared.BaseURL != "" || cleared.FooterText != "Kitchen board" {
 		t.Fatalf("clear board base URL: %d %s", clear.Code, clear.Body)
 	}
 	fallback := call(http.MethodGet, viewPath, admin, "")
@@ -448,5 +493,12 @@ func TestBoardShareBaseURLSetting(t *testing.T) {
 	if fallback.Code != http.StatusOK || json.Unmarshal(fallback.Body.Bytes(), &viewResult) != nil ||
 		viewResult.URL != fallbackURL {
 		t.Fatalf("fallback share URL = %d %s, want %q", fallback.Code, fallback.Body, fallbackURL)
+	}
+	clearFooter := call(http.MethodPatch, settingsPath, admin, `{"footer_text":""}`)
+	if clearFooter.Code != http.StatusOK {
+		t.Fatalf("clear board footer text: %d %s", clearFooter.Code, clearFooter.Body)
+	}
+	if got := readSettings(); got.BaseURL != "" || got.FooterText != "" {
+		t.Fatalf("clearing board footer text left settings %+v", got)
 	}
 }

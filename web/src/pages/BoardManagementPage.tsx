@@ -76,25 +76,29 @@ function BoardLinkPanel({ url, qrUrl, onClose }: { url: string; qrUrl: string; o
   );
 }
 
-function BoardBaseUrlFields({
-  initialValue,
+function BoardSettingsFields({
+  initialBaseUrl,
+  initialFooterText,
   onChanged,
   onSaved,
 }: {
-  initialValue: string;
+  initialBaseUrl: string;
+  initialFooterText: string;
   onChanged: () => void;
-  onSaved: (baseUrl: string) => void;
+  onSaved: (settings: { baseUrl: string; footerText: string }) => void;
 }) {
   const { t } = useTranslation();
-  const [baseUrl, setBaseUrl] = useState(initialValue);
+  const [baseUrl, setBaseUrl] = useState(initialBaseUrl);
+  const [footerText, setFooterText] = useState(initialFooterText);
   const save = useMutation({
-    mutationFn: (value: string) => apiFetch<{ base_url: string }>("/api/board-shares/settings", {
+    mutationFn: (values: { baseUrl: string; footerText: string }) => apiFetch<{ base_url: string; footer_text: string }>("/api/board-shares/settings", {
       method: "PATCH",
-      body: JSON.stringify({ base_url: value }),
+      body: JSON.stringify({ base_url: values.baseUrl, footer_text: values.footerText }),
     }),
-    onSuccess: ({ base_url }) => {
+    onSuccess: ({ base_url, footer_text }) => {
       setBaseUrl(base_url);
-      onSaved(base_url);
+      setFooterText(footer_text);
+      onSaved({ baseUrl: base_url, footerText: footer_text });
       onChanged();
     },
   });
@@ -104,25 +108,50 @@ function BoardBaseUrlFields({
       className={panelClass}
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate(baseUrl.trim());
+        save.mutate({ baseUrl: baseUrl.trim(), footerText });
       }}
     >
-      <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.baseUrlLabel")}</h3>
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("locationBoard.baseUrlHelp")}</p>
-      <input
-        type="url"
-        inputMode="url"
-        autoComplete="off"
-        spellCheck={false}
-        placeholder="https://itemized.example.com"
-        aria-label={t("locationBoard.baseUrlLabel")}
-        value={baseUrl}
-        onChange={(event) => {
-          setBaseUrl(event.currentTarget.value);
-          save.reset();
-        }}
-        className={fieldClass}
-      />
+      <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.settingsTitle")}</h3>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="min-w-0">
+          <label className="block text-sm">
+            <span className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.baseUrlLabel")}</span>
+            <input
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="https://itemized.example.com"
+              aria-label={t("locationBoard.baseUrlLabel")}
+              value={baseUrl}
+              onChange={(event) => {
+                setBaseUrl(event.currentTarget.value);
+                save.reset();
+              }}
+              className={fieldClass}
+            />
+          </label>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{t("locationBoard.baseUrlHelp")}</p>
+        </div>
+        <div className="min-w-0">
+          <label className="block text-sm">
+            <span className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.footerTextLabel")}</span>
+            <input
+              type="text"
+              autoComplete="off"
+              maxLength={60}
+              aria-label={t("locationBoard.footerTextLabel")}
+              value={footerText}
+              onChange={(event) => {
+                setFooterText(event.currentTarget.value);
+                save.reset();
+              }}
+              className={fieldClass}
+            />
+          </label>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{t("locationBoard.footerTextHelp")}</p>
+        </div>
+      </div>
       {save.error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{save.error.message}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -134,7 +163,7 @@ function BoardBaseUrlFields({
         </button>
         {save.isSuccess && (
           <span role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
-            {t("locationBoard.baseUrlSaved")}
+            {t("locationBoard.settingsSaved")}
           </span>
         )}
       </div>
@@ -142,17 +171,17 @@ function BoardBaseUrlFields({
   );
 }
 
-function BoardBaseUrlForm({ onChanged }: { onChanged: () => void }) {
+function BoardSettingsForm({ onChanged }: { onChanged: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const settings = useQuery({
     queryKey: ["board-share-settings"],
-    queryFn: () => apiFetch<{ base_url?: string }>("/api/board-shares/settings"),
+    queryFn: () => apiFetch<{ base_url?: string; footer_text?: string }>("/api/board-shares/settings"),
   });
   if (settings.isPending) {
     return (
       <section className={panelClass}>
-        <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.baseUrlLabel")}</h3>
+        <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.settingsTitle")}</h3>
         <p role="status" className="text-sm">{t("common.loading")}</p>
       </section>
     );
@@ -160,7 +189,7 @@ function BoardBaseUrlForm({ onChanged }: { onChanged: () => void }) {
   if (settings.isError) {
     return (
       <section className={panelClass}>
-        <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.baseUrlLabel")}</h3>
+        <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.settingsTitle")}</h3>
         <div className="flex items-center justify-between gap-3">
           <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{settings.error.message}</p>
           <button
@@ -175,10 +204,11 @@ function BoardBaseUrlForm({ onChanged }: { onChanged: () => void }) {
     );
   }
   return (
-    <BoardBaseUrlFields
-      initialValue={settings.data.base_url ?? ""}
+    <BoardSettingsFields
+      initialBaseUrl={settings.data.base_url ?? ""}
+      initialFooterText={settings.data.footer_text ?? ""}
       onChanged={onChanged}
-      onSaved={(baseUrl) => qc.setQueryData(["board-share-settings"], { base_url: baseUrl })}
+      onSaved={({ baseUrl, footerText }) => qc.setQueryData(["board-share-settings"], { base_url: baseUrl, footer_text: footerText })}
     />
   );
 }
@@ -246,7 +276,7 @@ export function BoardManagementPage() {
         </Link>
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">{t("locationBoard.manage")}</h2>
       </div>
-      <BoardBaseUrlForm onChanged={() => { setIssued(null); setViewed(null); }} />
+      <BoardSettingsForm onChanged={() => { setIssued(null); setViewed(null); }} />
       <form className={panelClass} onSubmit={(event) => { event.preventDefault(); create.mutate(); }}>
         <h3 className="font-semibold text-slate-900 dark:text-white">{t("locationBoard.createLink")}</h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">{t("locationBoard.shareDetails")}</p>

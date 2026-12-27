@@ -225,7 +225,7 @@ export function LocationStockBoard({ cards, baseLocationName, from, shareToken }
         </div>
       )}
       {(error || undoToast) && (
-        <div className="pointer-events-none fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-md flex-col gap-2">
+        <div className="pointer-events-none fixed inset-x-4 bottom-[calc(8rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md flex-col gap-2">
           {error && (
             <div
               role="alert"

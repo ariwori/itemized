@@ -111,6 +111,7 @@ interface HierarchySelectProps<T extends HierarchyItem> {
   createEntityLabel?: string;
   showFreezerOption?: boolean;
   showLabel?: boolean;
+  variant?: "outline" | "ghost";
 }
 
 export function HierarchySelect<T extends HierarchyItem>({
@@ -128,6 +129,7 @@ export function HierarchySelect<T extends HierarchyItem>({
   createEntityLabel,
   showFreezerOption = false,
   showLabel = true,
+  variant = "outline",
 }: HierarchySelectProps<T>) {
   const { t, i18n } = useTranslation();
   const activeLocale = resolveActiveLocale(i18n.resolvedLanguage || i18n.language);
@@ -524,7 +526,11 @@ export function HierarchySelect<T extends HierarchyItem>({
             setOpen(true);
           }
         }}
-        className={`flex min-w-0 items-center gap-2 rounded-lg border border-slate-300 bg-white text-left text-slate-900 hover:border-slate-400 focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:hover:border-slate-600 dark:focus:border-indigo-500 ${
+        className={`flex min-w-0 items-center gap-2 rounded-lg text-left text-slate-900 focus:outline-none ${
+          variant === "ghost"
+            ? "bg-transparent hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-transparent dark:hover:bg-slate-800"
+            : "border border-slate-300 bg-white hover:border-slate-400 focus:border-indigo-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:hover:border-slate-600 dark:focus:border-indigo-500"
+        } ${
           size === "sm" ? "h-8 text-xs" : "h-10 text-sm"
         } ${
           showLabel
