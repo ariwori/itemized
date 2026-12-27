@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"sort"
 	"strconv"
@@ -2612,6 +2613,338 @@ func (s *Server) handleUpdateProduct(w http.ResponseWriter, r *http.Request) {
 	s.publishInventoryChanged()
 	s.publishShoppingChanged("shopping_updated")
 	writeJSON(w, http.StatusOK, map[string]any{"product": p})
+}
+
+var allowedBulkProductUpdateKeys = map[string]bool{
+	"category_id":                true,
+	"default_location_id":        true,
+	"disable_due_date":           true,
+	"use_average_for_due_date":   true,
+	"default_due_days":           true,
+	"default_due_days_on_open":   true,
+	"default_due_days_on_freeze": true,
+	"default_due_days_on_thaw":   true,
+	"minimum_value":              true,
+	"track_partial_stock":        true,
+	"replenish_lead_days":        true,
+	"label_print_mode":           true,
+}
+
+func parseOptionalBulkInt(fields map[string]any, key string, minVal int, errMsg string) (present bool, val *int, err error) {
+	raw, ok := fields[key]
+	if !ok {
+		return false, nil, nil
+	}
+	if raw == nil {
+		return true, nil, nil
+	}
+	f, ok := raw.(float64)
+	if !ok || math.IsNaN(f) || math.IsInf(f, 0) || f != math.Trunc(f) || f > math.MaxInt32 || f < float64(minVal) {
+		if errMsg != "" {
+			return true, nil, errors.New(errMsg)
+		}
+		return true, nil, fmt.Errorf("invalid %s", key)
+	}
+	v := int(f)
+	return true, &v, nil
+}
+
+func parseBulkBool(fields map[string]any, key string) (present bool, val bool, err error) {
+	raw, ok := fields[key]
+	if !ok {
+		return false, false, nil
+	}
+	b, ok := raw.(bool)
+	if !ok {
+		return true, false, fmt.Errorf("invalid %s", key)
+	}
+	return true, b, nil
+}
+
+func (s *Server) handleBulkProducts(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Action     string          `json:"action"`
+		ProductIDs []int64         `json:"product_ids"`
+		Fields     json.RawMessage `json:"fields"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if len(req.ProductIDs) == 0 {
+		writeError(w, http.StatusUnprocessableEntity, "product_ids is required")
+		return
+	}
+	if req.Action != "update" {
+		writeError(w, http.StatusUnprocessableEntity, "unsupported bulk action")
+		return
+	}
+	s.handleBulkUpdateProducts(w, r, req.ProductIDs, req.Fields)
+}
+
+func (s *Server) handleBulkUpdateProducts(w http.ResponseWriter, r *http.Request, rawIDs []int64, rawFields json.RawMessage) {
+	trimmed := bytes.TrimSpace(rawFields)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		writeError(w, http.StatusUnprocessableEntity, "fields is required")
+		return
+	}
+	var fields map[string]any
+	if err := json.Unmarshal(trimmed, &fields); err != nil || fields == nil || len(fields) == 0 {
+		writeError(w, http.StatusUnprocessableEntity, "fields must be a non-empty JSON object")
+		return
+	}
+	for k := range fields {
+		if !allowedBulkProductUpdateKeys[k] {
+			writeError(w, http.StatusUnprocessableEntity, fmt.Sprintf("unsupported field: %s", k))
+			return
+		}
+	}
+
+	var hasCategoryID bool
+	var nextCategoryID int64
+	if rawCat, ok := fields["category_id"]; ok {
+		catID, err := parsePositiveJSONInt64(rawCat, "category_id")
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		_, catMap, err := s.listAllCategories(r.Context())
+		if err != nil {
+			writeInternalError(w, "bulk update products load categories", err)
+			return
+		}
+		if _, exists := catMap[catID]; !exists {
+			writeError(w, http.StatusUnprocessableEntity, "category_id not found")
+			return
+		}
+		hasCategoryID = true
+		nextCategoryID = catID
+	}
+
+	var hasLocationID bool
+	var nextLocationID int64
+	if rawLoc, ok := fields["default_location_id"]; ok {
+		locID, err := parsePositiveJSONInt64(rawLoc, "default_location_id")
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		_, locMap, err := s.listAllLocations(r.Context())
+		if err != nil {
+			writeInternalError(w, "bulk update products load locations", err)
+			return
+		}
+		if _, exists := locMap[locID]; !exists {
+			writeError(w, http.StatusUnprocessableEntity, "default_location_id not found")
+			return
+		}
+		hasLocationID = true
+		nextLocationID = locID
+	}
+
+	hasDisableDue, nextDisableDue, err := parseBulkBool(fields, "disable_due_date")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	hasUseAvgDue, nextUseAvgDue, err := parseBulkBool(fields, "use_average_for_due_date")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	hasTrackPartial, nextTrackPartial, err := parseBulkBool(fields, "track_partial_stock")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+
+	hasDueDays, nextDueDays, err := parseOptionalBulkInt(fields, "default_due_days", 1, "default_due_days must be positive")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	hasOpenDays, nextOpenDays, err := parseOptionalBulkInt(fields, "default_due_days_on_open", 1, "default_due_days_on_open must be positive")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	hasFreezeDays, nextFreezeDays, err := parseOptionalBulkInt(fields, "default_due_days_on_freeze", 1, "default_due_days_on_freeze must be positive")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	hasThawDays, nextThawDays, err := parseOptionalBulkInt(fields, "default_due_days_on_thaw", 1, "default_due_days_on_thaw must be positive")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	hasMinVal, nextMinVal, err := parseOptionalBulkInt(fields, "minimum_value", 0, "minimum_value must be non-negative")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	hasLeadDays, nextLeadDays, err := parseOptionalBulkInt(fields, "replenish_lead_days", 1, "replenish_lead_days must be positive")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+
+	var hasLabelPrintMode bool
+	var nextLabelPrintMode string
+	if rawMode, ok := fields["label_print_mode"]; ok {
+		mode, ok := rawMode.(string)
+		if !ok || !isValidLabelPrintMode(mode) {
+			writeError(w, http.StatusUnprocessableEntity, "invalid label_print_mode")
+			return
+		}
+		hasLabelPrintMode = true
+		nextLabelPrintMode = mode
+	}
+
+	// Deduplicate product IDs while preserving order and load existing products.
+	seenIDs := make(map[int64]bool, len(rawIDs))
+	loaded := make([]Product, 0, len(rawIDs))
+	for _, id := range rawIDs {
+		if seenIDs[id] {
+			continue
+		}
+		seenIDs[id] = true
+		p, err := s.getProductByID(r.Context(), id)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			writeInternalError(w, "bulk update products load product", err)
+			return
+		}
+		loaded = append(loaded, *p)
+	}
+
+	type productPatch struct {
+		id              int64
+		categoryID      int64
+		locationID      int64
+		defaultDueDays  *int
+		openDays        *int
+		freezeDays      *int
+		thawDays        *int
+		useAvgDue       bool
+		disableDue      bool
+		labelPrintMode  string
+		minVal          *int
+		trackPartial    bool
+		replenishLead   *int
+	}
+
+	patches := make([]productPatch, 0, len(loaded))
+	for _, prev := range loaded {
+		patch := productPatch{
+			id:             prev.ID,
+			categoryID:     prev.CategoryID,
+			locationID:     prev.DefaultLocationID,
+			defaultDueDays: prev.DefaultDueDays,
+			openDays:       prev.DefaultDueDaysOnOpen,
+			freezeDays:     prev.DefaultDueDaysOnFreeze,
+			thawDays:       prev.DefaultDueDaysOnThaw,
+			useAvgDue:      prev.UseAverageForDueDate,
+			disableDue:     prev.DisableDueDate,
+			labelPrintMode: prev.LabelPrintMode,
+			minVal:         prev.MinimumValue,
+			trackPartial:   prev.TrackPartialStock,
+			replenishLead:  prev.ReplenishLeadDays,
+		}
+		if hasCategoryID {
+			patch.categoryID = nextCategoryID
+		}
+		if hasLocationID {
+			patch.locationID = nextLocationID
+		}
+		if hasDisableDue {
+			patch.disableDue = nextDisableDue
+		}
+		if hasUseAvgDue {
+			patch.useAvgDue = nextUseAvgDue
+		}
+		if hasDueDays {
+			patch.defaultDueDays = nextDueDays
+		}
+		if hasOpenDays {
+			patch.openDays = nextOpenDays
+		}
+		if hasFreezeDays {
+			patch.freezeDays = nextFreezeDays
+		}
+		if hasThawDays {
+			patch.thawDays = nextThawDays
+		}
+		if hasLabelPrintMode {
+			patch.labelPrintMode = nextLabelPrintMode
+		}
+		if hasMinVal {
+			patch.minVal = nextMinVal
+		}
+		if hasTrackPartial {
+			patch.trackPartial = nextTrackPartial
+		}
+		if hasLeadDays {
+			patch.replenishLead = nextLeadDays
+		}
+
+		if hasLeadDays && nextLeadDays != nil {
+			if !patch.trackPartial {
+				writeError(w, http.StatusUnprocessableEntity, "replenish_lead_days requires track_partial_stock to be enabled")
+				return
+			}
+			if patch.minVal == nil || *patch.minVal < 1 {
+				writeError(w, http.StatusUnprocessableEntity, "replenish_lead_days requires minimum_value of at least 1")
+				return
+			}
+		} else if !patch.trackPartial || patch.minVal == nil || *patch.minVal < 1 {
+			patch.replenishLead = nil
+		}
+
+		patches = append(patches, patch)
+	}
+
+	tx, err := s.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		writeInternalError(w, "bulk update products begin tx", err)
+		return
+	}
+	defer tx.Rollback()
+
+	now := db.NowUTC()
+	processed := 0
+	for _, patch := range patches {
+		if _, err := tx.ExecContext(r.Context(), `
+			UPDATE products SET
+				category_id = ?, default_location_id = ?,
+				default_due_days = ?, default_due_days_on_open = ?, default_due_days_on_freeze = ?, default_due_days_on_thaw = ?,
+				use_average_for_due_date = ?, disable_due_date = ?, label_print_mode = ?,
+				minimum_value = ?, track_partial_stock = ?, replenish_lead_days = ?,
+				updated_at = ?
+			WHERE id = ?
+		`, patch.categoryID, patch.locationID,
+			patch.defaultDueDays, patch.openDays, patch.freezeDays, patch.thawDays,
+			boolToInt(patch.useAvgDue), boolToInt(patch.disableDue), patch.labelPrintMode,
+			patch.minVal, boolToInt(patch.trackPartial), patch.replenishLead,
+			now, patch.id); err != nil {
+			writeInternalError(w, "bulk update products exec", err)
+			return
+		}
+		processed++
+	}
+
+	if err := tx.Commit(); err != nil {
+		writeInternalError(w, "bulk update products commit", err)
+		return
+	}
+
+	if processed > 0 {
+		s.publishInventoryChanged()
+		s.publishShoppingChanged("shopping_updated")
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"processed": processed})
 }
 
 func (s *Server) handleDeleteProduct(w http.ResponseWriter, r *http.Request) {

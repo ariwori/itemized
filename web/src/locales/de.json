@@ -649,7 +649,11 @@
     "sheetTitle": "Aktionen für {{count}} ausgewählte {{entity}}",
     "closeActions": "Massenaktionen schließen",
     "deselectAll": "Alle abwählen",
-    "selectAllCount": "Alle auswählen ({{count}})"
+    "selectAllCount": "Alle auswählen ({{count}})",
+    "varies": "Variiert",
+    "willClear": "Wird geleert",
+    "applyFieldAria": "{{label}} anwenden",
+    "selectValueError": "Wähle einen Wert für {{field}} aus."
   },
   "hierarchy": {
     "selectPlaceholder": "Auswählen...",
@@ -842,7 +846,9 @@
       "undo": "Rückgängig",
       "dismissErrorAria": "Fehler schließen",
       "dismissToastAria": "Hinweis schließen",
-      "dismissStatusAria": "Statusmeldung schließen"
+      "dismissStatusAria": "Statusmeldung schließen",
+      "productUpdated": "Produkt aktualisiert.",
+      "productsUpdated": "{{count}} Produkte aktualisiert."
     },
     "merge": {
       "title": "Produkte zusammenführen",
@@ -908,7 +914,30 @@
       "consumeAllBusy": "Verbraucht..."
     },
     "inStockCountFormatted": "{{count}} auf Lager",
-    "partialStockUnitsTitle": "{{count}} physische Einheit(en) auf Lager"
+    "partialStockUnitsTitle": "{{count}} physische Einheit(en) auf Lager",
+    "editModal": {
+      "titleSingle": "Produkt bearbeiten",
+      "titleBulk": "{{count}} Produkte bearbeiten",
+      "bulkHint": "Wähle die Felder aus, die für alle ausgewählten Produkte aktualisiert werden sollen.",
+      "closeAria": "Bearbeitungsdialog schließen",
+      "clearFieldAria": "{{label}} leeren",
+      "duePolicyAria": "Richtlinie für Haltbarkeitsverfolgung",
+      "dueModeDisabled": "Ablaufdaten nicht verfolgen",
+      "trackPartialStockAria": "Teilbestand verfolgen",
+      "partialStockEnabled": "Aktiviert",
+      "partialStockDisabled": "Deaktiviert",
+      "replenishLeadDaysDisabledHint": "Erfordert aktivierten Teilbestand und Mindestbestand >= 1 für alle ausgewählten Produkte.",
+      "selectCategoryError": "Wähle eine Kategorie aus.",
+      "selectLocationError": "Wähle einen Standardlagerort aus.",
+      "invalidDueDays": "Gib eine positive ganze Zahl für Haltbarkeitstage ein.",
+      "invalidPositiveDays": "{{field}} muss eine positive ganze Zahl sein.",
+      "invalidMinimumValue": "Der Mindestbestand muss eine nicht-negative ganze Zahl sein.",
+      "invalidReplenishLeadDays": "Die Nachfüllvorlaufzeit muss eine positive ganze Zahl sein.",
+      "failed": "Produkte konnten nicht aktualisiert werden.",
+      "saveChanges": "Änderungen speichern",
+      "saveChangesBulk": "{{count}} Produkte aktualisieren",
+      "duePolicyLabel": "Richtlinie"
+    }
   },
   "productDetail": {
     "loading": "Produkt wird geladen...",
@@ -1103,11 +1132,9 @@
     "editModal": {
       "titleSingle": "Artikel bearbeiten",
       "titleBulk": "{{count}} Artikel bearbeiten",
-      "bulkHint": "Nur geänderte oder geleerte Felder werden bei allen ausgewählten Artikeln aktualisiert.",
+      "bulkHint": "Wähle die Felder aus, die für alle ausgewählten Artikel aktualisiert werden sollen.",
       "closeAria": "Artikel-bearbeiten-Dialog schließen",
       "failed": "Änderungen konnten nicht gespeichert werden",
-      "mixedUnchanged": "Mehrere Werte (unverändert)",
-      "willBeCleared": "Wird geleert",
       "itemNameLabel": "Artikelname (Optional)",
       "clearItemNameAria": "Artikelname leeren",
       "editItemNameAria": "Artikelname bearbeiten",

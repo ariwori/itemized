@@ -2604,4 +2604,140 @@ describe("ProductsPage bulk Consume All", () => {
     const zeroDesktop = within(screen.getByTestId("products-table")).getByText("~0");
     expect(zeroDesktop).toHaveAttribute("title", "1 physical unit(s) in stock");
   });
+
+  it("opens bulk edit modal from More -> Edit for single and multiple products, saves, and closes on filter change", async () => {
+    const bulkCalls: Array<{ url: string; body: unknown }> = [];
+    const prodA = {
+      ...RICH_MOCK_PRODUCTS[0],
+      id: 201,
+      name: "Oats",
+      category_id: 1,
+      category_name: "Pantry",
+      default_location_id: 10,
+      default_location_name: "Shelf",
+      default_due_days: 30,
+      use_average_for_due_date: false,
+      disable_due_date: false,
+      label_print_mode: "per_item",
+      minimum_value: 2,
+      track_partial_stock: false,
+      replenish_lead_days: null,
+    };
+    const prodB = {
+      ...prodA,
+      id: 202,
+      name: "Rice",
+      category_id: 2,
+      category_name: "Grains",
+      default_location_id: 10,
+      default_location_name: "Shelf",
+      default_due_days: 60,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/auth/status") {
+          return new Response(
+            JSON.stringify({
+              initialized: true,
+              oidc_enabled: false,
+              oidc_force: false,
+              llm_enabled: false,
+              printers_enabled: true,
+              user: { id: 1, email: "a@b.c", role: "member" },
+            }),
+            { status: 200 }
+          );
+        }
+        if (url === "/api/categories") {
+          return new Response(
+            JSON.stringify({
+              categories: [
+                { id: 1, name: "Pantry", parent_id: null, hierarchy_name: "Pantry" },
+                { id: 2, name: "Grains", parent_id: null, hierarchy_name: "Grains" },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        if (url === "/api/locations") {
+          return new Response(
+            JSON.stringify({
+              locations: [
+                { id: 10, name: "Shelf", parent_id: null, hierarchy_name: "Shelf", is_freezer: false },
+                { id: 11, name: "Cabinet", parent_id: null, hierarchy_name: "Cabinet", is_freezer: false },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        if (url.startsWith("/api/products?")) {
+          return new Response(JSON.stringify({ products: [prodA, prodB] }), { status: 200 });
+        }
+        if (url === "/api/products/bulk" && init?.method === "POST") {
+          bulkCalls.push({ url, body: JSON.parse(String(init.body)) });
+          return new Response(JSON.stringify({ processed: 1 }), { status: 200 });
+        }
+        return new Response(JSON.stringify({}), { status: 200 });
+      })
+    );
+
+    renderProductsPageWithLayout("/?status=all");
+    const table = await screen.findByTestId("products-table");
+
+    // Single selection opens modal in place (no navigation) and saves.
+    fireEvent.click(within(table).getByRole("checkbox", { name: "Select Oats" }));
+    fireEvent.click(screen.getByTestId("products-bulk-bar").querySelector('button[aria-haspopup="menu"]')!);
+    fireEvent.click(within(screen.getByTestId("bulk-more-menu")).getByRole("menuitem", { name: "Edit" }));
+
+    const singleModal = await screen.findByTestId("product-bulk-edit-modal");
+    expect(within(singleModal).getByRole("heading", { name: "Edit Product" })).toBeInTheDocument();
+    fireEvent.change(within(singleModal).getByLabelText("Due Date Tracking policy"), {
+      target: { value: "disabled" },
+    });
+    fireEvent.click(within(singleModal).getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() =>
+      expect(bulkCalls).toEqual([
+        { url: "/api/products/bulk", body: { action: "update", product_ids: [201], fields: { disable_due_date: true } } },
+      ])
+    );
+    expect(await screen.findByTestId("bulk-status-toast")).toHaveTextContent("Product updated.");
+    expect(screen.queryByTestId("products-bulk-bar")).not.toBeInTheDocument();
+
+    // Multi-selection shows mixed indicators, saves, and shows multi toast.
+    fireEvent.click(within(table).getByRole("checkbox", { name: "Select Oats" }));
+    fireEvent.click(within(table).getByRole("checkbox", { name: "Select Rice" }));
+    fireEvent.click(screen.getByTestId("products-bulk-bar").querySelector('button[aria-haspopup="menu"]')!);
+    fireEvent.click(within(screen.getByTestId("bulk-more-menu")).getByRole("menuitem", { name: "Edit" }));
+
+    const multiModal = await screen.findByTestId("product-bulk-edit-modal");
+    expect(within(multiModal).getByRole("heading", { name: "Edit 2 Products" })).toBeInTheDocument();
+    expect(within(multiModal).getByLabelText("Category")).toHaveTextContent("Varies");
+    fireEvent.change(within(multiModal).getByLabelText("Due Date Tracking policy"), {
+      target: { value: "rolling" },
+    });
+    expect(within(multiModal).getByRole("checkbox", { name: "Apply Due Date Tracking policy" })).toBeChecked();
+    fireEvent.click(within(multiModal).getByRole("button", { name: "Update 2 Products" }));
+
+    await waitFor(() => expect(bulkCalls).toHaveLength(2));
+    expect(bulkCalls[1].body).toEqual({
+      action: "update",
+      product_ids: [201, 202],
+      fields: {
+        disable_due_date: false,
+        use_average_for_due_date: true,
+        default_due_days: null,
+      },
+    });
+    expect(await screen.findByTestId("bulk-status-toast")).toHaveTextContent("Updated 2 products.");
+
+    // Changing search filter dismisses open modal.
+    fireEvent.click(within(table).getByRole("checkbox", { name: "Select Oats" }));
+    fireEvent.click(screen.getByTestId("products-bulk-bar").querySelector('button[aria-haspopup="menu"]')!);
+    fireEvent.click(within(screen.getByTestId("bulk-more-menu")).getByRole("menuitem", { name: "Edit" }));
+    expect(await screen.findByTestId("product-bulk-edit-modal")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Filter products..."), { target: { value: "Oats" } });
+    await waitFor(() => expect(screen.queryByTestId("product-bulk-edit-modal")).not.toBeInTheDocument());
+  });
 });

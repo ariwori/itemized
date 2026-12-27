@@ -649,7 +649,11 @@
     "sheetTitle": "Acties voor {{count}} geselecteerde {{entity}}",
     "closeActions": "Bulkacties sluiten",
     "deselectAll": "Alles deselecteren",
-    "selectAllCount": "Alles selecteren ({{count}})"
+    "selectAllCount": "Alles selecteren ({{count}})",
+    "varies": "Varieert",
+    "willClear": "Wordt gewist",
+    "applyFieldAria": "{{label}} toepassen",
+    "selectValueError": "Selecteer een waarde voor {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Selecteren...",
@@ -842,7 +846,9 @@
       "undo": "Ongedaan maken",
       "dismissErrorAria": "Foutmelding sluiten",
       "dismissToastAria": "Melding sluiten",
-      "dismissStatusAria": "Statusmelding sluiten"
+      "dismissStatusAria": "Statusmelding sluiten",
+      "productUpdated": "Product bijgewerkt.",
+      "productsUpdated": "{{count}} producten bijgewerkt."
     },
     "merge": {
       "title": "Producten samenvoegen",
@@ -908,7 +914,30 @@
       "consumeAllBusy": "Verbruiken..."
     },
     "inStockCountFormatted": "{{count}} op voorraad",
-    "partialStockUnitsTitle": "{{count}} fysieke eenheid/eenheden op voorraad"
+    "partialStockUnitsTitle": "{{count}} fysieke eenheid/eenheden op voorraad",
+    "editModal": {
+      "titleSingle": "Product bewerken",
+      "titleBulk": "{{count}} producten bewerken",
+      "bulkHint": "Vink de velden aan om bij te werken voor alle geselecteerde producten.",
+      "closeAria": "Bewerkingsvenster sluiten",
+      "clearFieldAria": "{{label}} wissen",
+      "duePolicyAria": "Beleid voor houdbaarheidsdatums",
+      "dueModeDisabled": "Houdbaarheidsdatums niet bijhouden",
+      "trackPartialStockAria": "Deelvoorraad bijhouden",
+      "partialStockEnabled": "Ingeschakeld",
+      "partialStockDisabled": "Uitgeschakeld",
+      "replenishLeadDaysDisabledHint": "Vereist ingeschakelde deelvoorraad en minimumvoorraad >= 1 voor alle geselecteerde producten.",
+      "selectCategoryError": "Selecteer een categorie.",
+      "selectLocationError": "Selecteer een standaardlocatie.",
+      "invalidDueDays": "Vul een positief geheel aantal dagen in.",
+      "invalidPositiveDays": "{{field}} moet een positief geheel getal zijn.",
+      "invalidMinimumValue": "Minimumvoorraad moet een niet-negatief geheel getal zijn.",
+      "invalidReplenishLeadDays": "Aanvultijd in dagen moet een positief geheel getal zijn.",
+      "failed": "Producten bijwerken mislukt.",
+      "saveChanges": "Wijzigingen opslaan",
+      "saveChangesBulk": "{{count}} producten bijwerken",
+      "duePolicyLabel": "Beleid"
+    }
   },
   "productDetail": {
     "loading": "Product laden...",
@@ -1103,11 +1132,9 @@
     "editModal": {
       "titleSingle": "Artikel bewerken",
       "titleBulk": "{{count}} artikelen bewerken",
-      "bulkHint": "Alleen velden die je wijzigt of wist worden bijgewerkt voor de geselecteerde artikelen.",
+      "bulkHint": "Vink de velden aan om bij te werken voor alle geselecteerde artikelen.",
       "closeAria": "Venster artikel bewerken sluiten",
       "failed": "Artikelwijzigingen opslaan mislukt",
-      "mixedUnchanged": "Meerdere waarden (ongewijzigd)",
-      "willBeCleared": "Wordt gewist",
       "itemNameLabel": "Artikelnaam (optioneel)",
       "clearItemNameAria": "Artikelnaam wissen",
       "editItemNameAria": "Artikelnaam bewerken",

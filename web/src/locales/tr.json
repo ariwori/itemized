@@ -649,7 +649,11 @@
     "sheetTitle": "Seçili {{count}} {{entity}} için işlemler",
     "closeActions": "Toplu işlemleri kapat",
     "deselectAll": "Tüm seçimi kaldır",
-    "selectAllCount": "Tümünü seç ({{count}})"
+    "selectAllCount": "Tümünü seç ({{count}})",
+    "varies": "Değişiyor",
+    "willClear": "Temizlenecek",
+    "applyFieldAria": "{{label}} uygula",
+    "selectValueError": "{{field}} için bir değer seçin."
   },
   "hierarchy": {
     "selectPlaceholder": "Seç...",
@@ -842,7 +846,9 @@
       "undo": "Geri Al",
       "dismissErrorAria": "Hatayı kapat",
       "dismissToastAria": "Bildirimi kapat",
-      "dismissStatusAria": "Durum bildirimini kapat"
+      "dismissStatusAria": "Durum bildirimini kapat",
+      "productUpdated": "Ürün güncellendi.",
+      "productsUpdated": "{{count}} ürün güncellendi."
     },
     "merge": {
       "title": "Ürünleri Birleştir",
@@ -908,7 +914,30 @@
       "consumeAllBusy": "Tüketiliyor..."
     },
     "inStockCountFormatted": "{{count}} stokta",
-    "partialStockUnitsTitle": "Stokta {{count}} fiziksel birim"
+    "partialStockUnitsTitle": "Stokta {{count}} fiziksel birim",
+    "editModal": {
+      "titleSingle": "Ürünü düzenle",
+      "titleBulk": "{{count}} ürünü düzenle",
+      "bulkHint": "Seçili tüm ürünlerde güncellenecek alanları işaretleyin.",
+      "closeAria": "Düzenleme penceresini kapat",
+      "clearFieldAria": "{{label}} alanını temizle",
+      "duePolicyAria": "Son kullanma tarihi takip politikası",
+      "dueModeDisabled": "Son kullanma tarihlerini takip etme",
+      "trackPartialStockAria": "Kısmi stoku takip et",
+      "partialStockEnabled": "Etkin",
+      "partialStockDisabled": "Devre dışı",
+      "replenishLeadDaysDisabledHint": "Seçili tüm ürünlerde kısmi stok takibinin etkin ve minimum stok değerinin >= 1 olmasını gerektirir.",
+      "selectCategoryError": "Bir kategori seçin.",
+      "selectLocationError": "Varsayılan bir konum seçin.",
+      "invalidDueDays": "Pozitif bir tam sayı gün girin.",
+      "invalidPositiveDays": "{{field}} pozitif bir tam sayı olmalıdır.",
+      "invalidMinimumValue": "Minimum stok negatif olmayan bir tam sayı olmalıdır.",
+      "invalidReplenishLeadDays": "Yenileme öncelik günleri pozitif bir tam sayı olmalıdır.",
+      "failed": "Ürünler güncellenemedi.",
+      "saveChanges": "Değişiklikleri kaydet",
+      "saveChangesBulk": "{{count}} ürünü güncelle",
+      "duePolicyLabel": "Politika"
+    }
   },
   "productDetail": {
     "loading": "Ürün yükleniyor...",
@@ -1103,11 +1132,9 @@
     "editModal": {
       "titleSingle": "Öğeyi Düzenle",
       "titleBulk": "{{count}} Öğeyi Düzenle",
-      "bulkHint": "Yalnızca değiştirdiğin veya temizlediğin alanlar seçili öğelerde güncellenir.",
+      "bulkHint": "Seçili tüm öğelerde güncellenecek alanları işaretleyin.",
       "closeAria": "Öğe düzenleme penceresini kapat",
       "failed": "Öğe değişiklikleri kaydedilemedi",
-      "mixedUnchanged": "Birden çok değer (değişmedi)",
-      "willBeCleared": "Temizlenecek",
       "itemNameLabel": "Öğe Adı (İsteğe Bağlı)",
       "clearItemNameAria": "Öğe Adını Temizle",
       "editItemNameAria": "Öğe adını düzenle",

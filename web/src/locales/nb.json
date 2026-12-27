@@ -649,7 +649,11 @@
     "sheetTitle": "Handlinger for {{count}} valgte {{entity}}",
     "closeActions": "Lukk massehandlinger",
     "deselectAll": "Fjern all markering",
-    "selectAllCount": "Velg alle ({{count}})"
+    "selectAllCount": "Velg alle ({{count}})",
+    "varies": "Varierer",
+    "willClear": "Blir tømt",
+    "applyFieldAria": "Bruk {{label}}",
+    "selectValueError": "Velg en verdi for {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Velg ...",
@@ -842,7 +846,9 @@
       "undo": "Angre",
       "dismissErrorAria": "Lukk feilmelding",
       "dismissToastAria": "Lukk varsel",
-      "dismissStatusAria": "Lukk statusvarsel"
+      "dismissStatusAria": "Lukk statusvarsel",
+      "productUpdated": "Produkt oppdatert.",
+      "productsUpdated": "Oppdaterte {{count}} produkter."
     },
     "merge": {
       "title": "Slå sammen produkter",
@@ -908,7 +914,30 @@
       "consumeAllBusy": "Forbruker ..."
     },
     "inStockCountFormatted": "{{count}} på lager",
-    "partialStockUnitsTitle": "{{count}} fysisk(e) enhet(er) på lager"
+    "partialStockUnitsTitle": "{{count}} fysisk(e) enhet(er) på lager",
+    "editModal": {
+      "titleSingle": "Rediger produkt",
+      "titleBulk": "Rediger {{count}} produkter",
+      "bulkHint": "Kryss av feltene som skal oppdateres for alle valgte produkter.",
+      "closeAria": "Lukk redigeringsdialog",
+      "clearFieldAria": "Tøm {{label}}",
+      "duePolicyAria": "Regel for utløpssporing",
+      "dueModeDisabled": "Ikke spor utløpsdatoer",
+      "trackPartialStockAria": "Spor dellager",
+      "partialStockEnabled": "Aktivert",
+      "partialStockDisabled": "Deaktivert",
+      "replenishLeadDaysDisabledHint": "Krever dellager aktivert og minimumslager >= 1 for alle valgte produkter.",
+      "selectCategoryError": "Velg en kategori.",
+      "selectLocationError": "Velg en standardplassering.",
+      "invalidDueDays": "Oppgi et positivt heltall dager.",
+      "invalidPositiveDays": "{{field}} må være et positivt heltall.",
+      "invalidMinimumValue": "Minimumslager må være et ikke-negativt heltall.",
+      "invalidReplenishLeadDays": "Påfyllingsdager i forkant må være et positivt heltall.",
+      "failed": "Kunne ikke oppdatere produkter.",
+      "saveChanges": "Lagre endringer",
+      "saveChangesBulk": "Oppdater {{count}} produkter",
+      "duePolicyLabel": "Regel"
+    }
   },
   "productDetail": {
     "loading": "Laster produkt ...",
@@ -1103,11 +1132,9 @@
     "editModal": {
       "titleSingle": "Rediger artikkel",
       "titleBulk": "Rediger {{count}} artikler",
-      "bulkHint": "Bare feltene du endrer eller tømmer blir oppdatert for de valgte artiklene.",
+      "bulkHint": "Kryss av feltene som skal oppdateres for alle valgte artikler.",
       "closeAria": "Lukk dialog for redigering av artikkel",
       "failed": "Kunne ikke lagre endringer for artikkelen",
-      "mixedUnchanged": "Flere verdier (uendret)",
-      "willBeCleared": "Blir tømt",
       "itemNameLabel": "Artikkelnavn (valgfritt)",
       "clearItemNameAria": "Tøm artikkelnavn",
       "editItemNameAria": "Rediger artikkelnavn",

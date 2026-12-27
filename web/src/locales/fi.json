@@ -649,7 +649,11 @@
     "sheetTitle": "Toiminnot {{count}} valitulle kohteelle ({{entity}})",
     "closeActions": "Sulje massatoiminnot",
     "deselectAll": "Poista valinnat",
-    "selectAllCount": "Valitse kaikki ({{count}})"
+    "selectAllCount": "Valitse kaikki ({{count}})",
+    "varies": "Vaihtelee",
+    "willClear": "Tyhjennetään",
+    "applyFieldAria": "Käytä: {{label}}",
+    "selectValueError": "Valitse arvo kentälle {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Valitse...",
@@ -842,7 +846,9 @@
       "undo": "Kumoa",
       "dismissErrorAria": "Sulje virhe",
       "dismissToastAria": "Sulje ilmoitus",
-      "dismissStatusAria": "Sulje tilailmoitus"
+      "dismissStatusAria": "Sulje tilailmoitus",
+      "productUpdated": "Tuote päivitetty.",
+      "productsUpdated": "{{count}} tuotetta päivitetty."
     },
     "merge": {
       "title": "Yhdistä tuotteet",
@@ -908,7 +914,30 @@
       "consumeAllBusy": "Käytetään..."
     },
     "inStockCountFormatted": "{{count}} varastossa",
-    "partialStockUnitsTitle": "{{count}} fyysistä yksikköä varastossa"
+    "partialStockUnitsTitle": "{{count}} fyysistä yksikköä varastossa",
+    "editModal": {
+      "titleSingle": "Muokkaa tuotetta",
+      "titleBulk": "Muokkaa {{count}} tuotetta",
+      "bulkHint": "Valitse kentät, jotka päivitetään kaikille valituille tuotteille.",
+      "closeAria": "Sulje muokkausikkuna",
+      "clearFieldAria": "Tyhjennä {{label}}",
+      "duePolicyAria": "Erääntymisseurannan sääntö",
+      "dueModeDisabled": "Älä seuraa erääntymispäiviä",
+      "trackPartialStockAria": "Seuraa osittaista saldoa",
+      "partialStockEnabled": "Käytössä",
+      "partialStockDisabled": "Pois käytöstä",
+      "replenishLeadDaysDisabledHint": "Edellyttää osittaista saldoa ja vähimmäisvarastoa >= 1 kaikille valituille tuotteille.",
+      "selectCategoryError": "Valitse kategoria.",
+      "selectLocationError": "Valitse oletussijainti.",
+      "invalidDueDays": "Anna positiivinen kokonaisluku päivinä.",
+      "invalidPositiveDays": "{{field}} on oltava positiivinen kokonaisluku.",
+      "invalidMinimumValue": "Vähimmäisvaraston on oltava ei-negatiivinen kokonaisluku.",
+      "invalidReplenishLeadDays": "Täydennysennakon on oltava positiivinen kokonaisluku.",
+      "failed": "Tuotteiden päivitys epäonnistui.",
+      "saveChanges": "Tallenna muutokset",
+      "saveChangesBulk": "Päivitä {{count}} tuotetta",
+      "duePolicyLabel": "Sääntö"
+    }
   },
   "productDetail": {
     "loading": "Ladataan tuotetta...",
@@ -1103,11 +1132,9 @@
     "editModal": {
       "titleSingle": "Muokkaa erää",
       "titleBulk": "Muokkaa {{count}} erää",
-      "bulkHint": "Vain muuttamasi tai tyhjentämäsi kentät päivitetään valittuihin eriin.",
+      "bulkHint": "Valitse kentät, jotka päivitetään kaikille valituille erille.",
       "closeAria": "Sulje muokkaa erää -ikkuna",
       "failed": "Erän muutosten tallennus epäonnistui",
-      "mixedUnchanged": "Useita arvoja (ei muuteta)",
-      "willBeCleared": "Tyhjennetään",
       "itemNameLabel": "Erän nimi (valinnainen)",
       "clearItemNameAria": "Tyhjennä erän nimi",
       "editItemNameAria": "Muokkaa erän nimeä",

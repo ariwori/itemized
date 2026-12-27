@@ -649,7 +649,11 @@
     "sheetTitle": "針對已選取 {{count}} 個{{entity}}的操作",
     "closeActions": "關閉批次操作",
     "deselectAll": "取消全選",
-    "selectAllCount": "全選（{{count}}）"
+    "selectAllCount": "全選（{{count}}）",
+    "varies": "各不相同",
+    "willClear": "將會清除",
+    "applyFieldAria": "套用{{label}}",
+    "selectValueError": "請為{{field}}選擇一個值。"
   },
   "hierarchy": {
     "selectPlaceholder": "請選擇...",
@@ -834,7 +838,9 @@
       "undo": "復原",
       "dismissErrorAria": "關閉錯誤",
       "dismissToastAria": "關閉提示",
-      "dismissStatusAria": "關閉狀態提示"
+      "dismissStatusAria": "關閉狀態提示",
+      "productUpdated": "商品已更新。",
+      "productsUpdated": "已更新 {{count}} 項商品。"
     },
     "merge": {
       "title": "合併商品",
@@ -890,7 +896,30 @@
       "consumeAllBusy": "消耗中..."
     },
     "inStockCountFormatted": "庫存 {{count}}",
-    "partialStockUnitsTitle": "實際庫存件數：{{count}}"
+    "partialStockUnitsTitle": "實際庫存件數：{{count}}",
+    "editModal": {
+      "titleSingle": "編輯商品",
+      "titleBulk": "編輯 {{count}} 項商品",
+      "bulkHint": "勾選要在所有選取商品中更新的欄位。",
+      "closeAria": "關閉編輯對話框",
+      "clearFieldAria": "清除{{label}}",
+      "duePolicyAria": "到期追蹤原則",
+      "dueModeDisabled": "不追蹤到期日",
+      "trackPartialStockAria": "追蹤部分庫存",
+      "partialStockEnabled": "已啟用",
+      "partialStockDisabled": "已停用",
+      "replenishLeadDaysDisabledHint": "需要所有選取商品皆啟用部分庫存且最低庫存 >= 1。",
+      "selectCategoryError": "請選擇分類。",
+      "selectLocationError": "請選擇預設位置。",
+      "invalidDueDays": "請輸入正整數天數。",
+      "invalidPositiveDays": "{{field}}必須為正整數。",
+      "invalidMinimumValue": "最低庫存必須為非負整數。",
+      "invalidReplenishLeadDays": "補貨提前天數必須為正整數。",
+      "failed": "更新商品失敗。",
+      "saveChanges": "儲存變更",
+      "saveChangesBulk": "更新 {{count}} 項商品",
+      "duePolicyLabel": "原則"
+    }
   },
   "productDetail": {
     "loading": "正在載入商品...",
@@ -1081,11 +1110,9 @@
     "editModal": {
       "titleSingle": "編輯物品",
       "titleBulk": "編輯 {{count}} 項物品",
-      "bulkHint": "只會將您變更或清除的欄位套用至已選取的物品。",
+      "bulkHint": "勾選要在所有選取物品中更新的欄位。",
       "closeAria": "關閉編輯物品對話框",
       "failed": "儲存物品變更失敗",
-      "mixedUnchanged": "多個數值（未變更）",
-      "willBeCleared": "將會清除",
       "itemNameLabel": "物品名稱（選填）",
       "clearItemNameAria": "清除物品名稱",
       "editItemNameAria": "編輯物品名稱",

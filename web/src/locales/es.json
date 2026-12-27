@@ -649,7 +649,11 @@
     "sheetTitle": "Acciones para {{count}} {{entity}} seleccionados",
     "closeActions": "Cerrar acciones en lote",
     "deselectAll": "Deseleccionar todo",
-    "selectAllCount": "Seleccionar todo ({{count}})"
+    "selectAllCount": "Seleccionar todo ({{count}})",
+    "varies": "Varía",
+    "willClear": "Se borrará",
+    "applyFieldAria": "Aplicar {{label}}",
+    "selectValueError": "Selecciona un valor para {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Seleccionar...",
@@ -850,7 +854,9 @@
       "undo": "Deshacer",
       "dismissErrorAria": "Descartar error",
       "dismissToastAria": "Descartar aviso",
-      "dismissStatusAria": "Descartar estado"
+      "dismissStatusAria": "Descartar estado",
+      "productUpdated": "Producto actualizado.",
+      "productsUpdated": "Se actualizaron {{count}} productos."
     },
     "merge": {
       "title": "Combinar productos",
@@ -926,7 +932,30 @@
       "consumeAllBusy": "Consumiendo..."
     },
     "inStockCountFormatted": "{{count}} en stock",
-    "partialStockUnitsTitle": "{{count}} unidad(es) física(s) en stock"
+    "partialStockUnitsTitle": "{{count}} unidad(es) física(s) en stock",
+    "editModal": {
+      "titleSingle": "Editar producto",
+      "titleBulk": "Editar {{count}} productos",
+      "bulkHint": "Marca los campos que deseas actualizar en todos los productos seleccionados.",
+      "closeAria": "Cerrar diálogo de edición",
+      "clearFieldAria": "Borrar {{label}}",
+      "duePolicyAria": "Política de seguimiento de vencimientos",
+      "dueModeDisabled": "No seguir fechas de vencimiento",
+      "trackPartialStockAria": "Seguir stock parcial",
+      "partialStockEnabled": "Activado",
+      "partialStockDisabled": "Desactivado",
+      "replenishLeadDaysDisabledHint": "Requiere stock parcial activado y stock mínimo >= 1 en todos los productos seleccionados.",
+      "selectCategoryError": "Selecciona una categoría.",
+      "selectLocationError": "Selecciona una ubicación predeterminada.",
+      "invalidDueDays": "Introduce un número entero positivo de días de vencimiento.",
+      "invalidPositiveDays": "{{field}} debe ser un número entero positivo.",
+      "invalidMinimumValue": "El stock mínimo debe ser un número entero no negativo.",
+      "invalidReplenishLeadDays": "Los días de anticipación de reposición deben ser un número entero positivo.",
+      "failed": "No se pudieron actualizar los productos.",
+      "saveChanges": "Guardar cambios",
+      "saveChangesBulk": "Actualizar {{count}} productos",
+      "duePolicyLabel": "Política"
+    }
   },
   "productDetail": {
     "loading": "Cargando producto...",
@@ -1125,11 +1154,9 @@
     "editModal": {
       "titleSingle": "Editar artículo",
       "titleBulk": "Editar {{count}} artículos",
-      "bulkHint": "Solo se actualizarán los campos que cambies o limpies en los artículos seleccionados.",
+      "bulkHint": "Marca los campos que deseas actualizar en todos los artículos seleccionados.",
       "closeAria": "Cerrar ventana de edición",
       "failed": "No se pudieron guardar los cambios",
-      "mixedUnchanged": "Varios valores (sin cambios)",
-      "willBeCleared": "Se borrará",
       "itemNameLabel": "Nombre del artículo (opcional)",
       "clearItemNameAria": "Limpiar nombre del artículo",
       "editItemNameAria": "Editar nombre del artículo",

@@ -649,7 +649,11 @@
     "sheetTitle": "Ações para {{count}} {{entity}} selecionado(s)",
     "closeActions": "Fechar ações em lote",
     "deselectAll": "Desmarcar todos",
-    "selectAllCount": "Selecionar todos ({{count}})"
+    "selectAllCount": "Selecionar todos ({{count}})",
+    "varies": "Varia",
+    "willClear": "Será limpo",
+    "applyFieldAria": "Aplicar {{label}}",
+    "selectValueError": "Selecione um valor para {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Selecionar...",
@@ -850,7 +854,9 @@
       "undo": "Desfazer",
       "dismissErrorAria": "Fechar erro",
       "dismissToastAria": "Fechar aviso",
-      "dismissStatusAria": "Fechar aviso de status"
+      "dismissStatusAria": "Fechar aviso de status",
+      "productUpdated": "Produto atualizado.",
+      "productsUpdated": "{{count}} produtos atualizados."
     },
     "merge": {
       "title": "Mesclar produtos",
@@ -926,7 +932,30 @@
       "consumeAllBusy": "Consumindo..."
     },
     "inStockCountFormatted": "{{count}} em estoque",
-    "partialStockUnitsTitle": "{{count}} unidade(s) física(s) em estoque"
+    "partialStockUnitsTitle": "{{count}} unidade(s) física(s) em estoque",
+    "editModal": {
+      "titleSingle": "Editar produto",
+      "titleBulk": "Editar {{count}} produtos",
+      "bulkHint": "Marque os campos para atualizar em todos os produtos selecionados.",
+      "closeAria": "Fechar diálogo de edição",
+      "clearFieldAria": "Limpar {{label}}",
+      "duePolicyAria": "Política de controle de validade",
+      "dueModeDisabled": "Não controlar datas de validade",
+      "trackPartialStockAria": "Controlar estoque parcial",
+      "partialStockEnabled": "Ativado",
+      "partialStockDisabled": "Desativado",
+      "replenishLeadDaysDisabledHint": "Requer estoque parcial ativado e estoque mínimo >= 1 para todos os produtos selecionados.",
+      "selectCategoryError": "Selecione uma categoria.",
+      "selectLocationError": "Selecione um local padrão.",
+      "invalidDueDays": "Informe um número inteiro positivo de dias.",
+      "invalidPositiveDays": "{{field}} deve ser um número inteiro positivo.",
+      "invalidMinimumValue": "O estoque mínimo deve ser um número inteiro não negativo.",
+      "invalidReplenishLeadDays": "Os dias de antecedência para reposição devem ser um número inteiro positivo.",
+      "failed": "Falha ao atualizar os produtos.",
+      "saveChanges": "Salvar alterações",
+      "saveChangesBulk": "Atualizar {{count}} produtos",
+      "duePolicyLabel": "Política"
+    }
   },
   "productDetail": {
     "loading": "Carregando produto...",
@@ -1125,11 +1154,9 @@
     "editModal": {
       "titleSingle": "Editar item",
       "titleBulk": "Editar {{count}} itens",
-      "bulkHint": "Apenas os campos alterados ou limpos serão atualizados nos itens selecionados.",
+      "bulkHint": "Marque os campos para atualizar em todos os itens selecionados.",
       "closeAria": "Fechar janela de editar item",
       "failed": "Falha ao salvar alterações do item",
-      "mixedUnchanged": "Vários valores (inalterado)",
-      "willBeCleared": "Será limpo",
       "itemNameLabel": "Nome do item (Opcional)",
       "clearItemNameAria": "Limpar nome do item",
       "editItemNameAria": "Editar nome do item",

@@ -2293,15 +2293,31 @@ describe("ProductDetailPage responsive layout and variant/barcode management", (
       expect(dock).toHaveTextContent("Clear (2)");
       fireEvent.click(within(dock).getByRole("button", { name: "Edit" }));
 
-      // Multi-item ItemEditModal: Total mode divides across 2 items, untouched fields stay omitted
+      // Multi-item ItemEditModal: Total mode divides across 2 items, checkboxes control applied fields
       const editModal = screen.getByTestId("item-edit-modal");
       expect(within(editModal).getByRole("heading", { name: "Edit 2 Items" })).toBeInTheDocument();
-      expect(within(editModal).getByLabelText("Edit notes")).toHaveAttribute("placeholder", "Multiple values (unchanged)");
+      expect(within(editModal).getByLabelText("Edit notes")).toHaveAttribute("placeholder", "Varies");
+      const priceCheckbox = within(editModal).getByRole("checkbox", { name: "Apply Item Price (USD)" });
+      const notesCheckbox = within(editModal).getByRole("checkbox", { name: "Apply Notes" });
+      const storeCheckbox = within(editModal).getByRole("checkbox", { name: "Apply Store" });
+      expect(priceCheckbox).not.toBeChecked();
+      expect(notesCheckbox).not.toBeChecked();
+      expect(storeCheckbox).not.toBeChecked();
+      expect(within(editModal).queryByRole("button", { name: "Clear Notes" })).not.toBeInTheDocument();
+
+      // Edit Store -> auto-checks; uncheck -> restores Varies and omits from payload
+      fireEvent.click(storeCheckbox);
+      expect(storeCheckbox).toBeChecked();
+      fireEvent.click(storeCheckbox);
+      expect(storeCheckbox).not.toBeChecked();
 
       fireEvent.click(within(editModal).getByRole("radio", { name: "Total" }));
       fireEvent.change(within(editModal).getByLabelText("Edit total price"), { target: { value: "10.00" } });
+      expect(priceCheckbox).toBeChecked();
       expect(within(editModal).getByTestId("edit-derived-unit-price")).toHaveTextContent("= $5.00 each (÷ 2)");
-      fireEvent.click(within(editModal).getByRole("button", { name: "Clear Notes" }));
+      // Check blank Notes box to clear across selected items
+      fireEvent.click(notesCheckbox);
+      expect(within(editModal).getByText("Will clear")).toBeInTheDocument();
       fireEvent.click(within(editModal).getByRole("button", { name: "Save Changes (2)" }));
 
       await waitFor(() => expect(bulkUpdateBody).not.toBeNull());

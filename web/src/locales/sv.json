@@ -649,7 +649,11 @@
     "sheetTitle": "Åtgärder för {{count}} valda {{entity}}",
     "closeActions": "Stäng massåtgärder",
     "deselectAll": "Avmarkera alla",
-    "selectAllCount": "Markera alla ({{count}})"
+    "selectAllCount": "Markera alla ({{count}})",
+    "varies": "Varierar",
+    "willClear": "Kommer att rensas",
+    "applyFieldAria": "Tillämpa {{label}}",
+    "selectValueError": "Välj ett värde för {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Välj...",
@@ -842,7 +846,9 @@
       "undo": "Ångra",
       "dismissErrorAria": "Stäng felmeddelande",
       "dismissToastAria": "Stäng meddelande",
-      "dismissStatusAria": "Stäng statusmeddelande"
+      "dismissStatusAria": "Stäng statusmeddelande",
+      "productUpdated": "Produkt uppdaterad.",
+      "productsUpdated": "Uppdaterade {{count}} produkter."
     },
     "merge": {
       "title": "Slå ihop produkter",
@@ -908,7 +914,30 @@
       "consumeAllBusy": "Förbrukar..."
     },
     "inStockCountFormatted": "{{count}} i lager",
-    "partialStockUnitsTitle": "{{count}} fysisk(a) enhet(er) i lager"
+    "partialStockUnitsTitle": "{{count}} fysisk(a) enhet(er) i lager",
+    "editModal": {
+      "titleSingle": "Redigera produkt",
+      "titleBulk": "Redigera {{count}} produkter",
+      "bulkHint": "Markera fält att uppdatera för alla valda produkter.",
+      "closeAria": "Stäng redigeringsdialog",
+      "clearFieldAria": "Rensa {{label}}",
+      "duePolicyAria": "Policy för bäst före-spårning",
+      "dueModeDisabled": "Spåra inte utgångsdatum",
+      "trackPartialStockAria": "Spåra dellager",
+      "partialStockEnabled": "Aktiverat",
+      "partialStockDisabled": "Inaktiverat",
+      "replenishLeadDaysDisabledHint": "Kräver dellager aktiverat och minsta lager >= 1 för alla valda produkter.",
+      "selectCategoryError": "Välj en kategori.",
+      "selectLocationError": "Välj en standardplats.",
+      "invalidDueDays": "Ange ett positivt heltal dagar.",
+      "invalidPositiveDays": "{{field}} måste vara ett positivt heltal.",
+      "invalidMinimumValue": "Minsta lager måste vara ett icke-negativt heltal.",
+      "invalidReplenishLeadDays": "Påfyllningsdagar i förväg måste vara ett positivt heltal.",
+      "failed": "Kunde inte uppdatera produkter.",
+      "saveChanges": "Spara ändringar",
+      "saveChangesBulk": "Uppdatera {{count}} produkter",
+      "duePolicyLabel": "Policy"
+    }
   },
   "productDetail": {
     "loading": "Laddar produkt...",
@@ -1103,11 +1132,9 @@
     "editModal": {
       "titleSingle": "Redigera artikel",
       "titleBulk": "Redigera {{count}} artiklar",
-      "bulkHint": "Endast fält du ändrar eller rensar uppdateras på de valda artiklarna.",
+      "bulkHint": "Markera fält att uppdatera för alla valda artiklar.",
       "closeAria": "Stäng dialogrutan för att redigera artikel",
       "failed": "Kunde inte spara artikeländringar",
-      "mixedUnchanged": "Flera värden (oförändrat)",
-      "willBeCleared": "Kommer att rensas",
       "itemNameLabel": "Artikelnamn (valfritt)",
       "clearItemNameAria": "Rensa artikelnamn",
       "editItemNameAria": "Redigera artikelnamn",

@@ -3,11 +3,13 @@ import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowUpDown, Check, CheckCircle2, Clock, GitMerge, HelpCircle, Loader2, PackageOpen, Plus, RotateCcw, ScanBarcode, Search, ShieldAlert, ShoppingCart, Sparkles, X } from "lucide-react";
-import { apiFetch, AppSettings, AuthStatus, Category, ConsumeAllItemsResponse, invalidateInventoryQueries, Item, Location, OpenItemResponse, openPDFForPrint, Product, ShoppingListDeleteResponse, ShoppingListMutationResponse } from "../api";
+import { apiFetch, AppSettings, AuthStatus, Category, ConsumeAllItemsResponse, invalidateInventoryQueries, Item, Location, OpenItemResponse, openPDFForPrint, Product, ShoppingListDeleteResponse, ShoppingListMutationResponse, usePrintersEnabled } from "../api";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { useHelp } from "../components/HelpContext";
+import { HierarchyCreateInput } from "../components/HierarchySelect";
 import { useScannerControl } from "../components/Layout";
 import { ModalBackdrop } from "../components/ModalBackdrop";
+import { ProductBulkEditModal } from "../components/products/ProductBulkEditModal";
 import { BulkBusyAction, ProductsBulkBar } from "../components/ProductsBulkBar";
 import { clearListSelection, consumeListSelection, restoreMainScrollPosition, saveListSelection, saveMainScrollPosition } from "../scrollRestore";
 
@@ -53,6 +55,7 @@ export const ProductsPage: React.FC = () => {
   const qc = useQueryClient();
   const { openHelpForScreen } = useHelp();
   const { openScanner } = useScannerControl();
+  const printersEnabled = usePrintersEnabled();
   const [searchParams, setSearchParams] = useSearchParams();
   const [seedingStarter, setSeedingStarter] = useState(false);
   const [savingLocale, setSavingLocale] = useState(false);
@@ -101,6 +104,7 @@ export const ProductsPage: React.FC = () => {
   const [bulkAction, setBulkAction] = useState<BulkBusyAction>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [bulkConfirm, setBulkConfirm] = useState<ProductsBulkConfirm>(null);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [mergeModalOpen, setMergeModalOpen] = useState(false);
   const [mergeTargetId, setMergeTargetId] = useState<number | null>(null);
   const [merging, setMerging] = useState(false);
@@ -152,6 +156,7 @@ export const ProductsPage: React.FC = () => {
     setSelectedIds([]);
     clearListSelection();
     setBulkError(null);
+    setEditModalOpen(false);
     setMergeModalOpen(false);
     setMergeTargetId(null);
     setMergeError(null);
@@ -441,6 +446,34 @@ export const ProductsPage: React.FC = () => {
     } finally {
       setSavingLocale(false);
     }
+  };
+
+  const handleCreateCategory = async (input: HierarchyCreateInput): Promise<Category> => {
+    const res = await apiFetch<{ category: Category }>("/api/categories", {
+      method: "POST",
+      body: JSON.stringify({ name: input.name, parent_id: input.parent_id }),
+    });
+    qc.setQueryData<{ categories: Category[] }>(["categories"], (prev) => ({
+      categories: [...(prev?.categories || []), res.category],
+    }));
+    void qc.invalidateQueries({ queryKey: ["categories"] });
+    return res.category;
+  };
+
+  const handleCreateLocation = async (input: HierarchyCreateInput): Promise<Location> => {
+    const res = await apiFetch<{ location: Location }>("/api/locations", {
+      method: "POST",
+      body: JSON.stringify({
+        name: input.name,
+        parent_id: input.parent_id,
+        is_freezer: Boolean(input.is_freezer),
+      }),
+    });
+    qc.setQueryData<{ locations: Location[] }>(["locations"], (prev) => ({
+      locations: [...(prev?.locations || []), res.location],
+    }));
+    void qc.invalidateQueries({ queryKey: ["locations"] });
+    return res.location;
   };
 
   const visibleItems: Product[] = products;
@@ -2119,10 +2152,32 @@ export const ProductsPage: React.FC = () => {
         onMarkBought={() => void handleBulkMarkBought()}
         onAddToList={() => void handleBulkAddToShoppingList()}
         onRemoveFromList={() => void handleBulkRemoveFromList()}
+        onEdit={() => setEditModalOpen(true)}
         onMerge={openMergeModal}
         onReclassify={() => void openReclassifyModal()}
         onDelete={() => void handleBulkDelete()}
       />
+
+      {editModalOpen && activeSelectedProducts.length > 0 && (
+        <ProductBulkEditModal
+          products={activeSelectedProducts}
+          categories={categories}
+          locations={locations}
+          printersEnabled={printersEnabled}
+          onCreateCategory={handleCreateCategory}
+          onCreateLocation={handleCreateLocation}
+          onClose={() => setEditModalOpen(false)}
+          onSaved={({ count }) => {
+            setSelectedIds([]);
+            clearListSelection(currentListUrl);
+            showStatusToast(
+              count === 1
+                ? t("products.toasts.productUpdated")
+                : t("products.toasts.productsUpdated", { count })
+            );
+          }}
+        />
+      )}
 
       {mergeModalOpen && activeSelectedProducts.length >= 2 && (
         <ModalBackdrop

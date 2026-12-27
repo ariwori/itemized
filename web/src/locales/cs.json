@@ -649,7 +649,11 @@
     "sheetTitle": "Akce pro {{count}} vybraných ({{entity}})",
     "closeActions": "Zavřít hromadné akce",
     "deselectAll": "Zrušit výběr všeho",
-    "selectAllCount": "Vybrat vše ({{count}})"
+    "selectAllCount": "Vybrat vše ({{count}})",
+    "varies": "Různé",
+    "willClear": "Bude vymazáno",
+    "applyFieldAria": "Použít {{label}}",
+    "selectValueError": "Vyberte hodnotu pro {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Vybrat...",
@@ -858,7 +862,9 @@
       "undo": "Vrátit",
       "dismissErrorAria": "Zavřít chybu",
       "dismissToastAria": "Zavřít oznámení",
-      "dismissStatusAria": "Zavřít stavové oznámení"
+      "dismissStatusAria": "Zavřít stavové oznámení",
+      "productUpdated": "Produkt aktualizován.",
+      "productsUpdated": "Aktualizováno {{count}} produktů."
     },
     "merge": {
       "title": "Sloučit produkty",
@@ -944,7 +950,30 @@
       "consumeAllBusy": "Spotřebovávání..."
     },
     "inStockCountFormatted": "{{count}} skladem",
-    "partialStockUnitsTitle": "Fyzických kusů skladem: {{count}}"
+    "partialStockUnitsTitle": "Fyzických kusů skladem: {{count}}",
+    "editModal": {
+      "titleSingle": "Upravit produkt",
+      "titleBulk": "Upravit {{count}} produktů",
+      "bulkHint": "Zaškrtněte pole, která chcete aktualizovat u všech vybraných produktů.",
+      "closeAria": "Zavřít dialog úprav",
+      "clearFieldAria": "Vymazat {{label}}",
+      "duePolicyAria": "Pravidlo sledování trvanlivosti",
+      "dueModeDisabled": "Nesledovat data trvanlivosti",
+      "trackPartialStockAria": "Sledovat částečné zásoby",
+      "partialStockEnabled": "Zapnuto",
+      "partialStockDisabled": "Vypnuto",
+      "replenishLeadDaysDisabledHint": "Vyžaduje zapnuté částečné zásoby a minimální zásobu >= 1 u všech vybraných produktů.",
+      "selectCategoryError": "Vyberte kategorii.",
+      "selectLocationError": "Vyberte výchozí umístění.",
+      "invalidDueDays": "Zadejte kladné celé číslo dnů.",
+      "invalidPositiveDays": "{{field}} musí být kladné celé číslo.",
+      "invalidMinimumValue": "Minimální zásoba musí být nezáporné celé číslo.",
+      "invalidReplenishLeadDays": "Předstih doplnění musí být kladné celé číslo.",
+      "failed": "Produkty se nepodařilo aktualizovat.",
+      "saveChanges": "Uložit změny",
+      "saveChangesBulk": "Aktualizovat {{count}} produktů",
+      "duePolicyLabel": "Pravidlo"
+    }
   },
   "productDetail": {
     "loading": "Načítání produktu...",
@@ -1147,11 +1176,9 @@
     "editModal": {
       "titleSingle": "Upravit položku",
       "titleBulk": "Upravit {{count}} položek",
-      "bulkHint": "U vybraných položek se aktualizují jen pole, která změníš nebo vymažeš.",
+      "bulkHint": "Zaškrtněte pole, která chcete aktualizovat u všech vybraných položek.",
       "closeAria": "Zavřít okno úpravy položky",
       "failed": "Nepodařilo se uložit změny položky",
-      "mixedUnchanged": "Různé hodnoty (beze změny)",
-      "willBeCleared": "Bude vymazáno",
       "itemNameLabel": "Název položky (volitelné)",
       "clearItemNameAria": "Vymazat název položky",
       "editItemNameAria": "Upravit název položky",

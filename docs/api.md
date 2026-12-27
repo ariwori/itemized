@@ -207,6 +207,18 @@ Content-Type: application/json
 # capture: product_id=product.id
 ```
 
+`POST /api/products/bulk` with `action: "update"` applies an atomic partial patch across multiple deduplicated products in a single SQLite transaction, returning HTTP `200` with `{"processed": N}` and broadcasting inventory and shopping updates once when `processed > 0`. Supported keys inside `fields` are `category_id`, `default_location_id`, `disable_due_date`, `use_average_for_due_date`, `default_due_days`, `default_due_days_on_open`, `default_due_days_on_freeze`, `default_due_days_on_thaw`, `minimum_value`, `track_partial_stock`, `replenish_lead_days`, and `label_print_mode`. Omitted keys remain unchanged on each product; `disable_due_date: true` is non-destructive (preserving untouched due-day defaults and existing items' due dates). An explicit non-null `replenish_lead_days` requires every updated product's effective post-patch state to have `track_partial_stock: true` and `minimum_value >= 1` (otherwise HTTP `422` rolls back the batch), while omitting `replenish_lead_days` (or sending `null`) automatically clears it to `null` for any product whose effective state no longer satisfies both prerequisites. Mirroring `POST /api/items/bulk`, bulk product updates skip required category custom-field enforcement while preserving all existing stored product, variant, and item custom field values across category moves. Empty `product_ids`, unsupported `action` values, empty/non-object `fields`, unsupported keys (such as `name`, measurements, or `custom_fields`), invalid types, unknown `category_id`/`default_location_id`, invalid `label_print_mode`, non-positive day counts, or negative `minimum_value` return HTTP `422` without mutating any product.
+
+```http run
+POST /api/products/bulk
+Content-Type: application/json
+
+{"action": "update", "product_ids": [{{product_id}}], "fields": {"default_due_days": 90, "label_print_mode": "per_item"}}
+
+# expect-status: 200
+# expect-keys: processed
+```
+
 ```http run
 POST /api/products/{{product_id}}/variants
 Content-Type: application/json

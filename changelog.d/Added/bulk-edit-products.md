@@ -1,0 +1,1 @@
+- **Bulk product editing.** Select one or more products in Inventory and choose **Edit** from the bulk bar's **More** menu to update shared category, default location, due-date rules, replenishment settings, and label print mode in a single action.

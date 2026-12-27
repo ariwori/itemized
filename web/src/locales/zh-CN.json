@@ -649,7 +649,11 @@
     "sheetTitle": "对已选的 {{count}} 项{{entity}}执行操作",
     "closeActions": "关闭批量操作",
     "deselectAll": "取消全选",
-    "selectAllCount": "全选（{{count}}）"
+    "selectAllCount": "全选（{{count}}）",
+    "varies": "各不相同",
+    "willClear": "将被清除",
+    "applyFieldAria": "应用{{label}}",
+    "selectValueError": "请为{{field}}选择一个值。"
   },
   "hierarchy": {
     "selectPlaceholder": "请选择...",
@@ -834,7 +838,9 @@
       "undo": "撤销",
       "dismissErrorAria": "关闭错误提示",
       "dismissToastAria": "关闭提示",
-      "dismissStatusAria": "关闭状态提示"
+      "dismissStatusAria": "关闭状态提示",
+      "productUpdated": "商品已更新。",
+      "productsUpdated": "已更新 {{count}} 个商品。"
     },
     "merge": {
       "title": "合并商品",
@@ -890,7 +896,30 @@
       "consumeAllBusy": "消耗中..."
     },
     "inStockCountFormatted": "库存 {{count}}",
-    "partialStockUnitsTitle": "实际库存件数：{{count}}"
+    "partialStockUnitsTitle": "实际库存件数：{{count}}",
+    "editModal": {
+      "titleSingle": "编辑商品",
+      "titleBulk": "编辑 {{count}} 个商品",
+      "bulkHint": "勾选要在所有选中商品中更新的字段。",
+      "closeAria": "关闭编辑对话框",
+      "clearFieldAria": "清除{{label}}",
+      "duePolicyAria": "到期跟踪策略",
+      "dueModeDisabled": "不跟踪到期日",
+      "trackPartialStockAria": "跟踪部分库存",
+      "partialStockEnabled": "已启用",
+      "partialStockDisabled": "已禁用",
+      "replenishLeadDaysDisabledHint": "需要所有选中商品均启用部分库存且最小库存 >= 1。",
+      "selectCategoryError": "请选择分类。",
+      "selectLocationError": "请选择默认位置。",
+      "invalidDueDays": "请输入正整数天数。",
+      "invalidPositiveDays": "{{field}}必须是正整数。",
+      "invalidMinimumValue": "最小库存必须是非负整数。",
+      "invalidReplenishLeadDays": "补货提前天数必须是正整数。",
+      "failed": "更新商品失败。",
+      "saveChanges": "保存更改",
+      "saveChangesBulk": "更新 {{count}} 个商品",
+      "duePolicyLabel": "策略"
+    }
   },
   "productDetail": {
     "loading": "正在加载商品...",
@@ -1081,11 +1110,9 @@
     "editModal": {
       "titleSingle": "编辑物品",
       "titleBulk": "编辑 {{count}} 件物品",
-      "bulkHint": "仅你修改或清空的字段会在所选物品中更新。",
+      "bulkHint": "勾选要在所有选中物品中更新的字段。",
       "closeAria": "关闭编辑物品窗口",
       "failed": "保存物品更改失败",
-      "mixedUnchanged": "多个不同值（保持不变）",
-      "willBeCleared": "将被清空",
       "itemNameLabel": "物品名称（可选）",
       "clearItemNameAria": "清除物品名称",
       "editItemNameAria": "编辑物品名称",

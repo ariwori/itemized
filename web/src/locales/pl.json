@@ -649,7 +649,11 @@
     "sheetTitle": "Akcje dla {{count}} zaznaczonych ({{entity}})",
     "closeActions": "Zamknij akcje zbiorcze",
     "deselectAll": "Odznacz wszystkie",
-    "selectAllCount": "Zaznacz wszystkie ({{count}})"
+    "selectAllCount": "Zaznacz wszystkie ({{count}})",
+    "varies": "Różne",
+    "willClear": "Zostanie wyczyszczone",
+    "applyFieldAria": "Zastosuj {{label}}",
+    "selectValueError": "Wybierz wartość dla pola {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Wybierz...",
@@ -858,7 +862,9 @@
       "undo": "Cofnij",
       "dismissErrorAria": "Zamknij błąd",
       "dismissToastAria": "Zamknij powiadomienie",
-      "dismissStatusAria": "Zamknij komunikat statusu"
+      "dismissStatusAria": "Zamknij komunikat statusu",
+      "productUpdated": "Produkt zaktualizowany.",
+      "productsUpdated": "Zaktualizowano {{count}} produktów."
     },
     "merge": {
       "title": "Połącz produkty",
@@ -944,7 +950,30 @@
       "consumeAllBusy": "Zużywanie..."
     },
     "inStockCountFormatted": "{{count}} na stanie",
-    "partialStockUnitsTitle": "Fizyczne sztuki na stanie: {{count}}"
+    "partialStockUnitsTitle": "Fizyczne sztuki na stanie: {{count}}",
+    "editModal": {
+      "titleSingle": "Edytuj produkt",
+      "titleBulk": "Edytuj {{count}} produktów",
+      "bulkHint": "Zaznacz pola do aktualizacji dla wszystkich wybranych produktów.",
+      "closeAria": "Zamknij okno edycji",
+      "clearFieldAria": "Wyczyść {{label}}",
+      "duePolicyAria": "Zasada śledzenia terminów ważności",
+      "dueModeDisabled": "Nie śledź terminów ważności",
+      "trackPartialStockAria": "Śledź stan częściowy",
+      "partialStockEnabled": "Włączone",
+      "partialStockDisabled": "Wyłączone",
+      "replenishLeadDaysDisabledHint": "Wymaga włączonego stanu częściowego i stanu minimalnego >= 1 dla wszystkich wybranych produktów.",
+      "selectCategoryError": "Wybierz kategorię.",
+      "selectLocationError": "Wybierz domyślną lokalizację.",
+      "invalidDueDays": "Wpisz dodatnią liczbę całkowitą dni.",
+      "invalidPositiveDays": "{{field}} musi być dodatnią liczbą całkowitą.",
+      "invalidMinimumValue": "Stan minimalny musi być nieujemną liczbą całkowitą.",
+      "invalidReplenishLeadDays": "Wyprzedzenie uzupełniania musi być dodatnią liczbą całkowitą.",
+      "failed": "Nie udało się zaktualizować produktów.",
+      "saveChanges": "Zapisz zmiany",
+      "saveChangesBulk": "Zaktualizuj {{count}} produktów",
+      "duePolicyLabel": "Zasada"
+    }
   },
   "productDetail": {
     "loading": "Ładowanie produktu...",
@@ -1147,11 +1176,9 @@
     "editModal": {
       "titleSingle": "Edytuj artykuł",
       "titleBulk": "Edytuj artykuły ({{count}})",
-      "bulkHint": "Zaktualizowane zostaną tylko pola, które zmienisz lub wyczyścisz.",
+      "bulkHint": "Zaznacz pola do aktualizacji dla wszystkich wybranych artykułów.",
       "closeAria": "Zamknij okno edycji artykułu",
       "failed": "Nie udało się zapisać zmian artykułu",
-      "mixedUnchanged": "Różne wartości (bez zmian)",
-      "willBeCleared": "Zostanie wyczyszczone",
       "itemNameLabel": "Nazwa artykułu (opcjonalna)",
       "clearItemNameAria": "Wyczyść nazwę artykułu",
       "editItemNameAria": "Edytuj nazwę artykułu",

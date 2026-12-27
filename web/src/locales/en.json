@@ -649,7 +649,11 @@
     "sheetTitle": "Actions for {{count}} selected {{entity}}",
     "closeActions": "Close bulk actions",
     "deselectAll": "Deselect all",
-    "selectAllCount": "Select all ({{count}})"
+    "selectAllCount": "Select all ({{count}})",
+    "varies": "Varies",
+    "willClear": "Will clear",
+    "applyFieldAria": "Apply {{label}}",
+    "selectValueError": "Select a value for {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Select...",
@@ -842,7 +846,32 @@
       "undo": "Undo",
       "dismissErrorAria": "Dismiss error",
       "dismissToastAria": "Dismiss toast",
-      "dismissStatusAria": "Dismiss status toast"
+      "dismissStatusAria": "Dismiss status toast",
+      "productUpdated": "Product updated.",
+      "productsUpdated": "Updated {{count}} products."
+    },
+    "editModal": {
+      "titleSingle": "Edit Product",
+      "titleBulk": "Edit {{count}} Products",
+      "bulkHint": "Check fields to update across all selected products.",
+      "closeAria": "Close edit dialog",
+      "clearFieldAria": "Clear {{label}}",
+      "duePolicyAria": "Due Date Tracking policy",
+      "dueModeDisabled": "Don't track due dates",
+      "trackPartialStockAria": "Track partial stock",
+      "partialStockEnabled": "Enabled",
+      "partialStockDisabled": "Disabled",
+      "replenishLeadDaysDisabledHint": "Requires partial stock enabled and Minimum Stock >= 1 for all selected products.",
+      "selectCategoryError": "Select a category.",
+      "selectLocationError": "Select a default location.",
+      "invalidDueDays": "Enter a positive whole number of due days.",
+      "invalidPositiveDays": "{{field}} must be a positive whole number.",
+      "invalidMinimumValue": "Minimum stock must be a non-negative whole number.",
+      "invalidReplenishLeadDays": "Replenish lead days must be a positive whole number.",
+      "failed": "Failed to update products.",
+      "saveChanges": "Save Changes",
+      "saveChangesBulk": "Update {{count}} Products",
+      "duePolicyLabel": "Policy"
     },
     "merge": {
       "title": "Merge Products",
@@ -1103,11 +1132,9 @@
     "editModal": {
       "titleSingle": "Edit Item",
       "titleBulk": "Edit {{count}} Items",
-      "bulkHint": "Only fields you change or clear will be updated across selected items.",
+      "bulkHint": "Check fields to update across all selected items.",
       "closeAria": "Close edit item modal",
       "failed": "Failed to save item changes",
-      "mixedUnchanged": "Multiple values (unchanged)",
-      "willBeCleared": "Will be cleared",
       "itemNameLabel": "Item Name (Optional)",
       "clearItemNameAria": "Clear Item Name",
       "editItemNameAria": "Edit item name",

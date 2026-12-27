@@ -649,7 +649,11 @@
     "sheetTitle": "Actions pour {{count}} {{entity}} sélectionné(s)",
     "closeActions": "Fermer les actions groupées",
     "deselectAll": "Tout désélectionner",
-    "selectAllCount": "Tout sélectionner ({{count}})"
+    "selectAllCount": "Tout sélectionner ({{count}})",
+    "varies": "Varie",
+    "willClear": "Sera effacé",
+    "applyFieldAria": "Appliquer {{label}}",
+    "selectValueError": "Sélectionnez une valeur pour {{field}}."
   },
   "hierarchy": {
     "selectPlaceholder": "Sélectionner...",
@@ -850,7 +854,9 @@
       "undo": "Annuler",
       "dismissErrorAria": "Fermer l'erreur",
       "dismissToastAria": "Fermer la notification",
-      "dismissStatusAria": "Fermer le message de statut"
+      "dismissStatusAria": "Fermer le message de statut",
+      "productUpdated": "Produit mis à jour.",
+      "productsUpdated": "{{count}} produits mis à jour."
     },
     "merge": {
       "title": "Fusionner des produits",
@@ -926,7 +932,30 @@
       "consumeAllBusy": "Consommation..."
     },
     "inStockCountFormatted": "{{count}} en stock",
-    "partialStockUnitsTitle": "{{count}} unité(s) physique(s) en stock"
+    "partialStockUnitsTitle": "{{count}} unité(s) physique(s) en stock",
+    "editModal": {
+      "titleSingle": "Modifier le produit",
+      "titleBulk": "Modifier {{count}} produits",
+      "bulkHint": "Cochez les champs à mettre à jour pour tous les produits sélectionnés.",
+      "closeAria": "Fermer la fenêtre de modification",
+      "clearFieldAria": "Effacer {{label}}",
+      "duePolicyAria": "Politique de suivi des dates limites",
+      "dueModeDisabled": "Ne pas suivre les dates limites",
+      "trackPartialStockAria": "Suivre le stock partiel",
+      "partialStockEnabled": "Activé",
+      "partialStockDisabled": "Désactivé",
+      "replenishLeadDaysDisabledHint": "Nécessite le suivi du stock partiel activé et un stock minimum >= 1 pour tous les produits sélectionnés.",
+      "selectCategoryError": "Sélectionnez une catégorie.",
+      "selectLocationError": "Sélectionnez un emplacement par défaut.",
+      "invalidDueDays": "Saisissez un nombre entier positif de jours.",
+      "invalidPositiveDays": "{{field}} doit être un nombre entier positif.",
+      "invalidMinimumValue": "Le stock minimum doit être un nombre entier positif ou nul.",
+      "invalidReplenishLeadDays": "Le délai de réapprovisionnement doit être un nombre entier positif.",
+      "failed": "Impossible de mettre à jour les produits.",
+      "saveChanges": "Enregistrer les modifications",
+      "saveChangesBulk": "Mettre à jour {{count}} produits",
+      "duePolicyLabel": "Politique"
+    }
   },
   "productDetail": {
     "loading": "Chargement du produit...",
@@ -1125,11 +1154,9 @@
     "editModal": {
       "titleSingle": "Modifier l'article",
       "titleBulk": "Modifier {{count}} articles",
-      "bulkHint": "Seuls les champs modifiés ou effacés seront mis à jour sur la sélection.",
+      "bulkHint": "Cochez les champs à mettre à jour pour tous les articles sélectionnés.",
       "closeAria": "Fermer la fenêtre de modification",
       "failed": "Impossible d'enregistrer les modifications",
-      "mixedUnchanged": "Valeurs multiples (inchangées)",
-      "willBeCleared": "Sera effacé",
       "itemNameLabel": "Nom de l'article (optionnel)",
       "clearItemNameAria": "Effacer le nom",
       "editItemNameAria": "Modifier le nom",

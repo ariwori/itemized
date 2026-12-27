@@ -649,7 +649,11 @@
     "sheetTitle": "선택된 {{entity}} {{count}}개 작업",
     "closeActions": "일괄 작업 닫기",
     "deselectAll": "모두 선택 해제",
-    "selectAllCount": "모두 선택 ({{count}})"
+    "selectAllCount": "모두 선택 ({{count}})",
+    "varies": "다름",
+    "willClear": "지워집니다",
+    "applyFieldAria": "{{label}} 적용",
+    "selectValueError": "{{field}}의 값을 선택하세요."
   },
   "hierarchy": {
     "selectPlaceholder": "선택...",
@@ -834,7 +838,9 @@
       "undo": "실행 취소",
       "dismissErrorAria": "오류 닫기",
       "dismissToastAria": "알림 닫기",
-      "dismissStatusAria": "상태 알림 닫기"
+      "dismissStatusAria": "상태 알림 닫기",
+      "productUpdated": "제품이 업데이트되었습니다.",
+      "productsUpdated": "제품 {{count}}개가 업데이트되었습니다."
     },
     "merge": {
       "title": "제품 병합",
@@ -890,7 +896,30 @@
       "consumeAllBusy": "소비 중..."
     },
     "inStockCountFormatted": "재고 {{count}}",
-    "partialStockUnitsTitle": "실제 재고 수량: {{count}}개"
+    "partialStockUnitsTitle": "실제 재고 수량: {{count}}개",
+    "editModal": {
+      "titleSingle": "제품 편집",
+      "titleBulk": "제품 {{count}}개 편집",
+      "bulkHint": "선택한 모든 제품에서 업데이트할 필드를 선택하세요.",
+      "closeAria": "편집 대화상자 닫기",
+      "clearFieldAria": "{{label}} 지우기",
+      "duePolicyAria": "소비기한 추적 정책",
+      "dueModeDisabled": "소비기한 추적 안 함",
+      "trackPartialStockAria": "부분 재고 추적",
+      "partialStockEnabled": "사용",
+      "partialStockDisabled": "사용 안 함",
+      "replenishLeadDaysDisabledHint": "선택한 모든 제품에서 부분 재고 추적이 사용 중이고 최소 재고가 1 이상이어야 합니다.",
+      "selectCategoryError": "카테고리를 선택하세요.",
+      "selectLocationError": "기본 위치를 선택하세요.",
+      "invalidDueDays": "양의 정수 일수를 입력하세요.",
+      "invalidPositiveDays": "{{field}}은(는) 양의 정수여야 합니다.",
+      "invalidMinimumValue": "최소 재고는 0 이상의 정수여야 합니다.",
+      "invalidReplenishLeadDays": "보충 리드 일수는 양의 정수여야 합니다.",
+      "failed": "제품 업데이트에 실패했습니다.",
+      "saveChanges": "변경 사항 저장",
+      "saveChangesBulk": "제품 {{count}}개 업데이트",
+      "duePolicyLabel": "정책"
+    }
   },
   "productDetail": {
     "loading": "제품 불러오는 중...",
@@ -1081,11 +1110,9 @@
     "editModal": {
       "titleSingle": "항목 편집",
       "titleBulk": "항목 {{count}}개 편집",
-      "bulkHint": "변경하거나 지운 필드만 선택한 항목에 일괄 반영돼요.",
+      "bulkHint": "선택한 모든 항목에서 업데이트할 필드를 선택하세요.",
       "closeAria": "항목 편집 창 닫기",
       "failed": "변경 사항을 저장하지 못했어요",
-      "mixedUnchanged": "여러 값 (변경 안 함)",
-      "willBeCleared": "지워질 예정",
       "itemNameLabel": "항목명 (선택)",
       "clearItemNameAria": "항목명 지우기",
       "editItemNameAria": "항목명 편집",

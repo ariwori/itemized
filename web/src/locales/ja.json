@@ -649,7 +649,11 @@
     "sheetTitle": "選択した{{entity}}（{{count}}件）への操作",
     "closeActions": "一括操作を閉じる",
     "deselectAll": "すべて解除",
-    "selectAllCount": "すべて選択 ({{count}})"
+    "selectAllCount": "すべて選択 ({{count}})",
+    "varies": "混在",
+    "willClear": "クリアされます",
+    "applyFieldAria": "{{label}}を適用",
+    "selectValueError": "{{field}}の値を選択してください。"
   },
   "hierarchy": {
     "selectPlaceholder": "選択...",
@@ -834,7 +838,9 @@
       "undo": "元に戻す",
       "dismissErrorAria": "エラーを閉じる",
       "dismissToastAria": "通知を閉じる",
-      "dismissStatusAria": "ステータス通知を閉じる"
+      "dismissStatusAria": "ステータス通知を閉じる",
+      "productUpdated": "商品を更新しました。",
+      "productsUpdated": "{{count}}件の商品を更新しました。"
     },
     "merge": {
       "title": "商品を統合",
@@ -890,7 +896,30 @@
       "consumeAllBusy": "消費中..."
     },
     "inStockCountFormatted": "在庫 {{count}}",
-    "partialStockUnitsTitle": "実際の在庫数: {{count}} 個"
+    "partialStockUnitsTitle": "実際の在庫数: {{count}} 個",
+    "editModal": {
+      "titleSingle": "商品を編集",
+      "titleBulk": "{{count}}件の商品を編集",
+      "bulkHint": "選択したすべての商品で更新する項目にチェックを入れてください。",
+      "closeAria": "編集ダイアログを閉じる",
+      "clearFieldAria": "{{label}}をクリア",
+      "duePolicyAria": "賞味期限追跡ポリシー",
+      "dueModeDisabled": "賞味期限を追跡しない",
+      "trackPartialStockAria": "残量追跡を有効にする",
+      "partialStockEnabled": "有効",
+      "partialStockDisabled": "無効",
+      "replenishLeadDaysDisabledHint": "選択したすべての商品で残量追跡が有効かつ最小在庫 >= 1 である必要があります。",
+      "selectCategoryError": "カテゴリを選択してください。",
+      "selectLocationError": "デフォルトの保管場所を選択してください。",
+      "invalidDueDays": "正の整数で日数を入力してください。",
+      "invalidPositiveDays": "{{field}}は正の整数で入力してください。",
+      "invalidMinimumValue": "最小在庫は0以上の整数で入力してください。",
+      "invalidReplenishLeadDays": "補充リード日数は正の整数で入力してください。",
+      "failed": "商品の更新に失敗しました。",
+      "saveChanges": "変更を保存",
+      "saveChangesBulk": "{{count}}件の商品を更新",
+      "duePolicyLabel": "ポリシー"
+    }
   },
   "productDetail": {
     "loading": "商品を読み込み中...",
@@ -1081,11 +1110,9 @@
     "editModal": {
       "titleSingle": "在庫アイテムを編集",
       "titleBulk": "{{count}} 件の在庫アイテムを編集",
-      "bulkHint": "変更またはクリアした項目のみが、選択中の在庫アイテム全体に反映されます。",
+      "bulkHint": "選択したすべての在庫アイテムで更新する項目にチェックを入れてください。",
       "closeAria": "在庫編集モーダルを閉じる",
       "failed": "変更の保存に失敗しました",
-      "mixedUnchanged": "複数の値（変更なし）",
-      "willBeCleared": "クリアされます",
       "itemNameLabel": "在庫アイテム名（任意）",
       "clearItemNameAria": "在庫アイテム名をクリア",
       "editItemNameAria": "在庫アイテム名を編集",
