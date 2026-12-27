@@ -1792,6 +1792,11 @@
     "applyError": "Kunne ikke anvende kvitteringspriser"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Træk i håndtagene for at sortere elementer på samme niveau. Brug evt. ↑/↓.",
+      "clearFilter": "Ryd filteret for at ændre rækkefølgen.",
+      "error": "Rækkefølgen kunne ikke gemmes. Prøv igen."
+    },
     "categories": {
       "filterPlaceholder": "Filtrer kategorier...",
       "filterAria": "Filtrer kategorier",

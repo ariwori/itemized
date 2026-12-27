@@ -1820,6 +1820,11 @@
     "applyError": "Impossible d'appliquer les prix du ticket"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Faites glisser les poignées pour réordonner les éléments du même niveau, ou utilisez ↑/↓.",
+      "clearFilter": "Effacez le filtre pour modifier l’ordre.",
+      "error": "Impossible d’enregistrer l’ordre. Réessayez."
+    },
     "categories": {
       "filterPlaceholder": "Filtrer les catégories...",
       "filterAria": "Filtrer les catégories",

@@ -1653,3 +1653,87 @@ describe("CategoriesPage custom field management modal", () => {
     });
   });
 });
+
+describe("taxonomy sibling sorting", () => {
+  const initialNodes = [
+    { id: 1, name: "Alpha", parent_id: null, hierarchy_name: "Alpha", is_freezer: false },
+    { id: 2, name: "Beta", parent_id: null, hierarchy_name: "Beta", is_freezer: false },
+    { id: 3, name: "Child A", parent_id: 1, hierarchy_name: "Alpha > Child A", is_freezer: false },
+    { id: 4, name: "Child B", parent_id: 1, hierarchy_name: "Alpha > Child B", is_freezer: false },
+  ];
+
+  function mockTaxonomy(kind: "categories" | "locations", fail = false) {
+    let nodes: Array<Location> = initialNodes.map((node) => ({ ...node }));
+    const requests: Array<{ parent_id: number | null; ordered_ids: number[] }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === `/api/${kind}/reorder` && init?.method === "PUT") {
+        const body = JSON.parse(String(init.body));
+        requests.push(body);
+        if (fail) return new Response(JSON.stringify({ error: "conflict" }), { status: 409 });
+        nodes = nodes.map((node) => {
+          const order = body.ordered_ids.indexOf(node.id);
+          return order < 0 ? node : { ...node, sort_order: order };
+        });
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      if (url === `/api/${kind}`) return new Response(JSON.stringify({ [kind]: nodes }), { status: 200 });
+      return new Response(JSON.stringify({ categories: [], locations: [], printers_enabled: false }), { status: 200 });
+    }));
+    return requests;
+  }
+
+  function displayedOrder() {
+    return screen.getAllByTestId(/^taxonomy-subtree-/).map((n) => Number(n.getAttribute("data-testid")?.split("-").pop()));
+  }
+
+  function pointer(type: string, clientY: number) {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperties(event, {
+      clientY: { value: clientY },
+      pointerId: { value: 1 },
+      button: { value: 0 },
+      pointerType: { value: "mouse" },
+    });
+    return event;
+  }
+
+  it("drags a category subtree as one unit and persists the root sibling order", async () => {
+    const requests = mockTaxonomy("categories");
+    renderWithProviders(<CategoriesPage />);
+    const handle = await screen.findByRole("button", { name: "Drag to reorder Alpha" });
+    const alpha = screen.getByTestId("taxonomy-subtree-1");
+    const beta = screen.getByTestId("taxonomy-subtree-2");
+    vi.spyOn(alpha, "getBoundingClientRect").mockReturnValue({ top: 100, bottom: 220, height: 120 } as DOMRect);
+    vi.spyOn(beta, "getBoundingClientRect").mockReturnValue({ top: 220, bottom: 260, height: 40 } as DOMRect);
+
+    fireEvent(handle, pointer("pointerdown", 120));
+    fireEvent(window, pointer("pointermove", 255));
+    fireEvent(window, pointer("pointerup", 255));
+
+    await waitFor(() => expect(requests).toEqual([{ parent_id: null, ordered_ids: [2, 1] }]));
+    await waitFor(() => expect(displayedOrder()).toEqual([2, 1, 3, 4]));
+    expect(within(screen.getByTestId("taxonomy-subtree-1")).getByText("Child A")).toBeInTheDocument();
+  });
+
+  it("supports sorting location children with the keyboard and disables sorting in filtered results", async () => {
+    const requests = mockTaxonomy("locations");
+    renderWithProviders(<LocationsPage />);
+    const child = await screen.findByRole("button", { name: "Drag to reorder Child B" });
+    fireEvent.keyDown(child, { key: "ArrowUp" });
+    await waitFor(() => expect(requests).toEqual([{ parent_id: 1, ordered_ids: [4, 3] }]));
+    await waitFor(() => expect(displayedOrder()).toEqual([1, 4, 3, 2]));
+    await waitFor(() => expect(child).not.toBeDisabled());
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Child" } });
+    expect(screen.getByText("Clear the filter to reorder.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Drag to reorder Child B" })).toBeDisabled();
+  });
+
+  it("restores the previous order and shows an error if saving fails", async () => {
+    mockTaxonomy("categories", true);
+    renderWithProviders(<CategoriesPage />);
+    const handle = await screen.findByRole("button", { name: "Drag to reorder Beta" });
+    fireEvent.keyDown(handle, { key: "ArrowUp" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the order.");
+    await waitFor(() => expect(displayedOrder()).toEqual([1, 3, 4, 2]));
+  });
+});

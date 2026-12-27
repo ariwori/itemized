@@ -1792,6 +1792,11 @@
     "applyError": "Bonprijzen toepassen niet mogelijk"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Sleep de handgrepen om items op hetzelfde niveau te ordenen, of gebruik ↑/↓.",
+      "clearFilter": "Wis het filter om de volgorde te wijzigen.",
+      "error": "De volgorde kon niet worden opgeslagen. Probeer het opnieuw."
+    },
     "categories": {
       "filterPlaceholder": "Categorieën filteren...",
       "filterAria": "Categorieën filteren",

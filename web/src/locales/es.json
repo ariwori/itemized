@@ -1820,6 +1820,11 @@
     "applyError": "No se pudieron aplicar los precios del ticket"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Arrastra los controles para ordenar elementos del mismo nivel. También puedes usar ↑/↓.",
+      "clearFilter": "Borra el filtro para cambiar el orden.",
+      "error": "No se pudo guardar el orden. Inténtalo de nuevo."
+    },
     "categories": {
       "filterPlaceholder": "Filtrar categorías...",
       "filterAria": "Filtrar categorías",

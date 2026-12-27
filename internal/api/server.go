@@ -197,6 +197,7 @@ func (s *Server) Handler() http.Handler {
 	// Categories
 	authed.HandleFunc("GET /api/categories", s.handleListCategories)
 	authed.HandleFunc("POST /api/categories", s.handleCreateCategory)
+	authed.HandleFunc("PUT /api/categories/reorder", s.handleReorderCategories)
 	authed.HandleFunc("GET /api/categories/{id}", s.handleGetCategory)
 	authed.HandleFunc("PATCH /api/categories/{id}", s.handleUpdateCategory)
 	authed.HandleFunc("DELETE /api/categories/{id}", s.handleDeleteCategory)
@@ -218,6 +219,7 @@ func (s *Server) Handler() http.Handler {
 	// Locations
 	authed.HandleFunc("GET /api/locations", s.handleListLocations)
 	authed.HandleFunc("POST /api/locations", s.handleCreateLocation)
+	authed.HandleFunc("PUT /api/locations/reorder", s.handleReorderLocations)
 	authed.HandleFunc("GET /api/locations/{id}", s.handleGetLocation)
 	authed.HandleFunc("PATCH /api/locations/{id}", s.handleUpdateLocation)
 	authed.HandleFunc("DELETE /api/locations/{id}", s.handleDeleteLocation)

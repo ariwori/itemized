@@ -1764,6 +1764,11 @@
     "applyError": "無法套用收據價格"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "拖曳左側控制柄調整同層順序，也可聚焦控制柄後按 ↑/↓。",
+      "clearFilter": "清除篩選後即可調整排序。",
+      "error": "排序儲存失敗，請重試。"
+    },
     "categories": {
       "filterPlaceholder": "篩選分類...",
       "filterAria": "篩選分類",

@@ -25,6 +25,7 @@ type Category struct {
 	ID                                int64  `json:"id"`
 	Name                              string `json:"name"`
 	ParentID                          *int64 `json:"parent_id"`
+	SortOrder                         *int   `json:"sort_order"`
 	HierarchyName                     string `json:"hierarchy_name,omitempty"`
 	DefaultLocationID                 *int64 `json:"default_location_id"`
 	DefaultLocationName               string `json:"default_location_name,omitempty"`
@@ -42,6 +43,7 @@ type Location struct {
 	LegacyUUID    *string `json:"legacy_uuid,omitempty"`
 	Name          string  `json:"name"`
 	ParentID      *int64  `json:"parent_id"`
+	SortOrder     *int    `json:"sort_order"`
 	IsFreezer     bool    `json:"is_freezer"`
 	LastAuditedAt *string `json:"last_audited_at"`
 	ItemCount     int     `json:"item_count"`
@@ -145,7 +147,7 @@ func (s *Server) listAllCategories(ctx context.Context) ([]Category, map[int64]C
 }
 
 func listAllCategoriesWith(ctx context.Context, q sqlQuerier) ([]Category, map[int64]Category, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id, name, parent_id, default_location_id, created_at, updated_at FROM categories ORDER BY name COLLATE NOCASE ASC`)
+	rows, err := q.QueryContext(ctx, `SELECT id, name, parent_id, sort_order, default_location_id, created_at, updated_at FROM categories ORDER BY sort_order IS NULL, sort_order, name COLLATE NOCASE ASC, id`)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -156,7 +158,7 @@ func listAllCategoriesWith(ctx context.Context, q sqlQuerier) ([]Category, map[i
 	for rows.Next() {
 		var c Category
 		var pid, defLocID sql.NullInt64
-		if err := rows.Scan(&c.ID, &c.Name, &pid, &defLocID, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &pid, &c.SortOrder, &defLocID, &c.CreatedAt, &c.UpdatedAt); err != nil {
 			return nil, nil, err
 		}
 		if pid.Valid {
@@ -488,7 +490,7 @@ func (s *Server) handleDeleteCategory(w http.ResponseWriter, r *http.Request) {
 // --- Locations ---
 
 func (s *Server) listAllLocations(ctx context.Context) ([]Location, map[int64]Location, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT id, legacy_uuid, name, parent_id, is_freezer, last_audited_at, created_at, updated_at FROM locations ORDER BY name COLLATE NOCASE ASC`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT id, legacy_uuid, name, parent_id, sort_order, is_freezer, last_audited_at, created_at, updated_at FROM locations ORDER BY sort_order IS NULL, sort_order, name COLLATE NOCASE ASC, id`)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -502,7 +504,7 @@ func (s *Server) listAllLocations(ctx context.Context) ([]Location, map[int64]Lo
 		var lu sql.NullString
 		var lastAudited sql.NullString
 		var freezer int
-		if err := rows.Scan(&l.ID, &lu, &l.Name, &pid, &freezer, &lastAudited, &l.CreatedAt, &l.UpdatedAt); err != nil {
+		if err := rows.Scan(&l.ID, &lu, &l.Name, &pid, &l.SortOrder, &freezer, &lastAudited, &l.CreatedAt, &l.UpdatedAt); err != nil {
 			return nil, nil, err
 		}
 		if pid.Valid {

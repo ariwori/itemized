@@ -1792,6 +1792,11 @@
     "applyError": "Preise vom Kassenbon konnten nicht übernommen werden"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Ziehe die Griffe, um Elemente derselben Ebene zu sortieren. Alternativ ↑/↓ am fokussierten Griff.",
+      "clearFilter": "Entferne den Filter, um die Reihenfolge zu ändern.",
+      "error": "Reihenfolge konnte nicht gespeichert werden. Bitte erneut versuchen."
+    },
     "categories": {
       "filterPlaceholder": "Kategorien filtern...",
       "filterAria": "Kategorien filtern",

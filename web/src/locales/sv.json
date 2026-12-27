@@ -1792,6 +1792,11 @@
     "applyError": "Kunde inte verkställa kvittopriser"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Dra i handtagen för att sortera objekt på samma nivå, eller använd ↑/↓.",
+      "clearFilter": "Rensa filtret för att ändra ordningen.",
+      "error": "Det gick inte att spara ordningen. Försök igen."
+    },
     "categories": {
       "filterPlaceholder": "Filtrera kategorier...",
       "filterAria": "Filtrera kategorier",

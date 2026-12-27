@@ -25,6 +25,7 @@ import {
   filterHierarchyItems,
   LocationModal,
 } from "../components/taxonomy";
+import { SortableTaxonomyList } from "../components/taxonomy/SortableTaxonomyList";
 import { restoreMainScrollPosition, saveMainScrollPosition } from "../scrollRestore";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -214,14 +215,18 @@ export const CategoriesPage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/60">
-          {filteredCategories.map(({ item: c, depth, matched }) => (
+        <SortableTaxonomyList
+          kind="categories"
+          entries={filteredCategories}
+          filtered={Boolean(filterQuery.trim())}
+          renderRow={({ item: c, depth, matched }, handle) => (
             <div
               key={c.id}
               className="flex items-center justify-between gap-2 py-3 pr-4 text-sm"
               style={{ paddingLeft: `${depth * 18 + 16}px` }}
             >
               <div className="flex min-w-0 flex-1 items-center gap-2">
+                {handle}
                 <span
                   className={`min-w-0 truncate ${
                     matched
@@ -292,8 +297,8 @@ export const CategoriesPage: React.FC = () => {
                 />
               </div>
             </div>
-          ))}
-        </div>
+          )}
+        />
       )}
 
       {modalTarget && (
@@ -506,14 +511,18 @@ export const LocationsPage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/60">
-          {filteredLocations.map(({ item: l, depth, matched }) => (
+        <SortableTaxonomyList
+          kind="locations"
+          entries={filteredLocations}
+          filtered={Boolean(filterQuery.trim())}
+          renderRow={({ item: l, depth, matched }, handle) => (
             <div
               key={l.id}
               className="flex items-center justify-between gap-2 py-3 pr-4 text-sm"
               style={{ paddingLeft: `${depth * 18 + 16}px` }}
             >
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                {handle}
                 <Link
                   to={`/locations/${l.id}`}
                   className={`flex items-center gap-2 hover:text-indigo-800 dark:hover:text-indigo-300 ${
@@ -622,8 +631,8 @@ export const LocationsPage: React.FC = () => {
                 />
               </div>
             </div>
-          ))}
-        </div>
+          )}
+        />
       )}
 
       {modalTarget && (

@@ -1848,6 +1848,11 @@
     "applyError": "Ceny z účtenky se nepodařilo použít"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Přetažením úchytů změníte pořadí na stejné úrovni. Použít lze i ↑/↓.",
+      "clearFilter": "Pro změnu pořadí zrušte filtr.",
+      "error": "Pořadí se nepodařilo uložit. Zkuste to znovu."
+    },
     "categories": {
       "filterPlaceholder": "Filtrovat kategorie...",
       "filterAria": "Filtrovat kategorie",

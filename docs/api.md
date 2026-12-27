@@ -113,6 +113,14 @@ Content-Type: application/json
 # capture: category_id=category.id
 ```
 
+#### Category and location sibling ordering
+
+Both category and location objects include a nullable integer `sort_order`. Non-null ranks come first in ascending order within each sibling group; null ranks use name-based ordering. Moving a node to a different parent clears its rank.
+
+- `PUT /api/categories/reorder` and `PUT /api/locations/reorder` accept `{"parent_id": null, "ordered_ids": [3, 1, 2]}`. Use a parent ID instead of `null` to reorder direct children.
+- Supply every current sibling ID exactly once. Invalid or duplicate IDs return HTTP `422`; a mismatched sibling set or deleted parent returns HTTP `409`.
+- Changes are atomic, preserve the hierarchy and return HTTP `200` with `{"ok": true}`.
+
 #### Category custom fields
 
 Categories can define inherited custom fields scoped to `product` (with optional variant overrides) or `item`. Each definition has a `name`, snake_case `key` (`^[a-z][a-z0-9_]{0,63}$`, derived from `name` when omitted), immutable `scope` (`"product"` or `"item"`), immutable `field_type` (`"text"`, `"number"`, `"boolean"`, or `"image"`, labeled **Yes/No** and **Image** in the web UI), `required` flag (default `false`), `sensitive` flag, and `sort_order`. Duplicate keys anywhere along an ancestor-descendant branch are rejected with HTTP `409 Conflict` (including on category reparenting via `PATCH /api/categories/{id}`).

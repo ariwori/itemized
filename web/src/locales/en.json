@@ -1792,6 +1792,11 @@
     "applyError": "Unable to apply receipt prices"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Drag handles to reorder siblings. Use ↑/↓ on a focused handle.",
+      "clearFilter": "Clear the filter to reorder.",
+      "error": "Could not save the order. Please try again."
+    },
     "categories": {
       "filterPlaceholder": "Filter categories...",
       "filterAria": "Filter categories",

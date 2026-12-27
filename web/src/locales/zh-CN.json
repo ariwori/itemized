@@ -1764,6 +1764,11 @@
     "applyError": "无法应用小票价格"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "拖动左侧手柄调整同级顺序，也可选中手柄后按 ↑/↓。",
+      "clearFilter": "清除筛选后即可调整排序。",
+      "error": "排序保存失败，请重试。"
+    },
     "categories": {
       "filterPlaceholder": "筛选分类...",
       "filterAria": "筛选分类",

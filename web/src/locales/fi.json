@@ -1792,6 +1792,11 @@
     "applyError": "Kuittihintojen tallennus epäonnistui"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Järjestä saman tason kohteet vetämällä kahvoja tai käyttämällä ↑/↓-näppäimiä.",
+      "clearFilter": "Tyhjennä suodatin järjestääksesi kohteet.",
+      "error": "Järjestystä ei voitu tallentaa. Yritä uudelleen."
+    },
     "categories": {
       "filterPlaceholder": "Suodata kategorioita...",
       "filterAria": "Suodata kategorioita",

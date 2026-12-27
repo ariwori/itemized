@@ -1848,6 +1848,11 @@
     "applyError": "Nie udało się zastosować cen z paragonu"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Przeciągnij uchwyty, aby zmienić kolejność elementów na tym samym poziomie, lub użyj ↑/↓.",
+      "clearFilter": "Wyczyść filtr, aby zmienić kolejność.",
+      "error": "Nie udało się zapisać kolejności. Spróbuj ponownie."
+    },
     "categories": {
       "filterPlaceholder": "Filtruj kategorie...",
       "filterAria": "Filtruj kategorie",

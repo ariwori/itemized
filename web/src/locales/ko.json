@@ -1764,6 +1764,11 @@
     "applyError": "영수증 가격을 적용할 수 없어요"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "핸들을 드래그해 같은 계층의 순서를 변경하세요. 선택한 핸들에서 ↑/↓도 사용할 수 있습니다.",
+      "clearFilter": "순서를 변경하려면 필터를 지우세요.",
+      "error": "순서를 저장하지 못했습니다. 다시 시도하세요."
+    },
     "categories": {
       "filterPlaceholder": "카테고리 필터...",
       "filterAria": "카테고리 필터",

@@ -1820,6 +1820,11 @@
     "applyError": "Impossibile applicare i prezzi dello scontrino"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Trascina le maniglie per riordinare gli elementi dello stesso livello o usa ↑/↓.",
+      "clearFilter": "Cancella il filtro per cambiare l’ordine.",
+      "error": "Impossibile salvare l’ordine. Riprova."
+    },
     "categories": {
       "filterPlaceholder": "Filtra categorie...",
       "filterAria": "Filtra categorie",

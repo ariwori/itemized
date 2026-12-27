@@ -94,6 +94,7 @@ export interface Category {
   id: number;
   name: string;
   parent_id: number | null;
+  sort_order?: number | null;
   hierarchy_name: string;
   default_location_id?: number | null;
   default_location_name?: string;
@@ -193,6 +194,7 @@ export interface Location {
   legacy_uuid?: string;
   name: string;
   parent_id: number | null;
+  sort_order?: number | null;
   is_freezer: boolean;
   last_audited_at?: string | null;
   item_count?: number;

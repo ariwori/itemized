@@ -1820,6 +1820,11 @@
     "applyError": "Não foi possível aplicar os preços do cupom"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Arraste as alças para reordenar itens do mesmo nível ou use ↑/↓.",
+      "clearFilter": "Limpe o filtro para alterar a ordem.",
+      "error": "Não foi possível salvar a ordem. Tente novamente."
+    },
     "categories": {
       "filterPlaceholder": "Filtrar categorias...",
       "filterAria": "Filtrar categorias",

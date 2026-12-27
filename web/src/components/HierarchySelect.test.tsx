@@ -286,3 +286,17 @@ describe("HierarchySelect (searchable hierarchical drill-down)", () => {
     expect(buildHierarchyTree(items, "sv").map((n) => n.item.name)).toEqual(["Zebra", "Äpple"]);
   });
 });
+
+
+it("honors saved sibling ranks in both hierarchy trees and dropdowns", () => {
+  const items = SAMPLE_LOCATIONS.map((item) => ({
+    ...item,
+    sort_order: item.id === 4 ? 0 : item.id === 1 ? 1 : null,
+  }));
+  expect(buildHierarchyTree(items).map((node) => node.item.id)).toEqual([4, 1, 5]);
+  render(<HierarchySelect items={items} value={null} onChange={vi.fn()} ariaLabel="Location" />);
+  fireEvent.click(screen.getByRole("button", { name: "Location" }));
+  const menu = screen.getByTestId("hierarchy-portal-menu");
+  const names = Array.from(menu.querySelectorAll("button")).map((button) => button.textContent?.trim());
+  expect(names.filter((name) => name === "Pantry" || name === "Kitchen" || name === "Garage")).toEqual(["Pantry", "Kitchen", "Garage"]);
+});

@@ -14,6 +14,7 @@ export interface HierarchyItem {
   id: number;
   name: string;
   parent_id: number | null;
+  sort_order?: number | null;
   hierarchy_name?: string;
   is_freezer?: boolean;
 }
@@ -22,6 +23,13 @@ export interface TreeNode<T extends HierarchyItem> {
   item: T;
   depth: number;
   children: TreeNode<T>[];
+}
+
+function compareHierarchyItems(a: HierarchyItem, b: HierarchyItem, locale: string | undefined): number {
+  const aOrder = a.sort_order ?? Infinity;
+  const bOrder = b.sort_order ?? Infinity;
+  if (aOrder !== bOrder) return aOrder < bOrder ? -1 : 1;
+  return a.name.localeCompare(b.name, locale, { sensitivity: "base" }) || a.id - b.id;
 }
 
 export function buildHierarchyTree<T extends HierarchyItem>(items: T[], locale?: string): TreeNode<T>[] {
@@ -37,7 +45,7 @@ export function buildHierarchyTree<T extends HierarchyItem>(items: T[], locale?:
   }
 
   for (const list of byParent.values()) {
-    list.sort((a, b) => a.name.localeCompare(b.name, activeLocale, { sensitivity: "base" }));
+    list.sort((a, b) => compareHierarchyItems(a, b, activeLocale));
   }
 
   const visited = new Set<number>();
@@ -151,7 +159,7 @@ export function HierarchySelect<T extends HierarchyItem>({
       m.set(pid, list);
     }
     for (const list of m.values()) {
-      list.sort((a, b) => a.name.localeCompare(b.name, activeLocale, { sensitivity: "base" }));
+      list.sort((a, b) => compareHierarchyItems(a, b, activeLocale));
     }
     return m;
   }, [items, activeLocale]);

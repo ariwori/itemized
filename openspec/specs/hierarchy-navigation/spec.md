@@ -74,3 +74,21 @@ When enabled by its host form or workflow, the hierarchical drill-down selector 
 #### Scenario: Selectors without inline creation enabled remain unchanged
 - **WHEN** a user opens a hierarchical drill-down selector that does not enable inline creation (such as a parent picker while editing a category or location)
 - **THEN** no `+ Create` action is rendered when search yields no matches
+
+
+### Requirement: Persistent sibling sorting of locations and categories
+The taxonomy management lists SHALL support pointer and touch drag handles and keyboard arrow-key reordering of nodes within the same parent. Moving a node SHALL carry its descendants without changing any parent relationships. Ordering SHALL be saved atomically for the entire sibling group and reflected in hierarchy navigation and dropdowns. Unranked siblings SHALL follow manually ranked siblings in name order.
+
+#### Scenario: Reordering a subtree
+- **WHEN** the user drags a root category or location above another root node
+- **THEN** the node and its descendants appear together in their new order
+- **AND** the new sibling order persists on refresh and is used by sidebar navigation and hierarchical selectors
+
+#### Scenario: Reordering children
+- **WHEN** the user drags a row or uses the up/down arrow keys on its focused drag handle
+- **THEN** only siblings under the same parent are reordered
+
+#### Scenario: Filters or concurrent modifications
+- **WHEN** a taxonomy list is filtered
+- **THEN** reorder handles are disabled until the filter is cleared
+- **AND** a save whose sibling set no longer matches the database is rejected without partial updates; the list restores/refetches its order and reports the failure

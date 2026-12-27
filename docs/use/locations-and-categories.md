@@ -25,6 +25,10 @@ Locations and categories mirror your home, from rooms down to shelves or drawers
 
 Click **Edit** on any row to rename or move it under another parent (or **Top-level**). Nodes cannot move under themselves or their descendants.
 
+## Reordering locations and categories
+
+On either management page, drag the grip on the left of a row to change its order among siblings. You can also focus the grip and press ↑ or ↓. Moving a parent keeps all its descendants attached; to change the parent, use **Edit** instead. Clear any filter before reordering. The order is saved automatically and also used in sidebar navigation and hierarchy selectors. Groups that have never been reordered remain alphabetical; newly added or moved nodes appear after manually ordered siblings.
+
 ## Marking freezer locations
 
 Check **Freezer** on frozen-storage locations. Freezer nodes show a snowflake icon and trigger products' **Days After Freezing** and **Days After Thawing** rules on transfer.

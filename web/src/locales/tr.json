@@ -1792,6 +1792,11 @@
     "applyError": "Fiş fiyatları uygulanamadı"
   },
   "taxonomy": {
+    "reorder": {
+      "hint": "Aynı düzeydeki öğeleri sıralamak için tutamaçları sürükleyin veya ↑/↓ tuşlarını kullanın.",
+      "clearFilter": "Sıralamayı değiştirmek için filtreyi temizleyin.",
+      "error": "Sıralama kaydedilemedi. Lütfen tekrar deneyin."
+    },
     "categories": {
       "filterPlaceholder": "Kategorileri filtrele...",
       "filterAria": "Kategorileri filtrele",
