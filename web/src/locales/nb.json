@@ -688,6 +688,17 @@
     "guidesFound_one": "{{count}} veiledning funnet",
     "guidesFound_other": "{{count}} veiledninger funnet",
     "commonTasks": "Vanlige oppgaver",
+    "tasks": {
+      "addProduct": "Legg til ditt første produkt",
+      "scanBarcode": "Skann en strekkode for kjøp eller forbruk",
+      "organize": "Organiser plasseringer og kategorier",
+      "trackExpiration": "Følg utløpsdatoer og forfallsregler",
+      "shoppingList": "Administrer handlelisten",
+      "printLabels": "Skriv ut QR-etiketter på en hvilken som helst etikettskriver",
+      "installPwa": "Installer itemized på telefonen",
+      "shortcuts": "Bruk tastatursnarveier",
+      "selfHost": "Drift itemized selv"
+    },
     "allGuides": "Alle brukerveiledninger",
     "entryPoints": {
       "getStarted": "Kom i gang",

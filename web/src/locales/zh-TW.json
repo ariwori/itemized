@@ -687,6 +687,17 @@
     "searchPlaceholder": "搜尋指南（例如：ZPL、冷凍庫、購物清單、快速鍵）...",
     "guidesFound_other": "找到 {{count}} 篇指南",
     "commonTasks": "常見任務",
+    "tasks": {
+      "addProduct": "新增第一個商品",
+      "scanBarcode": "掃描條碼採購或消耗",
+      "organize": "整理位置與分類",
+      "trackExpiration": "追蹤到期日期與規則",
+      "shoppingList": "管理購物清單",
+      "printLabels": "使用任意標籤印表機列印 QR 標籤",
+      "installPwa": "在手機上安裝 itemized",
+      "shortcuts": "使用鍵盤快速鍵",
+      "selfHost": "自行託管 itemized"
+    },
     "allGuides": "所有使用指南",
     "entryPoints": {
       "getStarted": "開始使用",

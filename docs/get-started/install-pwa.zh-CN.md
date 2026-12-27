@@ -1,12 +1,6 @@
 ---
 title: 在手机上安装 itemized
 summary: 将 itemized 添加到 iOS 或 Android 主屏幕，作为全屏渐进式 Web 应用（PWA）使用。
-audience: user
-entry_point: get-started
-order: 2
-capabilities:
-  - web-ui
-screens: []
 ---
 
 ![itemized 在手机上的界面，顶部为库存和购物标签，底部为扫码栏](../assets/mobile-pwa.png)

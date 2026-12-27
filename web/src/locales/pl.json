@@ -690,6 +690,17 @@
     "guidesFound_many": "Znaleziono {{count}} poradników",
     "guidesFound_other": "Znaleziono {{count}} poradnika",
     "commonTasks": "Popularne zadania",
+    "tasks": {
+      "addProduct": "Dodaj pierwszy produkt",
+      "scanBarcode": "Zeskanuj kod kreskowy, aby kupić lub zużyć",
+      "organize": "Uporządkuj lokalizacje i kategorie",
+      "trackExpiration": "Śledź daty ważności i reguły terminów",
+      "shoppingList": "Zarządzaj listą zakupów",
+      "printLabels": "Drukuj etykiety QR na dowolnej drukarce etykiet",
+      "installPwa": "Zainstaluj itemized na telefonie",
+      "shortcuts": "Używaj skrótów klawiszowych",
+      "selfHost": "Hostuj itemized samodzielnie"
+    },
     "allGuides": "Wszystkie poradniki",
     "entryPoints": {
       "getStarted": "Pierwsze kroki",

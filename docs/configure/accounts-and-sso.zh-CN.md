@@ -1,16 +1,6 @@
 ---
 title: 家庭账户与 OIDC 单点登录
 summary: 管理家庭用户、管理员和成员角色、密码、外观、快捷操作，以及可选的 OpenID Connect 单点登录。
-audience: user
-entry_point: configure
-order: 3
-capabilities:
-  - user-auth
-  - subpath-ingress
-screens:
-  - settings/account
-  - settings/oidc
-  - settings/users
 ---
 
 ![设置页面，显示左侧导航和账户与偏好面板](../assets/settings.png)

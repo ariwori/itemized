@@ -687,6 +687,17 @@
     "searchPlaceholder": "ガイドを検索（例：ZPL、冷凍、買い物リスト、ショートカット）...",
     "guidesFound_other": "{{count}} 件のガイドが見つかりました",
     "commonTasks": "よくある操作",
+    "tasks": {
+      "addProduct": "最初の商品を追加する",
+      "scanBarcode": "バーコードをスキャンして購入または消費する",
+      "organize": "場所とカテゴリを整理する",
+      "trackExpiration": "有効期限と期限ルールを管理する",
+      "shoppingList": "買い物リストを管理する",
+      "printLabels": "任意のラベルプリンターで QR ラベルを印刷する",
+      "installPwa": "スマートフォンに itemized をインストールする",
+      "shortcuts": "キーボードショートカットを使う",
+      "selfHost": "itemized をセルフホストする"
+    },
     "allGuides": "すべてのユーザーガイド",
     "entryPoints": {
       "getStarted": "はじめに",

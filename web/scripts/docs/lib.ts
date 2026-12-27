@@ -5,6 +5,7 @@ import matter from "gray-matter";
 import { JSDOM } from "jsdom";
 import { Marked } from "marked";
 import { KEYBOARD_SHORTCUTS } from "../../src/shortcuts";
+import { SUPPORTED_LANGUAGES, type SupportedLanguage } from "../../src/i18n/languages";
 
 export type Audience = "user" | "admin" | "developer";
 export type EntryPointId =
@@ -235,47 +236,83 @@ export function renderMarkdown(
   return { html, headings, links, images };
 }
 
+const translatedLanguages = SUPPORTED_LANGUAGES.map(({ code }) => code).filter((code) => code !== "en");
+
+function localizedPath(relPath: string): { language: SupportedLanguage; source: string } | undefined {
+  for (const language of translatedLanguages) {
+    const suffix = `.${language}.md`;
+    if (relPath.endsWith(suffix)) return { language, source: relPath.slice(0, -suffix.length) + ".md" };
+  }
+}
+
+function parseDoc(absPath: string, relPath: string): ParsedDoc {
+  const raw = fs.readFileSync(absPath, "utf8");
+  const parsed = matter(raw);
+  const data = (parsed.data || {}) as Record<string, unknown>;
+  const processedBody = preprocessMarkdown(parsed.content);
+  const { html, headings, links, images } = renderMarkdown(processedBody);
+
+  const frontMatter: DocFrontMatter = {
+    title: typeof data.title === "string" ? data.title.trim() : "",
+    summary: typeof data.summary === "string" ? data.summary.trim() : "",
+    audience: (typeof data.audience === "string" ? data.audience.trim() : "") as Audience,
+    entry_point: (typeof data.entry_point === "string" ? data.entry_point.trim() : "") as EntryPointId,
+    order: typeof data.order === "number" ? data.order : 100,
+    capabilities: Array.isArray(data.capabilities)
+      ? data.capabilities.map((c) => String(c).trim()).filter(Boolean)
+      : [],
+    screens: Array.isArray(data.screens)
+      ? data.screens.map((s) => String(s).trim()).filter(Boolean)
+      : [],
+  };
+
+  return {
+    relPath,
+    absPath,
+    slug: docRelPathToSlug(relPath),
+    urlPath: docRelPathToUrl(relPath),
+    frontMatter,
+    rawFrontMatter: data,
+    body: parsed.content,
+    processedBody,
+    html,
+    headings,
+    links,
+    images,
+    wordCount: countWords(processedBody),
+    plainText: stripHtmlToText(html),
+  };
+}
+
 export function loadDocs(docsDir: string): ParsedDoc[] {
-  const files = walkMarkdownFiles(docsDir);
-  return files.map((absPath) => {
+  return walkMarkdownFiles(docsDir).flatMap((absPath) => {
     const relPath = path.relative(docsDir, absPath).replace(/\\/g, "/");
-    const raw = fs.readFileSync(absPath, "utf8");
-    const parsed = matter(raw);
-    const data = (parsed.data || {}) as Record<string, unknown>;
-    const processedBody = preprocessMarkdown(parsed.content);
-    const { html, headings, links, images } = renderMarkdown(processedBody);
-
-    const frontMatter: DocFrontMatter = {
-      title: typeof data.title === "string" ? data.title.trim() : "",
-      summary: typeof data.summary === "string" ? data.summary.trim() : "",
-      audience: (typeof data.audience === "string" ? data.audience.trim() : "") as Audience,
-      entry_point: (typeof data.entry_point === "string" ? data.entry_point.trim() : "") as EntryPointId,
-      order: typeof data.order === "number" ? data.order : 100,
-      capabilities: Array.isArray(data.capabilities)
-        ? data.capabilities.map((c) => String(c).trim()).filter(Boolean)
-        : [],
-      screens: Array.isArray(data.screens)
-        ? data.screens.map((s) => String(s).trim()).filter(Boolean)
-        : [],
-    };
-
-    return {
-      relPath,
-      absPath,
-      slug: docRelPathToSlug(relPath),
-      urlPath: docRelPathToUrl(relPath),
-      frontMatter,
-      rawFrontMatter: data,
-      body: parsed.content,
-      processedBody,
-      html,
-      headings,
-      links,
-      images,
-      wordCount: countWords(processedBody),
-      plainText: stripHtmlToText(html),
-    };
+    return localizedPath(relPath) ? [] : [parseDoc(absPath, relPath)];
   });
+}
+
+// Translations live beside their canonical English Markdown files. Only
+// title, summary and body are translated; navigation and screen metadata
+// always come from the English source so they cannot drift between locales.
+export function loadLocalizedDocs(docsDir: string, canonicalDocs: ParsedDoc[]): Map<SupportedLanguage, ParsedDoc[]> {
+  const sourceByPath = new Map(canonicalDocs.map((doc) => [doc.relPath, doc]));
+  const locales = new Map<SupportedLanguage, ParsedDoc[]>();
+  for (const absPath of walkMarkdownFiles(docsDir)) {
+    const relPath = path.relative(docsDir, absPath).replace(/\\/g, "/");
+    const localized = localizedPath(relPath);
+    if (!localized) continue;
+    const source = sourceByPath.get(localized.source);
+    if (!source) throw new Error(`${relPath}: missing English source ${localized.source}`);
+    const doc = parseDoc(absPath, source.relPath);
+    if (!doc.frontMatter.title || !doc.frontMatter.summary || !doc.processedBody.trim()) {
+      throw new Error(`${relPath}: translated title, summary and body are required`);
+    }
+    doc.frontMatter = { ...source.frontMatter, title: doc.frontMatter.title, summary: doc.frontMatter.summary };
+    const translations = locales.get(localized.language) ?? [];
+    translations.push(doc);
+    locales.set(localized.language, translations);
+  }
+  return locales;
 }
 
 export function escapeHtml(str: string): string {

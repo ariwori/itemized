@@ -17,6 +17,21 @@ All documentation SHALL be written once as Markdown under `docs/` with YAML fron
 - **WHEN** a Markdown page under `docs/` is missing required front matter fields (`title`, `summary`, `audience`, or `entry_point`)
 - **THEN** the docs check fails and names the file and missing fields
 
+### Requirement: Localized in-app documentation
+The canonical English guide SHALL remain at its original path. A translated user guide SHALL use a sibling filename of the form `<name>.<supported-language>.md`, providing `title`, `summary`, and its Markdown body, while inheriting audience, entry point, order, capabilities, and screen IDs from the canonical guide. The standard documentation build SHALL generate the available locale bundles and the docs check SHALL validate their source, links, images, and generated freshness. The standalone website and repository README SHALL continue to use canonical English documents.
+
+#### Scenario: Follow the application's language
+- **WHEN** the effective application language is changed
+- **THEN** the in-app guide, search, navigation, task labels, and contextual help use the matching available translation without requiring a separate language setting or changing the article slug
+
+#### Scenario: A translation is missing
+- **WHEN** an article has no translation for the effective language
+- **THEN** the English article remains visible at the same slug, and its screen association and navigation order are preserved
+
+#### Scenario: Add a new translation
+- **WHEN** a contributor adds a sibling Markdown translation for an application-supported language and runs the standard documentation build
+- **THEN** the translation is discovered automatically and displayed in that language without changes to the application code
+
 ### Requirement: Documentation stays complete and correct
 The docs check SHALL run in CI and fail when the generated in-app Help bundle is stale, a link between pages or to a heading anchor does not resolve, an image is missing or has empty alt text, a capability in `openspec/specs/` is covered by no page, a Help link or screen ID in the app points to a page or section that does not exist, or the static documentation website fails to build.
 

@@ -1,16 +1,6 @@
 ---
 title: API 令牌与外部集成
 summary: 创建长期有效的个人 API 令牌，并将 itemized 连接到 Home Assistant REST 传感器、iOS 快捷指令和自定义脚本。
-audience: user
-entry_point: configure
-order: 7
-capabilities:
-  - user-auth
-  - inventory-catalog
-screens:
-  - settings/api-tokens
-  - pair
-  - pair-code
 ---
 
 ![设置页面，显示左侧导航和账户与偏好面板](../assets/settings.png)

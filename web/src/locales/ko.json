@@ -687,6 +687,17 @@
     "searchPlaceholder": "가이드 검색 (예: ZPL, 냉동실, 장보기 목록, 단축키)...",
     "guidesFound_other": "가이드 {{count}}개 찾음",
     "commonTasks": "자주 하는 작업",
+    "tasks": {
+      "addProduct": "첫 상품 추가하기",
+      "scanBarcode": "바코드를 스캔하여 구매 또는 소비하기",
+      "organize": "보관 위치와 분류 정리하기",
+      "trackExpiration": "유통기한 및 기한 규칙 추적하기",
+      "shoppingList": "쇼핑 목록 관리하기",
+      "printLabels": "모든 라벨 프린터에서 QR 라벨 인쇄하기",
+      "installPwa": "휴대전화에 itemized 설치하기",
+      "shortcuts": "키보드 단축키 사용하기",
+      "selfHost": "itemized 자체 호스팅하기"
+    },
     "allGuides": "전체 사용자 가이드",
     "entryPoints": {
       "getStarted": "시작하기",

@@ -1,12 +1,6 @@
 ---
 title: 故障排查
 summary: 解决手机摄像头扫码、Zebra 标签打印、OIDC 登录和数据库权限等常见问题。
-audience: user
-entry_point: configure
-order: 5
-capabilities:
-  - web-ui
-screens: []
 ---
 
 ![itemized 库存仪表板](../assets/inventory.png)

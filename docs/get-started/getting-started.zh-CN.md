@@ -1,13 +1,6 @@
 ---
 title: 快速入门
 summary: 完成首次运行设置，添加第一个商品，记录库存，并查看即将到期和购物清单。
-audience: user
-entry_point: get-started
-order: 1
-capabilities:
-  - web-ui
-screens:
-  - product-new
 ---
 
 ![itemized 库存仪表板，显示有库存商品、侧边栏计数和位置树](../assets/inventory.png)

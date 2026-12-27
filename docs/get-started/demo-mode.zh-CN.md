@@ -1,12 +1,6 @@
 ---
 title: 演示模式
 summary: 使用预置的家庭示例数据体验 itemized，数据每小时自动重置。
-audience: user
-entry_point: get-started
-order: 3
-capabilities:
-  - demo-mode
-screens: []
 ---
 
 ![使用家庭库存示例数据运行的 itemized](../assets/inventory.png)

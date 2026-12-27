@@ -7,6 +7,7 @@ export interface HelpHeading {
 }
 
 export interface HelpPage {
+  language?: string;
   slug: string;
   title: string;
   summary: string;
@@ -19,7 +20,7 @@ export interface HelpPage {
 }
 
 export interface HelpTaskEntry {
-  label: string;
+  labelKey: "help.tasks.addProduct" | "help.tasks.scanBarcode" | "help.tasks.organize" | "help.tasks.trackExpiration" | "help.tasks.shoppingList" | "help.tasks.printLabels" | "help.tasks.installPwa" | "help.tasks.shortcuts" | "help.tasks.selfHost";
   slug: string;
   external: boolean;
 }
@@ -28,47 +29,47 @@ export const HELP_VERSION = "v1.24.0";
 export const HELP_DOCS_BASE_URL = "https://itemizedapp.com/docs";
 export const HELP_TASK_ENTRIES: HelpTaskEntry[] = [
   {
-    "label": "Add your first product",
+    "labelKey": "help.tasks.addProduct",
     "slug": "get-started/getting-started",
     "external": false
   },
   {
-    "label": "Scan a barcode to purchase or consume",
+    "labelKey": "help.tasks.scanBarcode",
     "slug": "use/barcode-scanning",
     "external": false
   },
   {
-    "label": "Organize locations and categories",
+    "labelKey": "help.tasks.organize",
     "slug": "use/locations-and-categories",
     "external": false
   },
   {
-    "label": "Track expiration dates and due rules",
+    "labelKey": "help.tasks.trackExpiration",
     "slug": "use/inventory-and-expiration",
     "external": false
   },
   {
-    "label": "Manage your shopping list",
+    "labelKey": "help.tasks.shoppingList",
     "slug": "use/shopping-list",
     "external": false
   },
   {
-    "label": "Print QR labels on any label printer",
+    "labelKey": "help.tasks.printLabels",
     "slug": "configure/label-printing",
     "external": false
   },
   {
-    "label": "Install itemized on your phone",
+    "labelKey": "help.tasks.installPwa",
     "slug": "get-started/install-pwa",
     "external": false
   },
   {
-    "label": "Use keyboard shortcuts",
+    "labelKey": "help.tasks.shortcuts",
     "slug": "use/search-and-shortcuts",
     "external": false
   },
   {
-    "label": "Self-host itemized",
+    "labelKey": "help.tasks.selfHost",
     "slug": "https://itemizedapp.com/docs/self-hosting/index.html",
     "external": true
   }

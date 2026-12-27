@@ -1,14 +1,6 @@
 ---
 title: 设置概览
-summary: 浏览个人和管理设置面板：账户、偏好、通知、API 令牌、常规、用户与 SSO、AI 和标签打印。
-audience: user
-entry_point: configure
-order: 4
-capabilities:
-  - web-ui
-  - ui-internationalization
-screens:
-  - settings
+summary: 浏览个人和管理设置面板：账户、语言与偏好、通知、API 令牌、常规、用户与 SSO、AI 和标签打印。
 ---
 
 ![itemized 设置页面，显示左侧子导航和账户与偏好面板](../assets/settings.png)
@@ -18,7 +10,7 @@ screens:
 ## 个人面板（所有用户）
 
 - **账户与偏好**（`/settings`）：更新电子邮箱地址和密码，选择**外观**主题（**跟随系统**、**浅色**或**深色**），选择界面**语言**（或**默认**以继承实例或浏览器设置），切换一键**快捷操作**（库存列表中的**开封**和**消耗**，以及**购物**中的**加入购物车**），并设置设备本地的**扫描摄像头**默认值（**自动**、**开**或**关**）。参见[家庭账户与 OIDC 单点登录](accounts-and-sso.md)。
-- **通知**（`/settings?tab=notifications`）：为浏览器和移动端 PWA 注册 Web Push，发送测试提醒，并安排每日**即将到期与已过期**和**购物清单**摘要。参见[推送通知](push-notifications.md)。
+- **通知**（`/settings?tab=notifications`）：为浏览器和移动端 PWA 注册 Web Push，发送测试提醒，并分别安排**即将到期与已过期**和**购物清单**摘要的发送时间及星期。参见[推送通知](push-notifications.md)。
 - **API 令牌**（`/settings?tab=api-tokens`）：为 Home Assistant、iOS 快捷指令和脚本创建和吊销长期有效的个人 API 令牌。参见 [API 令牌与 Home Assistant](api-tokens-and-integrations.md)。
 
 ## 管理面板（仅管理员）

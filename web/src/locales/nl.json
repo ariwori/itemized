@@ -688,6 +688,17 @@
     "guidesFound_one": "{{count}} handleiding gevonden",
     "guidesFound_other": "{{count}} handleidingen gevonden",
     "commonTasks": "Veelgestelde taken",
+    "tasks": {
+      "addProduct": "Je eerste product toevoegen",
+      "scanBarcode": "Een barcode scannen om te kopen of te verbruiken",
+      "organize": "Locaties en categorieën organiseren",
+      "trackExpiration": "Houdbaarheidsdatums en vervalregels bijhouden",
+      "shoppingList": "Je boodschappenlijst beheren",
+      "printLabels": "QR-labels op elke labelprinter afdrukken",
+      "installPwa": "itemized op je telefoon installeren",
+      "shortcuts": "Sneltoetsen gebruiken",
+      "selfHost": "itemized zelf hosten"
+    },
     "allGuides": "Alle handleidingen",
     "entryPoints": {
       "getStarted": "Aan de slag",

@@ -3,7 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { checkDocs, checkDocsWithReport } from "../scripts/docs/check";
-import { loadDocs } from "../scripts/docs/lib";
+import { loadDocs, loadLocalizedDocs } from "../scripts/docs/lib";
+import { generateHelpFilesContent } from "../scripts/docs/build";
+import { getHelpBundle, mergeHelpPages } from "./helpBundle";
 import { generateReadmeContent } from "../scripts/docs/readme";
 
 function makeTempProject(): string {
@@ -17,6 +19,37 @@ function makeTempProject(): string {
 }
 
 describe("docs checker validation", () => {
+  it("discovers arbitrary supported locale siblings without duplicating the canonical guide", () => {
+    const dir = makeTempProject();
+    try {
+      const docsDir = path.join(dir, "docs");
+      fs.writeFileSync(path.join(docsDir, "use/guide.md"), "---\ntitle: Guide\nsummary: Guide summary.\naudience: user\nentry_point: use\norder: 5\ncapabilities: [sample-cap]\nscreens: [inventory]\n---\n\n![Photo](../assets/shot.png)\n\n## Section\nContent.");
+      fs.writeFileSync(path.join(docsDir, "use/guide.ja.md"), "---\ntitle: ガイド\nsummary: ガイドの概要\n---\n\n![写真](../assets/shot.png)\n\n## セクション\n本文。");
+      const english = loadDocs(docsDir);
+      const translations = loadLocalizedDocs(docsDir, english);
+      expect(english).toHaveLength(1);
+      expect(translations.get("ja")?.[0]).toMatchObject({ slug: "use/guide", frontMatter: { title: "ガイド", order: 5, screens: ["inventory"] } });
+      const generated = generateHelpFilesContent(english, "v1", translations);
+      expect(generated.get("locales.ts")).toContain('from "./ja"');
+      expect(generated.get("ja.ts")).toContain('"language": "ja"');
+      expect(generated.get("ja.ts")).toContain('/help-assets/shot.png');
+      expect(generated.get("index.ts")).not.toContain("ガイド");
+      expect(checkDocs({ root:dir, screenIds: ["inventory"], checkStaleness:false, checkReadme:false, buildSite:false })).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("selects exact locales and falls back to English article by article", () => {
+    const en = getHelpBundle("en");
+    const zh = getHelpBundle("zh-Hans-CN");
+    expect(zh.language).toBe("zh-CN");
+    expect(zh.pages).toHaveLength(en.pages.length);
+    expect(zh.pages.every((p) => p.language === "zh-CN")).toBe(true);
+    expect(getHelpBundle("zh-Hant-HK").pages.every((p) => p.language === "zh-TW")).toBe(true);
+    expect(getHelpBundle("de").pages).toEqual(en.pages);
+    expect(mergeHelpPages([zh.pages[0]], en.pages)).toEqual([zh.pages[0], ...en.pages.slice(1)]);
+  });
   it("reports missing front matter, broken anchors, missing alt text, word limit, uncovered capability, missing screen, and orphan platform page", () => {
     const dir = makeTempProject();
 

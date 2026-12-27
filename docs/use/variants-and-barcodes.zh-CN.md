@@ -1,13 +1,6 @@
 ---
 title: 规格与条形码
 summary: 把一个商品的品牌和包装规格分组，附加多个条形码，并合并重复商品。
-audience: user
-entry_point: use
-order: 4
-capabilities:
-  - variant-and-barcode-management
-screens:
-  - dialog/merge-products
 ---
 
 ![商品详情页，显示规格、已附加的条形码和单件库存物品](../assets/product-detail.png)

@@ -1,15 +1,6 @@
 ---
 title: 标签打印与可视化标签设计器
 summary: 使用可视化标签设计器，把可扫描的二维码标签打印到 Zebra、Brother QL、TSPL、CUPS/IPP 或本地浏览器打印机，支持任意标签尺寸。
-audience: user
-entry_point: configure
-order: 1
-capabilities:
-  - label-printing
-  - subpath-ingress
-screens:
-  - settings/printers
-  - settings/label-templates
 ---
 
 ![设置中的标签打印面板，显示可视化标签设计器、实时预览和 3×3 布局网格](../assets/settings-printers.png)

@@ -687,6 +687,17 @@
     "searchPlaceholder": "搜索指南（例如 ZPL、冷冻室、购物清单、快捷键）...",
     "guidesFound_other": "找到 {{count}} 篇指南",
     "commonTasks": "常见任务",
+    "tasks": {
+      "addProduct": "添加第一个商品",
+      "scanBarcode": "扫描条形码采购或消耗",
+      "organize": "整理位置和分类",
+      "trackExpiration": "跟踪到期日期与规则",
+      "shoppingList": "管理购物清单",
+      "printLabels": "在任何标签打印机上打印二维码标签",
+      "installPwa": "在手机上安装 itemized",
+      "shortcuts": "使用键盘快捷键",
+      "selfHost": "自托管 itemized"
+    },
     "allGuides": "全部用户指南",
     "entryPoints": {
       "getStarted": "快速入门",

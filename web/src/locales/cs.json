@@ -690,6 +690,17 @@
     "guidesFound_many": "Nalezeno {{count}} průvodce",
     "guidesFound_other": "Nalezeno {{count}} průvodců",
     "commonTasks": "Běžné úkoly",
+    "tasks": {
+      "addProduct": "Přidejte první produkt",
+      "scanBarcode": "Naskenujte čárový kód pro nákup nebo spotřebu",
+      "organize": "Uspořádejte umístění a kategorie",
+      "trackExpiration": "Sledujte data spotřeby a pravidla expirace",
+      "shoppingList": "Spravujte nákupní seznam",
+      "printLabels": "Tiskněte QR štítky na libovolné tiskárně štítků",
+      "installPwa": "Nainstalujte itemized do telefonu",
+      "shortcuts": "Používejte klávesové zkratky",
+      "selfHost": "Provozujte itemized na vlastním serveru"
+    },
     "allGuides": "Všechny uživatelské příručky",
     "entryPoints": {
       "getStarted": "Začínáme",

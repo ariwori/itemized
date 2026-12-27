@@ -688,6 +688,17 @@
     "guidesFound_one": "{{count}} guide hittades",
     "guidesFound_other": "{{count}} guider hittades",
     "commonTasks": "Vanliga uppgifter",
+    "tasks": {
+      "addProduct": "Lägg till din första produkt",
+      "scanBarcode": "Skanna en streckkod för inköp eller förbrukning",
+      "organize": "Organisera platser och kategorier",
+      "trackExpiration": "Följ utgångsdatum och förfalloregler",
+      "shoppingList": "Hantera din inköpslista",
+      "printLabels": "Skriv ut QR-etiketter på valfri etikettskrivare",
+      "installPwa": "Installera itemized på din telefon",
+      "shortcuts": "Använd kortkommandon",
+      "selfHost": "Driftsätt itemized på egen server"
+    },
     "allGuides": "Alla användarguider",
     "entryPoints": {
       "getStarted": "Kom igång",

@@ -1,70 +1,61 @@
-# 简体中文本地化说明
+# 文档多语言支持与简体中文本地化
 
-这个本地分支在官方 `v1.23.0` 基础上加入了简体中文支持。升级 itemized 时必须保留以下内容：
+本地分支当前合并了官方 v1.24.0 及其后的 CI 更新，上游基线为 `f220945507aaa30dc7ad31d4f3bc8fccb66f41b9`。
 
-- `docs-zh-CN/`：18 篇用户指南的中文 Markdown。
-- `web/scripts/docs/build-zh-help.ts`：从 `docs-zh-CN/` 生成中文帮助数据。
-- `web/src/generated/help/zh-CN.ts`：生成结果，界面加载它。
-- `web/src/helpBundle.ts`：中英文帮助合并与语言选择；新版本新增但尚未翻译的指南会以英文显示，不会消失。
-- `internal/api/starter_taxonomy_localization.go`：预设位置/分类的中文翻译映射。`internal/api/onboarding.go` 只增加了可选 `language` 字段来选择翻译，英文默认数据保持不变。
-- `web/src/pages/HelpPage.tsx`、`web/src/components/ContextualHelpDrawer.tsx`：根据界面语言加载中文帮助。
-- `web/src/pages/ProductsPage.tsx`、`web/src/pages/TaxonomyPages.tsx`：中文界面加载预设时传递 `language`。
-- `web/scripts/docs/lib.ts`：标题锚点支持中文。
-- 当前数据库中的预设已经一次性迁移为中文（SQL 更新，不依赖源码）。
+## 文档结构
 
-## 升级流程
+英文原文仍保存在官方 `docs/` 目录，译文放在原文的同级目录，以主程序支持的语言代码作为文件名后缀：
 
-> 不要用新版源码直接覆盖当前 `src` 目录，否则本地化改动会丢失。
+```text
+docs/use/inventory-and-expiration.md          # 英文原文
+docs/use/inventory-and-expiration.zh-CN.md    # 简体中文
+docs/use/inventory-and-expiration.ja.md       # 日语（示例）
+```
 
-### 方式一：在本地分支上 rebase（推荐）
+- 译文只需提供 front matter 的 `title`、`summary` 和 Markdown 正文；导航、顺序、功能与页面关联继承原文。
+- 文档内部链接仍使用英文原文的相对路径，帮助系统按当前语言选择对应文章；图片复用原目录资源。
+- `make docs-build` 使用官方生成器同时生成英文及所有已有译文的应用内帮助，。`make docs-check` 检查链接、图片与生成文件的新鲜度。
+- 应用内帮助首页、文章正文、搜索、常用任务与上下文帮助跟随主程序当前语言；缺少文章译文时回退英文，不隐藏新文章。
+- 当前已提供英文、18 篇简体中文用户指南，以及由 OpenCC 转换的 18 篇繁体中文指南（台湾地区用词，待逐篇人工校审）。其他语言的常用任务及帮助界面已支持，正文可逐篇补充译文。独立公开静态文档及 README 仍使用英文原文。
+- `internal/api/starter_taxonomy_localization.go` 维护中文预设分类和位置；已有业务数据不会因源码升级而覆盖。
+
+## 升级上游
+
+已同步到远程的本地分支使用合并方式保留汉化历史：
 
 ```sh
 cd ~/itemized-build/src
-git fetch --tags origin
-
-# 当前本地化分支的基线版本
-git log --oneline --decorate -n 3 local/zh-CN
-
 git checkout local/zh-CN
-git rebase --onto refs/tags/vX.Y.Z v1.23.0
-# 如果上游改动冲突，解决冲突后：
-# git add <冲突文件> && git rebase --continue
+git status --short
+git fetch --tags origin main:refs/remotes/origin/main
+git branch backup/zh-CN-before-upgrade-$(date +%Y%m%d-%H%M%S)
+git merge --no-ff origin/main
 ```
 
-升级完成后，把本文件中的基线版本改成新的 `vX.Y.Z`，并重新生成补丁：
+解决冲突后，同步上游改动涉及的译文，执行 `make docs-build`、`make check`。将本文件基线更新为实际合并的上游提交，并重新生成补丁：
 
 ```sh
-git diff refs/tags/vX.Y.Z..local/zh-CN > ~/itemized-build/itemized-zh-localization.patch
+git diff f220945507aaa30dc7ad31d4f3bc8fccb66f41b9..local/zh-CN > ~/itemized-build/itemized-zh-localization.patch
 ```
 
-### 方式二：打补丁（适合全新克隆）
+## 从补丁恢复
 
 ```sh
 git clone https://github.com/itemizedapp/itemized.git ~/itemized-build/src-new
 cd ~/itemized-build/src-new
-git checkout vX.Y.Z
+git checkout f220945507aaa30dc7ad31d4f3bc8fccb66f41b9
 git apply --3way ~/itemized-build/itemized-zh-localization.patch
-# 如有冲突，手动解决
 ```
 
-### 构建
+## 构建
 
 ```sh
 cd ~/itemized-build/src
-
-# 重新生成中文帮助（docs-zh-CN 有改动时）
-(cd web && ./node_modules/.bin/tsx scripts/docs/build-zh-help.ts)
-
-(cd web && npm ci && npm run build)
-GOPROXY=https://goproxy.cn,direct CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-  go build -trimpath -ldflags="-s -w" -o dist/itemized ./cmd/itemized
+(cd web && npm ci)
+make docs-build
+make check
+(cd web && npm run build)
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/itemized ./cmd/itemized
 ```
 
-也可以直接运行 `~/itemized-build/rebuild-itemized-zh.sh`。
-
-## 翻译新增内容
-
-- **新增分类/位置**：在 `internal/api/starter_taxonomy_localization.go` 的映射中添加条目；未映射的条目会保持英文。
-- **新增指南**：把中文 Markdown 放进 `docs-zh-CN/` 下相同的相对路径，然后重新运行生成命令。
-- 未翻译的新指南会以英文回退显示，不会从帮助中消失。
-- 数据库中的已有商品、位置和分类不会因升级被覆盖；升级只替换二进制文件。
+也可以运行 `~/itemized-build/rebuild-itemized-zh.sh`。实际升级运行实例前应备份数据库和媒体目录；本地合并源码不自动更新运行中的实例。

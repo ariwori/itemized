@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ExternalLink, X } from "lucide-react";
-import { loadHelpBundle, type HelpBundle } from "../helpBundle";
+import type { HelpBundle } from "../helpBundle";
+import { normalizeLanguageCode } from "../i18n/languages";
 import { withBaseInHTML, withoutBase } from "../basePath";
 
 interface ContextualHelpDrawerProps {
@@ -18,12 +19,13 @@ export const ContextualHelpDrawer: React.FC<ContextualHelpDrawerProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const [bundle, setBundle] = useState<HelpBundle | null>(null);
-  const language = i18n.resolvedLanguage || i18n.language;
+  const language = normalizeLanguageCode(i18n.resolvedLanguage || i18n.language) ?? "en";
+  const activeBundle = bundle?.language === language ? bundle : null;
 
   useEffect(() => {
     let mounted = true;
-    void loadHelpBundle(language).then((nextBundle) => {
-      if (mounted) setBundle(nextBundle);
+    void import("../helpBundle").then(({ getHelpBundle }) => {
+      if (mounted) setBundle(getHelpBundle(language));
     });
     return () => {
       mounted = false;
@@ -42,11 +44,11 @@ export const ContextualHelpDrawer: React.FC<ContextualHelpDrawerProps> = ({
   }, [onClose]);
 
   const resolvedSlug =
-    bundle && target.kind === "screen"
-      ? bundle.screenMap[target.value] || "get-started/getting-started"
+    activeBundle && target.kind === "screen"
+      ? activeBundle.screenMap[target.value] || "get-started/getting-started"
       : target.value;
 
-  const page = bundle?.pages.find((p) => p.slug === resolvedSlug) ?? bundle?.pages[0];
+  const page = activeBundle?.pages.find((p) => p.slug === resolvedSlug) ?? activeBundle?.pages[0];
 
   const handleContentClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const anchor = (e.target as HTMLElement).closest("a");
@@ -99,10 +101,10 @@ export const ContextualHelpDrawer: React.FC<ContextualHelpDrawerProps> = ({
       </div>
 
       <div tabIndex={0} className="flex-1 overflow-y-auto px-4 py-4">
-        {!bundle || !page ? (
+        {!activeBundle || !page ? (
           <p className="text-sm text-slate-600 dark:text-slate-400">{t("help.drawer.loading")}</p>
         ) : (
-          <article className="help-prose space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+          <article lang={page.language ?? "en"} className="help-prose space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
             <p className="text-xs text-slate-600 dark:text-slate-300">{page.summary}</p>
             <div
               onClick={handleContentClick}
@@ -113,7 +115,7 @@ export const ContextualHelpDrawer: React.FC<ContextualHelpDrawerProps> = ({
       </div>
 
       <div className="flex items-center justify-between border-t border-slate-800 px-4 py-2.5 text-xs text-slate-400">
-        <span>{bundle ? t("help.drawer.offlineGuideVersion", { version: bundle.version }) : t("help.drawer.offlineGuide")}</span>
+        <span>{activeBundle ? t("help.drawer.offlineGuideVersion", { version: activeBundle.version }) : t("help.drawer.offlineGuide")}</span>
         <Link to="/help" onClick={onClose} className="font-medium text-indigo-300 hover:underline">
           {t("help.drawer.openUserGuide")}
         </Link>

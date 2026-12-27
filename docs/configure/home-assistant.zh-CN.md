@@ -1,15 +1,6 @@
 ---
 title: Home Assistant 集成
 summary: 通过 HACS 将 itemized 连接到 Home Assistant，支持一键配对、实时更新、传感器、日历、双向购物清单、原生操作和蓝图。
-audience: user
-entry_point: configure
-order: 6
-capabilities:
-  - subpath-ingress
-  - integration-discovery
-  - user-auth
-  - inventory-catalog
-screens: []
 ---
 
 ![设置页面，显示左侧导航和账户与偏好面板](../assets/settings.png)

@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_SCREEN_IDS } from "../../src/screens";
 import { buildAllDocs, detectDocsVersion, generateHelpFilesContent } from "./build";
-import { ParsedDoc, VALID_AUDIENCES, VALID_ENTRY_POINTS, loadDocs, repoRoot } from "./lib";
+import { ParsedDoc, VALID_AUDIENCES, VALID_ENTRY_POINTS, loadDocs, loadLocalizedDocs, repoRoot } from "./lib";
 import { generateReadmeContent } from "./readme";
 
 export const USER_GUIDE_WORD_WARNING = 800;
@@ -161,6 +161,39 @@ export function checkDocsWithReport(opts: CheckOptions = {}): CheckResult {
   const byRelPath = new Map<string, ParsedDoc>(docs.map((d) => [d.relPath, d]));
   const coveredCapabilities = new Set<string>();
   const screenDeclarations = new Map<string, string[]>();
+  let translations: ReturnType<typeof loadLocalizedDocs>;
+  try {
+    translations = loadLocalizedDocs(docsDir, docs);
+  } catch (err) {
+    errors.push(err instanceof Error ? err.message : String(err));
+    return { errors, warnings };
+  }
+
+  for (const [language, translated] of translations) {
+    const byLocalizedPath = new Map(translated.map((doc) => [doc.relPath, doc]));
+    for (const doc of translated) {
+      const label = `${doc.relPath} (${language})`;
+      for (const img of doc.images) {
+        if (!img.alt.trim()) errors.push(`${label}: image '${img.src}' is missing alt text`);
+        if (!/^(https?:|data:)/i.test(img.src) && !fs.existsSync(path.resolve(path.dirname(doc.absPath), img.src))) {
+          errors.push(`${label}: missing image file '${img.src}'`);
+        }
+      }
+      for (const { href } of doc.links) {
+        if (!href || /^(https?:|mailto:|tel:)/i.test(href)) continue;
+        const [rawTarget, anchor] = href.split("#");
+        const targetPath = rawTarget ? path.posix.normalize(path.posix.join(path.posix.dirname(doc.relPath), rawTarget)) : doc.relPath;
+        if (!targetPath.endsWith(".md")) {
+          if (!fs.existsSync(path.resolve(path.dirname(doc.absPath), rawTarget))) errors.push(`${label}: broken relative file link '${href}'`);
+          continue;
+        }
+        const target = byLocalizedPath.get(targetPath) ?? byRelPath.get(targetPath);
+        if (!target || (anchor && !target.headings.some((heading) => heading.id === anchor))) {
+          errors.push(`${label}: broken link or anchor '${href}'`);
+        }
+      }
+    }
+  }
 
   for (const doc of docs) {
     const fm = doc.frontMatter;
@@ -330,7 +363,7 @@ export function checkDocsWithReport(opts: CheckOptions = {}): CheckResult {
   // (which changes `git describe --tags`) does not trip the staleness check.
   if (checkStaleness) {
     const version = detectDocsVersion(root);
-    const expectedHelp = generateHelpFilesContent(docs, version);
+    const expectedHelp = generateHelpFilesContent(docs, version, translations);
     const helpDir = path.join(root, "web/src/generated/help");
     const stripVersion = (s: string) =>
       s.replace(/^export const HELP_VERSION = .*;(?:\s*\/\/.*)?$/m, "export const HELP_VERSION = <version>;");

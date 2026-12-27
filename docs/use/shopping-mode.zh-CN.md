@@ -1,16 +1,6 @@
 ---
 title: 购物工作区与商店
 summary: 按商店货道组织购物清单，把带可选商店和价格的采购暂存到购物车，批量打印标签，并完成入库收纳。
-audience: user
-entry_point: use
-order: 6
-capabilities:
-  - shopping-mode
-  - store-and-price-tracking
-  - receipt-price-scanning
-screens:
-  - shopping
-  - shopping-stores
 ---
 
 ![购物工作区，显示购物车标签页、待完善详情补全和已就绪物品](../assets/shopping-mode.png)

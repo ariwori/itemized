@@ -3,17 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, BookOpen, ExternalLink, Home, Search } from "lucide-react";
 import { SectionNavGroup, SectionNavLayout } from "../components/SectionNavLayout";
-import {
-  HELP_PAGES as HELP_PAGES_EN,
-  HELP_TASK_ENTRIES as HELP_TASK_ENTRIES_EN,
-  HELP_VERSION,
-  HelpPage as HelpPageData,
-} from "../generated/help";
-import {
-  HELP_PAGES as HELP_PAGES_ZH,
-  HELP_TASK_ENTRIES as HELP_TASK_ENTRIES_ZH,
-} from "../generated/help/zh-CN";
-import { mergeHelpPages, mergeHelpTaskEntries, usesChineseHelp } from "../helpBundle";
+import type { HelpPage as HelpPageData } from "../generated/help";
+import { getHelpBundle } from "../helpBundle";
 import { withBaseInHTML, withoutBase } from "../basePath";
 
 export const HelpPage: React.FC = () => {
@@ -24,12 +15,9 @@ export const HelpPage: React.FC = () => {
   const [query, setQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const helpLanguage = i18n.resolvedLanguage || i18n.language;
-  const helpPages = usesChineseHelp(helpLanguage)
-    ? mergeHelpPages(HELP_PAGES_ZH, HELP_PAGES_EN)
-    : HELP_PAGES_EN;
-  const helpTaskEntries = usesChineseHelp(helpLanguage)
-    ? mergeHelpTaskEntries(HELP_TASK_ENTRIES_ZH, HELP_TASK_ENTRIES_EN)
-    : HELP_TASK_ENTRIES_EN;
+  const { pages: helpPages, taskEntries: helpTaskEntries, version } = useMemo(
+    () => getHelpBundle(helpLanguage), [helpLanguage]
+  );
 
   const activePage: HelpPageData | undefined = useMemo(
     () => (slug ? helpPages.find((p) => p.slug === slug) : undefined),
@@ -120,11 +108,11 @@ export const HelpPage: React.FC = () => {
               <ArrowLeft className="h-4 w-4" /> {t("help.backToGuide")}
             </Link>
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              {t("help.version", { version: HELP_VERSION })}
+              {t("help.version", { version })}
             </span>
           </div>
 
-          <article className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900/70">
+          <article lang={activePage.language ?? "en"} className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900/70">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{activePage.title}</h2>
             <p className="mt-1.5 text-sm text-slate-700 dark:text-slate-300">{activePage.summary}</p>
             <div
@@ -144,7 +132,7 @@ export const HelpPage: React.FC = () => {
               <label htmlFor="help-search-input" className="text-sm font-semibold text-slate-900 dark:text-white">
                 {t("help.searchLabel")}
               </label>
-              <span className="text-xs text-slate-700 dark:text-slate-300">{t("help.version", { version: HELP_VERSION })}</span>
+              <span className="text-xs text-slate-700 dark:text-slate-300">{t("help.version", { version })}</span>
             </div>
             <div className="relative mt-2.5">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 dark:text-slate-400" />
@@ -186,22 +174,22 @@ export const HelpPage: React.FC = () => {
               {helpTaskEntries.map((entry) =>
                 entry.external ? (
                   <a
-                    key={entry.label}
+                    key={entry.slug}
                     href={entry.slug}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 hover:border-indigo-400 hover:text-indigo-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-100 dark:hover:text-indigo-200"
                   >
-                    <span>{entry.label}</span>
+                    <span>{t(entry.labelKey)}</span>
                     <ExternalLink className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-400" />
                   </a>
                 ) : (
                   <Link
-                    key={entry.label}
+                    key={entry.slug}
                     to={`/help/${entry.slug}`}
                     className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 hover:border-indigo-400 hover:text-indigo-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-100 dark:hover:text-indigo-200"
                   >
-                    <span>{entry.label}</span>
+                    <span>{t(entry.labelKey)}</span>
                     <BookOpen className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
                   </Link>
                 )

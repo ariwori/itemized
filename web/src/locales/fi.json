@@ -688,6 +688,17 @@
     "guidesFound_one": "{{count}} opas löytyi",
     "guidesFound_other": "{{count}} opasta löytyi",
     "commonTasks": "Yleiset tehtävät",
+    "tasks": {
+      "addProduct": "Lisää ensimmäinen tuotteesi",
+      "scanBarcode": "Skannaa viivakoodi ostaaksesi tai kuluttaaksesi",
+      "organize": "Järjestä sijainnit ja kategoriat",
+      "trackExpiration": "Seuraa viimeisiä käyttöpäiviä ja erääntymissääntöjä",
+      "shoppingList": "Hallitse ostoslistaasi",
+      "printLabels": "Tulosta QR-tarroja millä tahansa tarratulostimella",
+      "installPwa": "Asenna itemized puhelimeesi",
+      "shortcuts": "Käytä pikanäppäimiä",
+      "selfHost": "Ylläpidä itemizedia itse"
+    },
     "allGuides": "Kaikki oppaat",
     "entryPoints": {
       "getStarted": "Aloita käyttö",

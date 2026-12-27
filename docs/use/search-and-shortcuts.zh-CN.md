@@ -1,15 +1,6 @@
 ---
 title: 搜索与键盘快捷键
 summary: 使用容错 FTS5 搜索即时找到商品，并用 Gmail 风格快捷键在桌面视图中导航。
-audience: user
-entry_point: use
-order: 6
-capabilities:
-  - web-ui
-screens:
-  - search
-  - help
-  - help-article
 ---
 
 ![快捷搜索弹窗，实时显示容错匹配的商品](../assets/search.png)

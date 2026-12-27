@@ -1,15 +1,6 @@
 ---
 title: 条形码扫描与工作流程
 summary: 使用手机摄像头、原生二维码快捷操作或 USB/蓝牙扫描枪进行采购、消耗、开封、转移和盘点。
-audience: user
-entry_point: use
-order: 3
-capabilities:
-  - barcode-scanning
-  - qr-quick-action
-screens:
-  - dialog/scanner
-  - qr-action
 ---
 
 ![扫码面板，显示摄像头扫描器和各种工作流程模式标签](../assets/scanner.png)

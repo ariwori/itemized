@@ -1,14 +1,47 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HelpProvider } from "../components/HelpContext";
 import { HelpPage } from "./HelpPage";
 import { SettingsPage } from "./SettingsPage";
+import { applyLanguage } from "../i18n";
+import { ContextualHelpDrawer } from "../components/ContextualHelpDrawer";
 
 describe("In-app Help and Contextual Help", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("switches guide content, search and common tasks with the application language", async () => {
+    render(
+      <MemoryRouter initialEntries={["/help"]}>
+        <Routes><Route path="/help/*" element={<HelpPage />} /></Routes>
+      </MemoryRouter>
+    );
+    expect(screen.getByText("Add your first product")).toBeInTheDocument();
+    await act(async () => { await applyLanguage("zh-CN"); });
+    const search = screen.getByLabelText("搜索用户指南");
+    expect(screen.getByText("添加第一个商品")).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "部分库存追踪" } });
+    expect(screen.getAllByText("库存与到期跟踪").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByText("添加第一个商品"));
+    expect(screen.getByRole("heading", { name: "快速入门" })).toBeInTheDocument();
+    expect(screen.getByRole("article")).toHaveAttribute("lang", "zh-CN");
+    await act(async () => { await applyLanguage("de"); });
+    expect(screen.getByRole("heading", { name: "Getting started" })).toBeInTheDocument();
+    expect(screen.getByRole("article")).toHaveAttribute("lang", "en");
+  });
+
+  it("uses the same locale for contextual help and preserves the article on language changes", async () => {
+    render(<MemoryRouter><ContextualHelpDrawer target={{ kind: "screen", value: "settings/printers" }} onNavigateSlug={vi.fn()} onClose={vi.fn()} /></MemoryRouter>);
+    await screen.findByText("Label printing and visual label designer");
+    await act(async () => { await applyLanguage("zh-CN"); });
+    await screen.findByText("标签打印与可视化标签设计器");
+    expect(screen.getByRole("article")).toHaveAttribute("lang", "zh-CN");
+    await act(async () => { await applyLanguage("en"); });
+    await screen.findByText("Label printing and visual label designer");
+    expect(screen.getByRole("article")).toHaveAttribute("lang", "en");
   });
 
   it("focuses search on /help landing, renders all nine task entries, and searches offline guides", async () => {

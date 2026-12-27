@@ -688,6 +688,17 @@
     "guidesFound_one": "{{count}} kılavuz bulundu",
     "guidesFound_other": "{{count}} kılavuz bulundu",
     "commonTasks": "Yaygın görevler",
+    "tasks": {
+      "addProduct": "İlk ürününüzü ekleyin",
+      "scanBarcode": "Satın almak veya tüketmek için barkod tarayın",
+      "organize": "Konumları ve kategorileri düzenleyin",
+      "trackExpiration": "Son kullanma tarihlerini ve süre kurallarını takip edin",
+      "shoppingList": "Alışveriş listenizi yönetin",
+      "printLabels": "Herhangi bir etiket yazıcısında QR etiketleri yazdırın",
+      "installPwa": "itemized uygulamasını telefonunuza yükleyin",
+      "shortcuts": "Klavye kısayollarını kullanın",
+      "selfHost": "itemized uygulamasını kendi sunucunuzda barındırın"
+    },
     "allGuides": "Tüm kullanım kılavuzları",
     "entryPoints": {
       "getStarted": "Başlangıç",

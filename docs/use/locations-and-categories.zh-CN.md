@@ -1,16 +1,6 @@
 ---
 title: 位置与分类
 summary: 用树形层级整理存放区域和商品分类，标记冷冻室，并打印位置二维码标签。
-audience: user
-entry_point: use
-order: 2
-capabilities:
-  - hierarchy-navigation
-  - category-custom-fields
-screens:
-  - locations
-  - location-detail
-  - categories
 ---
 
 ![嵌套位置管理界面，带冷冻室标识](../assets/locations.png)

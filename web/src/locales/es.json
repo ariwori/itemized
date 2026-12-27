@@ -689,6 +689,17 @@
     "guidesFound_many": "{{count}} guías encontradas",
     "guidesFound_other": "{{count}} guías encontradas",
     "commonTasks": "Tareas frecuentes",
+    "tasks": {
+      "addProduct": "Añadir tu primer producto",
+      "scanBarcode": "Escanear un código de barras para comprar o consumir",
+      "organize": "Organizar ubicaciones y categorías",
+      "trackExpiration": "Controlar fechas de caducidad y reglas de vencimiento",
+      "shoppingList": "Gestionar tu lista de la compra",
+      "printLabels": "Imprimir etiquetas QR en cualquier impresora de etiquetas",
+      "installPwa": "Instalar itemized en tu teléfono",
+      "shortcuts": "Usar atajos de teclado",
+      "selfHost": "Autoalojar itemized"
+    },
     "allGuides": "Todas las guías",
     "entryPoints": {
       "getStarted": "Primeros pasos",

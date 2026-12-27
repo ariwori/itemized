@@ -688,6 +688,17 @@
     "guidesFound_one": "{{count}} Anleitung gefunden",
     "guidesFound_other": "{{count}} Anleitungen gefunden",
     "commonTasks": "Häufige Aufgaben",
+    "tasks": {
+      "addProduct": "Erstes Produkt hinzufügen",
+      "scanBarcode": "Barcode zum Einkaufen oder Verbrauchen scannen",
+      "organize": "Standorte und Kategorien organisieren",
+      "trackExpiration": "Ablaufdaten und Fälligkeitsregeln verfolgen",
+      "shoppingList": "Einkaufsliste verwalten",
+      "printLabels": "QR-Etiketten auf jedem Etikettendrucker drucken",
+      "installPwa": "itemized auf dem Smartphone installieren",
+      "shortcuts": "Tastenkürzel verwenden",
+      "selfHost": "itemized selbst hosten"
+    },
     "allGuides": "Alle Anleitungen",
     "entryPoints": {
       "getStarted": "Erste Schritte",

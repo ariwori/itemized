@@ -1,15 +1,6 @@
 ---
 title: UPC 查询与 AI 分类
 summary: 自动在 Open Facts 数据库中查询未知零售条形码，并可选地用 LLM 规范化名称。
-audience: user
-entry_point: configure
-order: 2
-capabilities:
-  - upc-and-classification
-  - receipt-price-scanning
-screens:
-  - dialog/reclassify-products
-  - settings/llm
 ---
 
 ![新建商品表单，显示标准化命名提示和实时重复检测](../assets/product-form.png)

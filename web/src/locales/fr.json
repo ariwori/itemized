@@ -689,6 +689,17 @@
     "guidesFound_many": "{{count}} guides trouvés",
     "guidesFound_other": "{{count}} guides trouvés",
     "commonTasks": "Tâches courantes",
+    "tasks": {
+      "addProduct": "Ajouter votre premier produit",
+      "scanBarcode": "Scanner un code-barres pour acheter ou consommer",
+      "organize": "Organiser les emplacements et les catégories",
+      "trackExpiration": "Suivre les dates de péremption et les règles d’échéance",
+      "shoppingList": "Gérer votre liste de courses",
+      "printLabels": "Imprimer des étiquettes QR sur toute imprimante d’étiquettes",
+      "installPwa": "Installer itemized sur votre téléphone",
+      "shortcuts": "Utiliser les raccourcis clavier",
+      "selfHost": "Auto-héberger itemized"
+    },
     "allGuides": "Tous les guides",
     "entryPoints": {
       "getStarted": "Démarrer",

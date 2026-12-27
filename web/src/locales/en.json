@@ -688,6 +688,17 @@
     "guidesFound_one": "{{count}} guide found",
     "guidesFound_other": "{{count}} guides found",
     "commonTasks": "Common tasks",
+    "tasks": {
+      "addProduct": "Add your first product",
+      "scanBarcode": "Scan a barcode to purchase or consume",
+      "organize": "Organize locations and categories",
+      "trackExpiration": "Track expiration dates and due rules",
+      "shoppingList": "Manage your shopping list",
+      "printLabels": "Print QR labels on any label printer",
+      "installPwa": "Install itemized on your phone",
+      "shortcuts": "Use keyboard shortcuts",
+      "selfHost": "Self-host itemized"
+    },
     "allGuides": "All user guides",
     "entryPoints": {
       "getStarted": "Get started",
